@@ -6,6 +6,7 @@ import type {
 } from '@/lib/dominio/tipos';
 import { BIBLIOTECA, situacaoDaBiblioteca, type SituacaoDoModelo } from '@/lib/dominio/modelos';
 import { semente } from '@/lib/dominio/agenda-exemplo';
+import { destinatariosDoDisparo, type AlunoDoDisparo, type Disparo, type ListaDeDisparo } from '@/lib/dominio/disparos';
 import type { Aluno } from '@/lib/dominio/tipos';
 
 const base = new Date();
@@ -293,3 +294,20 @@ export const CARTOES: Cartao[] = [
       { id: 'i11', texto: 'Conversa com os responsáveis', feito: true },
     ] }),
 ];
+
+/* Disparos (03/12/2026): as duas listas da conversation e o material da semana passada */
+export const LISTAS_DISPARO: ListaDeDisparo[] = [
+  { id: 'ld-a2', nome: 'Conversation A2', niveis: ['A2'], incluidos: [], tirados: [], avulsos: [], criadaPor: 'Recepção', criadaEm: diasAtras(9), atualizadaEm: diasAtras(9) },
+  { id: 'ld-b1', nome: 'Conversation B1', niveis: ['B1'], incluidos: [], tirados: [], avulsos: [], criadaPor: 'Recepção', criadaEm: diasAtras(9), atualizadaEm: diasAtras(9) },
+];
+const fonesDemo: Record<string, string> = {};
+for (const c of CONVERSAS) if (c.alunoId && !fonesDemo[c.alunoId]) fonesDemo[c.alunoId] = c.waId;
+const doMaterial = destinatariosDoDisparo(LISTAS_DISPARO, ALUNOS as unknown as AlunoDoDisparo[], fonesDemo);
+export const DISPAROS: Disparo[] = [{
+  id: 'dp-semana', assunto: 'conversation', modelo: 'material_semana',
+  listas: LISTAS_DISPARO.map((l) => ({ id: l.id, nome: l.nome })),
+  arquivo: { caminho: '', nome: 'conversation-semana-48.pdf', tamanho: 412_000 },
+  envios: doMaterial.destinatarios.map((d) => ({ ...d, estado: 'enviado' as const, em: diasAtras(7, 9, 12) })),
+  fora: doMaterial.fora, estado: 'concluido', criadoPor: { uid: 'u-rec', nome: 'Recepção' },
+  criadoEm: diasAtras(7, 9, 10), terminadoEm: diasAtras(7, 9, 12), simulacao: true,
+}];

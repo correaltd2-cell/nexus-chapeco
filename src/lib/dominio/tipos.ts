@@ -147,6 +147,7 @@ export interface Mensagem {
   midiaFalhou?: boolean;   // chegou mídia e o servidor não conseguiu baixar
   botoes?: string[];       // reply buttons que foram enviados
   template?: string;       // nome do template, quando saiu por template
+  disparoId?: string;      // saiu por um disparo (aba Disparos): não conta como resposta da equipe
   assinadaComo?: string;   // o nome que foi em negrito em cima do texto, no WhatsApp
   waMessageId?: string;
   entregueEm?: string;

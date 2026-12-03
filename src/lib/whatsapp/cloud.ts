@@ -19,6 +19,8 @@ function cabecalho() {
 export interface RespostaEnvio {
   ok: boolean;
   waMessageId?: string;
+  /** o número como o WhatsApp conhece (às vezes sem o 9): é ele que volta no webhook */
+  waId?: string;
   erro?: string;
   codigo?: number;
   subcodigo?: number;
@@ -62,6 +64,7 @@ async function manda(corpo: Record<string, unknown>): Promise<RespostaEnvio> {
     });
     const dados = (await r.json()) as {
       messages?: { id: string }[];
+      contacts?: { input?: string; wa_id?: string }[];
       error?: { message?: string; code?: number; error_subcode?: number };
     };
     if (!r.ok || dados.error) {
@@ -71,7 +74,7 @@ async function manda(corpo: Record<string, unknown>): Promise<RespostaEnvio> {
       return { ok: false, erro, codigo: e.code, subcodigo: e.error_subcode };
     }
     await bate('saidaEm');
-    return { ok: true, waMessageId: dados.messages?.[0]?.id };
+    return { ok: true, waMessageId: dados.messages?.[0]?.id, waId: dados.contacts?.[0]?.wa_id };
   } catch {
     const erro = 'Não consegui falar com a Meta agora.';
     await falhou('envio', erro);
@@ -83,11 +86,16 @@ export const mandaTexto = (para: string, texto: string) =>
   manda({ to: para, type: 'text', text: { preview_url: true, body: texto } });
 
 /** Modelo aprovado. `sufixoDoLink` preenche o botão de link dinâmico do modelo (o
-    {{1}} no fim da URL cadastrada na Meta), quando ele tem um. */
+    {{1}} no fim da URL cadastrada na Meta), quando ele tem um. `documento` é o arquivo do
+    cabeçalho (o PDF dos Disparos), já subido com sobeMidia. */
 export function mandaTemplate(
   para: string, nome: string, idioma: string, variaveis: string[], sufixoDoLink?: string, payloads?: string[],
+  documento?: { id: string; nome: string },
 ) {
   const componentes: Record<string, unknown>[] = [];
+  if (documento) {
+    componentes.push({ type: 'header', parameters: [{ type: 'document', document: { id: documento.id, filename: documento.nome } }] });
+  }
   if (variaveis.length) {
     componentes.push({ type: 'body', parameters: variaveis.map((v) => ({ type: 'text', text: v })) });
   }

@@ -113,6 +113,13 @@ service cloud.firestore {
     match /templates/{id} { allow read: if atende(); allow write: if gestao(); }
     match /envios/{id}    { allow read: if atende(); allow write: if gestao(); }
 
+    /* Disparos (03/12/2026): o material da semana em PDF para os alunos de uma lista.
+       A lista é uma regra (níveis, mais quem foi posto, menos quem foi tirado) e quem
+       dispara a edita; o disparo em si só o servidor grava, porque é ele que manda pelo
+       WhatsApp (a mesma conta de podeDisparar em src/lib/dominio/disparos.ts). */
+    match /listas_disparo/{id} { allow read, write: if veTudo(); }
+    match /disparos/{id}       { allow read: if veTudo(); allow write: if false; }
+
     /* ---------- agenda ----------
        Admin, gestão, recepção e coordenação cuidam da agenda. O professor lê só as aulas
        DELE (26/11/2026; a tela pede por professorId) e, nelas, só muda o status e o que

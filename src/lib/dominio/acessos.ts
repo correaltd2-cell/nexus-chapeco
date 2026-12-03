@@ -2,7 +2,7 @@
    Modulo decide quais TELAS ela abre. Os dois lados leem daqui. */
 import type { Papel, Setor } from './tipos';
 
-export const MODULOS = ['conversas', 'quadros', 'painel', 'alunos', 'provas', 'aulas', 'cadastros', 'ajustes'] as const;
+export const MODULOS = ['conversas', 'disparos', 'quadros', 'painel', 'alunos', 'provas', 'aulas', 'cadastros', 'ajustes'] as const;
 export type Modulo = (typeof MODULOS)[number];
 
 /* 03/12/2026, pedido do cliente: o sistema fica 100% no atendimento ("o Jaziel tá fazendo
@@ -19,6 +19,7 @@ export const QUADROS_LIGADOS = moduloLigado('quadros');
 
 export const NOME_MODULO: Record<Modulo, string> = {
   conversas: 'Conversas',
+  disparos: 'Disparos',
   quadros: 'Quadros',
   painel: 'Painel',
   alunos: 'Alunos',
@@ -39,11 +40,13 @@ export const NOME_PAPEL: Record<Papel, string> = {
 /* o Painel do atendimento (tempo de resposta, situações, pendências e a avaliação da IA)
    é da gestão, porque avalia o trabalho da equipe */
 const PADRAO: Record<Papel, Modulo[]> = {
-  admin: ['conversas', 'quadros', 'painel', 'alunos', 'provas', 'aulas', 'cadastros', 'ajustes'],
-  gestor: ['conversas', 'quadros', 'painel', 'alunos', 'provas', 'aulas', 'cadastros', 'ajustes'],
+  admin: ['conversas', 'disparos', 'quadros', 'painel', 'alunos', 'provas', 'aulas', 'cadastros', 'ajustes'],
+  gestor: ['conversas', 'disparos', 'quadros', 'painel', 'alunos', 'provas', 'aulas', 'cadastros', 'ajustes'],
   /* Configurações para todos (03/12/2026): é onde fica Sua conta, a assinatura, o
      bonequinho e o Sair no celular; o que é da gestão ali só a gestão muda */
-  recepcao: ['conversas', 'quadros', 'alunos', 'provas', 'aulas', 'cadastros', 'ajustes'],
+  /* os Disparos (03/12/2026) são de quem vê todas as conversas: a gestão e a recepção
+     (podeDisparar em dominio/disparos.ts, e as regras do Firestore conferem o mesmo) */
+  recepcao: ['conversas', 'disparos', 'quadros', 'alunos', 'provas', 'aulas', 'cadastros', 'ajustes'],
   coordenacao: ['conversas', 'quadros', 'alunos', 'provas', 'aulas', 'cadastros', 'ajustes'],
   /* o professor só tem a agenda, e nela só as aulas dele (decisão de 26/11/2026); com a
      agenda desligada, fica sem tela nenhuma no sistema */

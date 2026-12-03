@@ -22,24 +22,24 @@ import { leAvatar } from '@/lib/dominio/avatar';
 import { useCorDoMenu, useLarguraDoMenu } from '@/componentes/preferencias';
 
 const ROTA: Record<Modulo, string> = {
-  conversas: '/conversas', quadros: '/quadros', painel: '/painel', alunos: '/alunos', provas: '/provas',
+  conversas: '/conversas', disparos: '/disparos', quadros: '/quadros', painel: '/painel', alunos: '/alunos', provas: '/provas',
   aulas: '/aulas', cadastros: '/cadastros', ajustes: '/ajustes',
 };
 
 const ICONE: Record<Modulo, string> = {
-  conversas: 'chat', quadros: 'quadro', painel: 'grafico', alunos: 'pessoas', provas: 'doc',
+  conversas: 'chat', disparos: 'megafone', quadros: 'quadro', painel: 'grafico', alunos: 'pessoas', provas: 'doc',
   aulas: 'agenda', cadastros: 'ficha', ajustes: 'ajuste',
 };
 
 /* os grupos do menu, na ordem em que a escola pensa */
 const GRUPOS: { titulo: string; modulos: Modulo[] }[] = [
-  { titulo: 'Atendimento', modulos: ['conversas', 'quadros', 'painel'] },
+  { titulo: 'Atendimento', modulos: ['conversas', 'disparos', 'quadros', 'painel'] },
   { titulo: 'Escola', modulos: ['alunos', 'aulas', 'provas', 'cadastros'] },
   { titulo: 'Sistema', modulos: ['ajustes'] },
 ];
 
 /* no celular a barra de baixo cabe quatro */
-const NO_CELULAR: Modulo[] = ['conversas', 'painel', 'ajustes', 'quadros'];
+const NO_CELULAR: Modulo[] = ['conversas', 'disparos', 'painel', 'ajustes', 'quadros'];
 
 export default function CascaDoSistema({ children }: { children: React.ReactNode }) {
   const { estado, perfil, sair } = useSessao();

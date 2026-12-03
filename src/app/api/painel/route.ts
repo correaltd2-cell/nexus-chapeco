@@ -29,7 +29,7 @@ export async function GET(req: Request) {
       bd.collection('conversas').where('ultimaEm', '>=', desde)
         .select('nome', 'setor', 'estado', 'ultimaEm', 'criadaEm', 'encerradaEm', 'aguardandoDesde', 'analise').get(),
       bd.collection('mensagens').where('criadaEm', '>=', desde)
-        .select('conversaId', 'direcao', 'autor', 'autorNome', 'assinadaComo', 'criadaEm').get(),
+        .select('conversaId', 'direcao', 'autor', 'autorNome', 'assinadaComo', 'criadaEm', 'disparoId').get(),
     ]);
     const faixas = leAutomatico(cfg.data() as Partial<ConfigAutomatico> | undefined).faixas;
     const painel = montaPainel(

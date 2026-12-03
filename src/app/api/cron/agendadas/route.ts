@@ -13,9 +13,11 @@ import { assinaTexto } from '@/lib/dominio/assinatura';
 import { janelaAberta } from '@/lib/dominio/formato';
 import { camposDaFalaDaEscola } from '@/lib/whatsapp/automatico';
 import { bate, descreveErro, falhou } from '@/lib/saude';
+import { continuaDisparos } from '@/lib/disparos';
 import type { Conversa, MensagemAgendada } from '@/lib/dominio/tipos';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 function autorizado(req: Request) {
   const segredo = process.env.CRON_SECRET;
@@ -107,5 +109,13 @@ async function esvaziaFila() {
     }
   }
 
-  return NextResponse.json({ ok: true, enviadas, paradas });
+  /* e termina o disparo que a tela deixou pela metade (aba fechada no meio do envio) */
+  let lotesDeDisparo = 0;
+  try {
+    lotesDeDisparo = await continuaDisparos(bd);
+  } catch (e) {
+    await falhou('disparo', descreveErro(e));
+  }
+
+  return NextResponse.json({ ok: true, enviadas, paradas, lotesDeDisparo });
 }

@@ -39,6 +39,8 @@ await env.withSecurityRulesDisabled(async (ctx) => {
   await setDoc(doc(bd, 'modulos', 'mo1'), { nome: 'A' });
   await setDoc(doc(bd, 'provas_portal', 'op1'), { alunoId: 'al1' });
   await setDoc(doc(bd, 'config', 'atendimento'), { x: 1 });
+  await setDoc(doc(bd, 'listas_disparo', 'ld1'), { nome: 'Conversation A2', niveis: ['A2'], incluidos: [], tirados: [], avulsos: [] });
+  await setDoc(doc(bd, 'disparos', 'dp1'), { assunto: 'conversation', estado: 'concluido', envios: [] });
 });
 
 let falhas = 0;
@@ -122,6 +124,21 @@ await deve('coordenação sem setor não vê conversa nenhuma', false, getDocs(q
   await deve('natan: não se põe no Financeiro', false, updateDoc(doc(bd, 'perfis', 'natan'), { setores: ['coordenacao', 'financeiro'] }));
   await deve('natan: não escolhe receber o aviso do Financeiro', false, updateDoc(doc(bd, 'perfis', 'natan'), { avisoDe: ['financeiro'] }));
   await deve('admin: escolhe o aviso de quem é da equipe', true, updateDoc(doc(como('adm'), 'perfis', 'rec'), { avisoDe: ['suporte'], setores: ['recepcao', 'suporte'] }));
+}
+/* disparos (03/12/2026): recepção e gestão mexem nas listas; o disparo só o servidor grava */
+{
+  const lista = { nome: 'Conversation B1', niveis: ['B1'], incluidos: [], tirados: [], avulsos: [] };
+  await deve('recepção: lê as listas de disparo', true, getDocs(collection(como('rec'), 'listas_disparo')));
+  await deve('recepção: cria lista de disparo', true, addDoc(collection(como('rec'), 'listas_disparo'), lista));
+  await deve('recepção: muda lista de disparo', true, updateDoc(doc(como('rec'), 'listas_disparo', 'ld1'), { niveis: ['A2', 'B1'] }));
+  await deve('recepção: lê os disparos', true, getDocs(collection(como('rec'), 'disparos')));
+  await deve('recepção: não grava disparo pelo navegador', false, addDoc(collection(como('rec'), 'disparos'), { estado: 'enviando', envios: [] }));
+  await deve('admin: não muda disparo pelo navegador', false, updateDoc(doc(como('adm'), 'disparos', 'dp1'), { estado: 'enviando' }));
+  await deve('natan: não lê as listas de disparo', false, getDocs(collection(como('natan'), 'listas_disparo')));
+  await deve('natan: não cria lista de disparo', false, addDoc(collection(como('natan'), 'listas_disparo'), lista));
+  await deve('natan: não lê os disparos', false, getDoc(doc(como('natan'), 'disparos', 'dp1')));
+  await deve('professor: não lê as listas de disparo', false, getDocs(collection(como('prof'), 'listas_disparo')));
+  await deve('inativo: não lê os disparos', false, getDocs(collection(como('fora'), 'disparos')));
 }
 /* sem acesso */
 {

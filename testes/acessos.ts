@@ -14,9 +14,9 @@ function igual<T>(nome: string, veio: T, esperado: T) {
 
 /* desde 03/12/2026 o sistema é só do atendimento: agenda, alunos, provas e cadastros
    ficam desligados (MODULOS_DESLIGADOS), e o professor fica sem tela nenhuma */
-igual('a gestão abre conversas, painel e configurações', modulosDoPapel('admin'), ['conversas', 'painel', 'ajustes']);
-igual('o gestor também', modulosDoPapel('gestor'), ['conversas', 'painel', 'ajustes']);
-igual('a recepção abre conversas e configurações', modulosDoPapel('recepcao'), ['conversas', 'ajustes']);
+igual('a gestão abre conversas, disparos, painel e configurações', modulosDoPapel('admin'), ['conversas', 'disparos', 'painel', 'ajustes']);
+igual('o gestor também', modulosDoPapel('gestor'), ['conversas', 'disparos', 'painel', 'ajustes']);
+igual('a recepção abre conversas, disparos e configurações', modulosDoPapel('recepcao'), ['conversas', 'disparos', 'ajustes']);
 igual('a coordenação abre conversas e configurações', modulosDoPapel('coordenacao'), ['conversas', 'ajustes']);
 igual('o professor fica sem tela', modulosDoPapel('professor'), []);
 igual('ninguém abre quadros, agenda, alunos, provas nem cadastros', (['admin', 'gestor', 'recepcao', 'coordenacao', 'professor'] as const)

@@ -7,7 +7,7 @@
    Prova: node --experimental-strip-types testes/saude.ts */
 import { duracao } from './formato.ts';
 
-export type OndeFalha = 'webhook' | 'assinatura' | 'envio' | 'modelo' | 'modelos' | 'midia' | 'agenda' | 'ia' | 'relogio' | 'agendadas' | 'planilha' | 'alunos' | 'iaConta' | 'portal' | 'equipe' | 'painel' | 'exclusao';
+export type OndeFalha = 'webhook' | 'assinatura' | 'envio' | 'modelo' | 'modelos' | 'midia' | 'agenda' | 'ia' | 'relogio' | 'agendadas' | 'planilha' | 'alunos' | 'iaConta' | 'portal' | 'equipe' | 'painel' | 'exclusao' | 'disparo';
 export type Batida = 'webhookEm' | 'entradaEm' | 'saidaEm' | 'relogioEm' | 'agendadasEm';
 
 export interface Falha { motivo: string; em: string; vezes: number }
@@ -116,6 +116,11 @@ const SOBRE_FALHA: Record<OndeFalha, { titulo: string; conserto: string; grave: 
   exclusao: {
     titulo: 'Uma conversa não foi excluída até o fim',
     conserto: 'Parte dela pode ter ficado (mensagens ou arquivos). Abra a conversa, se ainda aparecer, e toque de novo em Excluir conversa; se repetir, os registros da Vercel em /api/conversas/excluir dizem o porquê.',
+    grave: false,
+  },
+  disparo: {
+    titulo: 'Um disparo de material parou no meio',
+    conserto: 'Abra Disparos: o disparo mostra quem já recebeu e quem falta. Toque em Continuar o envio; os que já receberam não recebem de novo. Se repetir, os registros da Vercel em /api/disparos dizem o porquê.',
     grave: false,
   },
   agendadas: {

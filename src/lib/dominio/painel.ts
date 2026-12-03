@@ -16,7 +16,8 @@ import { NOME_DA_SITUACAO, type AnaliseDaConversa, type SituacaoDaLeitura } from
 /** A meta da escola para responder: até 15 minutos de atendimento. */
 export const META_MINUTOS = 15;
 
-export type MensagemDoPainel = Pick<Mensagem, 'conversaId' | 'direcao' | 'autor' | 'autorNome' | 'assinadaComo' | 'criadaEm'>;
+export type MensagemDoPainel = Pick<Mensagem, 'conversaId' | 'direcao' | 'autor' | 'autorNome' | 'assinadaComo' | 'criadaEm'>
+  & Partial<Pick<Mensagem, 'disparoId'>>;
 export type ConversaDoPainel = Pick<Conversa, 'id' | 'nome' | 'setor' | 'estado' | 'ultimaEm' | 'criadaEm'>
   & Partial<Pick<Conversa, 'encerradaEm' | 'aguardandoDesde' | 'etiquetas'>> & { analise?: AnaliseDaConversa | null };
 
@@ -36,7 +37,8 @@ export function esperasDa(ms: MensagemDoPainel[], faixas: Faixa[], c?: Pick<Conv
   for (const m of falas) {
     if (m.autor === 'cliente') {
       if (!aberta) aberta = m.criadaEm;
-    } else if (m.autor === 'humano' && aberta) {
+    } else if (m.autor === 'humano' && aberta && !m.disparoId) {
+      /* o material de um disparo sai para todos de uma vez: não responde quem estava esperando */
       saida.push({
         conversaId: m.conversaId, desde: aberta, ate: m.criadaEm,
         minutos: minutosUteis(faixas, new Date(aberta), new Date(m.criadaEm)),
@@ -187,7 +189,7 @@ export function montaPainel(
     conversas: comFala.size,
     novas: conversas.filter((c) => c.criadaEm >= periodo.desde && c.criadaEm <= periodo.ate).length,
     recebidas: recebidas.length,
-    enviadas: doPeriodo.filter((m) => m.autor === 'humano').length,
+    enviadas: doPeriodo.filter((m) => m.autor === 'humano' && !m.disparoId).length,
     doRobo: doPeriodo.filter((m) => m.autor === 'lumi').length,
     foraDoHorario: recebidas.filter((m) => !estaAberto(faixas, new Date(m.criadaEm))).length,
     porHora,

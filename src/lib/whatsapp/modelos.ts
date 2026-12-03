@@ -12,6 +12,7 @@ import {
   type CategoriaModelo, type ModeloDaEscola, type ModeloNaMeta, type RascunhoDoModelo, type SituacaoDoModelo,
 } from '@/lib/dominio/modelos';
 import { explicaRecusa } from './cloud';
+import { pdfDeExemplo } from '@/lib/dominio/disparos';
 import { falhou } from '@/lib/saude';
 
 const BASE = 'https://graph.facebook.com/v23.0';
@@ -58,10 +59,59 @@ export async function listaDaMeta(): Promise<{ ok: true; modelos: ModeloNaMeta[]
   return { ok: true, modelos };
 }
 
+/** O id do app do token (o Nexus 1), que o upload do arquivo de exemplo pede.
+    META_APP_ID na Vercel vale por cima; sem ela, o sistema pergunta à própria Meta. */
+async function idDoApp(): Promise<string> {
+  if (process.env.META_APP_ID) return process.env.META_APP_ID;
+  const app = await graph(`${BASE}/app`);
+  if (app.ok && typeof app.corpo.id === 'string') return app.corpo.id;
+  const d = await graph(`${BASE}/debug_token?input_token=${encodeURIComponent(token())}`);
+  const dados = d.corpo.data as { app_id?: string } | undefined;
+  return d.ok && typeof dados?.app_id === 'string' ? dados.app_id : '';
+}
+
+/**
+ * Modelo com documento no cabeçalho (o material dos Disparos) só é aceito com um arquivo
+ * de exemplo já na Meta. Sobe o PDF de exemplo pelo upload retomável e devolve o
+ * "handle" que vai no pedido do modelo.
+ */
+async function exemploDoArquivo(): Promise<{ ok: true; handle: string } | { ok: false; erro: string }> {
+  const app = await idDoApp();
+  if (!app) {
+    return { ok: false, erro: 'Não achei o app da Meta para subir o PDF de exemplo. Ponha o id do app Nexus 1 em META_APP_ID na Vercel.' };
+  }
+  const bytes = pdfDeExemplo();
+  const sessao = await graph(
+    `${BASE}/${app}/uploads?file_name=material-de-exemplo.pdf&file_length=${bytes.length}&file_type=application/pdf`,
+    { method: 'POST' },
+  );
+  const id = typeof sessao.corpo.id === 'string' ? sessao.corpo.id : '';
+  if (!sessao.ok || !id) return { ok: false, erro: `O PDF de exemplo não subiu: ${explica(sessao.erro)}` };
+  try {
+    const r = await fetch(`${BASE}/${id}`, {
+      method: 'POST',
+      headers: { authorization: `OAuth ${token()}`, file_offset: '0' },
+      body: new Blob([new Uint8Array(bytes)], { type: 'application/pdf' }),
+      cache: 'no-store',
+    });
+    const corpo = (await r.json().catch(() => ({}))) as { h?: string; error?: ErroDaMeta };
+    if (!r.ok || !corpo.h) return { ok: false, erro: `O PDF de exemplo não subiu: ${explica(corpo.error)}` };
+    return { ok: true, handle: corpo.h };
+  } catch {
+    return { ok: false, erro: 'O PDF de exemplo não subiu: a Meta não respondeu.' };
+  }
+}
+
 async function criaNaMeta(m: ModeloDaEscola) {
+  let exemplo: string | undefined;
+  if (m.cabecalho === 'documento') {
+    const e = await exemploDoArquivo();
+    if (!e.ok) return { ok: false as const, erro: e.erro };
+    exemplo = e.handle;
+  }
   const r = await graph(`${BASE}/${conta()}/message_templates`, {
     method: 'POST',
-    body: JSON.stringify(pedidoParaMeta(m)),
+    body: JSON.stringify(pedidoParaMeta(m, exemplo)),
   });
   if (!r.ok) return { ok: false as const, erro: explica(r.erro) };
   const c = r.corpo as { id?: string; status?: string; category?: string };

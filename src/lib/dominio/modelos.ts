@@ -36,6 +36,9 @@ export interface ModeloDaEscola {
   /* botão de link com o fim dinâmico: url termina em {{1}} */
   link?: { texto: string; url: string; exemplo: string };
   interno?: true;          // vai para a equipe, não para o contato
+  /* arquivo no cabeçalho (03/12/2026, os Disparos): o PDF vai junto com o texto. Não
+     aparece na escolha da conversa, que não tem onde pôr o arquivo */
+  cabecalho?: 'documento';
 }
 
 export const IDIOMA = 'pt_BR';
@@ -128,6 +131,16 @@ export const BIBLIOTECA: ModeloDaEscola[] = [
     corpo: 'Oi, {{1}}! Aqui está o link da sua aula online de {{2}}, às {{3}}:\n{{4}}\nÉ só entrar uns minutinhos antes. Até lá!',
     campos: [NOME, DIA, HORA, { rotulo: 'link do Zoom', exemplo: 'https://us06web.zoom.us/j/81234567890?pwd=abc123' }],
     respostas: ['Recebi', 'Não consigo entrar'],
+  },
+  {
+    /* 03/12/2026: o material de conversation da semana, para os alunos A2 e B1, sai pela
+       aba Disparos com o PDF no cabeçalho (dominio/disparos.ts). Sem botão: quem responde
+       cai na conversa como qualquer mensagem. */
+    nome: 'material_semana', titulo: 'Material da semana (PDF)', grupo: 'Aulas', categoria: 'UTILITY',
+    quando: 'Sai pelos Disparos, com o PDF anexado. Não aparece na escolha da conversa.',
+    corpo: 'Oi, {{1}}! Segue em anexo o material de {{2}} desta semana. Bons estudos, e qualquer dúvida é só responder por aqui.',
+    campos: [NOME, { rotulo: 'do que é o material', exemplo: 'conversation' }],
+    cabecalho: 'documento',
   },
 
   {
@@ -393,12 +406,17 @@ export function problemasDoModelo(m: ModeloDaEscola): string[] {
 }
 
 /** O pedido de criação, do jeito que a Meta lê (POST /{waba}/message_templates). */
-export function pedidoParaMeta(m: ModeloDaEscola) {
-  const componentes: Record<string, unknown>[] = [{
+export function pedidoParaMeta(m: ModeloDaEscola, exemploDoArquivo?: string) {
+  const componentes: Record<string, unknown>[] = [];
+  /* a Meta pede um arquivo de exemplo já subido (o "handle"), que o servidor arranja */
+  if (m.cabecalho === 'documento') {
+    componentes.push({ type: 'HEADER', format: 'DOCUMENT', example: { header_handle: [exemploDoArquivo || ''] } });
+  }
+  componentes.push({
     type: 'BODY',
     text: m.corpo,
     ...(m.campos.length ? { example: { body_text: [m.campos.map((c) => c.exemplo)] } } : {}),
-  }];
+  });
   const botoes: Record<string, unknown>[] = (m.respostas || []).map((texto) => ({ type: 'QUICK_REPLY', text: texto }));
   if (m.link) botoes.push({ type: 'URL', text: m.link.texto, url: m.link.url, example: [m.link.exemplo] });
   if (botoes.length) componentes.push({ type: 'BUTTONS', buttons: botoes });
@@ -419,6 +437,8 @@ export interface SituacaoDoModelo {
   corpo: string;
   respostas: string[];
   temLink: boolean;
+  /** tem arquivo no cabeçalho (o material dos Disparos): não sai pela conversa */
+  temArquivo?: boolean;
   daBiblioteca: boolean;
   metaId?: string;
   motivo?: string;          // por que a Meta recusou ou pausou
@@ -491,7 +511,7 @@ export interface ModeloNaMeta {
   status: string;
   category?: string;
   rejected_reason?: string;
-  components?: { type: string; text?: string; buttons?: { type: string; text?: string; url?: string }[] }[];
+  components?: { type: string; format?: string; text?: string; buttons?: { type: string; text?: string; url?: string }[] }[];
 }
 
 export function situacaoDaMeta(m: ModeloNaMeta, agora: string, antes?: Partial<SituacaoDoModelo>): SituacaoDoModelo {
@@ -507,6 +527,7 @@ export function situacaoDaMeta(m: ModeloNaMeta, agora: string, antes?: Partial<S
     corpo,
     respostas: botoes.filter((b) => b.type === 'QUICK_REPLY').map((b) => b.text || ''),
     temLink: botoes.some((b) => b.type === 'URL' && (b.url || '').includes('{{')),
+    temArquivo: ['DOCUMENT', 'IMAGE', 'VIDEO'].includes(m.components?.find((c) => c.type === 'HEADER')?.format || ''),
     daBiblioteca: Boolean(m.language === IDIOMA && modeloDaBiblioteca(m.name)),
     metaId: m.id,
     motivo: estado === 'recusado' || estado === 'pausado' ? motivoDaRecusa(m.rejected_reason) : '',
@@ -527,6 +548,7 @@ export function situacaoDaBiblioteca(m: ModeloDaEscola, estado: EstadoModelo, ag
     corpo: m.corpo,
     respostas: m.respostas || [],
     temLink: Boolean(m.link),
+    temArquivo: Boolean(m.cabecalho),
     daBiblioteca: true,
     atualizadoEm: agora,
   };
@@ -606,11 +628,11 @@ export interface ModeloParaEnviar {
   campos: CampoDoModelo[];
 }
 
-/** O que a conversa pode mandar agora: aprovado, para o contato e sem link a preencher. */
+/** O que a conversa pode mandar agora: aprovado, para o contato, sem link a preencher e sem arquivo no cabeçalho. */
 export function modelosParaEnviar(salvos: SituacaoDoModelo[]): ModeloParaEnviar[] {
   const ordem = (g: string) => { const i = GRUPOS.indexOf(g as GrupoModelo); return i < 0 ? GRUPOS.length : i; };
   return salvos
-    .filter((s) => s.estado === 'aprovado' && !s.temLink && s.corpo && s.idioma.startsWith('pt'))
+    .filter((s) => s.estado === 'aprovado' && !s.temLink && !s.temArquivo && s.corpo && s.idioma.startsWith('pt'))
     .map((s) => {
       const b = s.daBiblioteca ? modeloDaBiblioteca(s.nome) : s.proprio;
       if (b && 'interno' in b && b.interno) return null;

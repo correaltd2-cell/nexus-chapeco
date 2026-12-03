@@ -10,8 +10,8 @@ import {
 import { bd, configurado } from '@/lib/firebase/cliente';
 import { simulacaoNoAparelho } from './simulacao';
 import {
-  AGENDADAS, AGENDAMENTOS, ALUNOS, ALUNOS_DAS_AULAS, AULAS_CURRICULO, BLOQUEIOS, CARTOES, CONVERSAS, LISTAS,
-  LOGS_AGENDA, MENSAGENS, MODULOS, PERFIS, QUADROS, RECORRENCIAS, TEMPLATES,
+  AGENDADAS, AGENDAMENTOS, ALUNOS, ALUNOS_DAS_AULAS, AULAS_CURRICULO, BLOQUEIOS, CARTOES, CONVERSAS, DISPAROS, LISTAS,
+  LISTAS_DISPARO, LOGS_AGENDA, MENSAGENS, MODULOS, PERFIS, QUADROS, RECORRENCIAS, TEMPLATES,
 } from './exemplo';
 
 /** O sistema publicado aberto em modo simulação (simulacao.ts): dados fictícios, em memória. */
@@ -63,6 +63,8 @@ function semeia() {
   guarda('bloqueios', BLOQUEIOS as unknown as Doc[]);
   guarda('logs_agenda', LOGS_AGENDA as unknown as Doc[]);
   guarda('agendamentos', AGENDAMENTOS as unknown as Doc[]);
+  guarda('listas_disparo', LISTAS_DISPARO as unknown as Doc[]);
+  guarda('disparos', DISPAROS as unknown as Doc[]);
   for (const [id, alunos] of Object.entries(ALUNOS_DAS_AULAS)) guarda(`agendamentos/${id}/alunos`, alunos as unknown as Doc[]);
 }
 

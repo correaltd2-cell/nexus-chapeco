@@ -27,6 +27,9 @@ igual('o robô não fecha a espera', esperasDa([
 igual('nota interna não fecha a espera', esperasDa([
   m('a', 'cliente', em(3, '10:00')), m('a', 'sistema', em(3, '10:05')), m('a', 'humano', em(3, '10:30'), 'Nadi'),
 ], H).map((e) => e.minutos), [30]);
+igual('o material de um disparo não fecha a espera', esperasDa([
+  m('a', 'cliente', em(3, '10:00')), { ...m('a', 'humano', em(3, '10:05'), 'Nadi'), disparoId: 'd1' }, m('a', 'humano', em(3, '10:40'), 'Nadi'),
+], H).map((e) => e.minutos), [40]);
 igual('chegou de noite, respondida às 8h05: conta 5 min', esperasDa([
   m('a', 'cliente', em(2, '23:10')), m('a', 'humano', em(3, '08:05'), 'Nadi'),
 ], H).map((e) => e.minutos), [5]);

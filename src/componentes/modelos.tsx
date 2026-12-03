@@ -195,6 +195,8 @@ interface Linha {
   id: string;
   nome: string;
   titulo: string;
+  /* sai com um PDF em cima do texto (o material dos Disparos) */
+  comPdf: boolean;
   grupo: string;
   quando: string;
   corpo: string;
@@ -218,7 +220,7 @@ export function ModelosDeMensagem({ gestao, chama }: {
   const linhas = useMemo<Linha[]>(() => {
     const porId = new Map(salvos.map((s) => [s.id, s]));
     const daBiblioteca = BIBLIOTECA.map((m) => ({
-      id: idDoModelo(m.nome), nome: m.nome, titulo: m.titulo, grupo: m.grupo, quando: m.quando,
+      id: idDoModelo(m.nome), nome: m.nome, titulo: m.titulo, comPdf: Boolean(m.cabecalho), grupo: m.grupo, quando: m.quando,
       corpo: preenche(m.corpo, [], m.campos), respostas: m.respostas || [],
       categoriaPedida: m.categoria, s: porId.get(idDoModelo(m.nome)), daBiblioteca: true,
     }));
@@ -226,7 +228,7 @@ export function ModelosDeMensagem({ gestao, chama }: {
       .filter((s) => !s.daBiblioteca && (s.estado !== 'nao_existe' || s.proprio))
       .sort((a, b) => (b.proprio?.criadoEm || '').localeCompare(a.proprio?.criadoEm || ''))
       .map((s) => ({
-        id: s.id, nome: s.nome, titulo: s.proprio?.titulo || s.nome.replace(/_/g, ' '),
+        id: s.id, nome: s.nome, titulo: s.proprio?.titulo || s.nome.replace(/_/g, ' '), comPdf: Boolean(s.temArquivo),
         grupo: s.proprio ? 'Criados aqui' : 'Feitos na Meta', quando: s.proprio?.quando || '',
         corpo: s.proprio ? preenche(s.corpo, [], s.proprio.campos) : s.corpo, respostas: s.respostas,
         categoriaPedida: undefined, s, daBiblioteca: false,
@@ -301,6 +303,7 @@ export function ModelosDeMensagem({ gestao, chama }: {
                     <small>
                       {NOME_DO_ESTADO[estado]}
                       {categoria ? `, ${NOME_DA_CATEGORIA[categoria]}` : ''}
+                      {l.comPdf ? ', com PDF' : ''}
                     </small>
                   </button>
                   {abre && (

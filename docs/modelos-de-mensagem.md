@@ -76,10 +76,11 @@ pagamento na conta do WhatsApp, senão nenhum modelo sai (erro 131042).
 - `WHATSAPP_BUSINESS_ACCOUNT_ID` da conta do número novo (+55 49 98896-5170).
 - `CRON_SECRET`, como nos outros relógios.
 
-## A biblioteca (39 modelos)
+## A biblioteca (40 modelos)
 
 Entre colchetes, o que a pessoa preenche na hora de enviar. Os dois lembretes da agenda
-saem sozinhos na véspera (docs/agenda.md) e não aparecem na escolha da conversa.
+saem sozinhos na véspera (docs/agenda.md) e o material da semana sai pelo Disparos
+(docs/disparos.md); esses três não aparecem na escolha da conversa.
 
 ### Aulas
 
@@ -168,6 +169,15 @@ verificação (texto fixo com o código e o botão de copiar) e não aceita link
 > É só entrar uns minutinhos antes. Até lá!
 >
 > Botões: Recebi · Não consigo entrar
+
+**Material da semana (PDF)** (`material_semana`, Utilidade, com PDF)  
+Sai só pelo Disparos (docs/disparos.md), com o PDF da semana em cima do texto, e não
+aparece na escolha da conversa. Para aprovar modelo com documento a Meta pede um
+arquivo de exemplo: o sistema gera um PDF de uma página e sobe pela Meta antes de pedir.
+
+> [PDF]  
+> Oi, [primeiro nome]! Segue em anexo o material de [conversation] desta semana. Bons
+> estudos, e qualquer dúvida é só responder por aqui.
 
 ### Provas
 
