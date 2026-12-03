@@ -40,7 +40,7 @@ igual('fila respeita o tamanho da rodada', filaDeLeitura([
 
 /* ---- o texto que a IA lê ---- */
 const msgs = [
-  { autor: 'humano' as const, autorNome: 'Nádia', texto: 'Oi Ana, já te mando o boleto', criadaEm: '2026-12-03T13:05:00Z' },
+  { autor: 'humano' as const, autorNome: 'Nadi', texto: 'Oi Ana, já te mando o boleto', criadaEm: '2026-12-03T13:05:00Z' },
   { autor: 'cliente' as const, texto: 'Oi, preciso\n do boleto', criadaEm: '2026-12-03T13:00:00Z' },
   { autor: 'lumi' as const, texto: 'Olá! Escolhe uma opção', criadaEm: '2026-12-03T13:01:00Z' },
   { autor: 'sistema' as const, texto: 'Passou para o Financeiro', criadaEm: '2026-12-03T13:02:00Z' },
@@ -51,16 +51,16 @@ igual('transcrição em ordem, com quem falou e hora de Chapecó', t.split('\n')
   '[03/12 10:00] Contato: Oi, preciso do boleto',
   '[03/12 10:01] Robô do atendimento: Olá! Escolhe uma opção',
   '[03/12 10:02] Sistema (nota interna): Passou para o Financeiro',
-  '[03/12 10:05] Equipe (Nádia): Oi Ana, já te mando o boleto',
+  '[03/12 10:05] Equipe (Nadi): Oi Ana, já te mando o boleto',
   '[03/12 10:10] Contato: (mandou comprovante.pdf)',
 ]);
 igual('transcrição longa fica com o fim', transcricao(msgs, 110).split('\n'), [
-  '[03/12 10:05] Equipe (Nádia): Oi Ana, já te mando o boleto',
+  '[03/12 10:05] Equipe (Nadi): Oi Ana, já te mando o boleto',
   '[03/12 10:10] Contato: (mandou comprovante.pdf)',
 ]);
 const p = promptDaLeitura({ nome: 'Ana', setor: 'financeiro', estado: 'aberta', etiquetas: ['Financeiro'] }, t);
 igual('o pedido diz que não responde ao contato', p.includes('NÃO responde ao contato'), true);
-igual('o pedido leva a conversa', p.includes('Equipe (Nádia)'), true);
+igual('o pedido leva a conversa', p.includes('Equipe (Nadi)'), true);
 igual('o pedido não tem travessão', /[–—]/.test(p), false);
 
 /* ---- o que vale da resposta ---- */

@@ -72,7 +72,7 @@ export const NOME_CURTO_SETOR: Record<Setor, string> = {
   suporte: 'Suporte',
 };
 
-/* O Suporte é o setor da Nádia (03/12/2026). Como os outros, só recebe por transferência
+/* O Suporte é o setor da Nadi (03/12/2026). Como os outros, só recebe por transferência
    de dentro do sistema: toda conversa cai na Recepção. */
 export const SETORES: Setor[] = ['recepcao', 'financeiro', 'coordenacao', 'kids', 'suporte'];
 

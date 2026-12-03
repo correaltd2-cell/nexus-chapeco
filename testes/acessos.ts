@@ -26,7 +26,7 @@ igual('o painel é só da gestão', [podeAbrir('recepcao', 'painel'), podeAbrir(
 igual('gestão e recepção pedem todas as conversas', [conversasQueVe('admin', []), conversasQueVe('gestor', []), conversasQueVe('recepcao', [])], ['todas', 'todas', 'todas']);
 igual('Natan pede só as da Coordenação', conversasQueVe('coordenacao', ['coordenacao']), ['coordenacao']);
 igual('Karina pede só as da Coordenação Kids', conversasQueVe('coordenacao', ['kids']), ['kids']);
-igual('Nádia pede só as do Suporte', conversasQueVe('coordenacao', ['suporte']), ['suporte']);
+igual('Nadi pede só as do Suporte', conversasQueVe('coordenacao', ['suporte']), ['suporte']);
 igual('coordenação sem setor não pede nada', [conversasQueVe('coordenacao', []), conversasQueVe('coordenacao', undefined)], [[], []]);
 igual('o professor não pede conversa', conversasQueVe('professor', ['recepcao']), []);
 igual('setor repetido ou estranho sai do pedido', conversasQueVe('coordenacao', ['kids', 'kids', 'outro' as Setor]), ['kids']);

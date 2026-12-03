@@ -40,7 +40,7 @@ export const PERFIS: Perfil[] = [
     setores: ['coordenacao'], telefone: '5549990000101', avisaNoWhats: true, ativo: true, criadoEm: diasAtras(90) },
   { id: 'u-karina', nome: 'Karina', email: 'karina@nexus.demo', papel: 'coordenacao',
     setores: ['kids'], telefone: '5549990000102', avisaNoWhats: true, ativo: true, criadoEm: diasAtras(90) },
-  { id: 'u-nadia', nome: 'Nádia', email: 'nadia@nexus.demo', papel: 'coordenacao',
+  { id: 'u-nadi', nome: 'Nadi', email: 'nadi@nexus.demo', papel: 'coordenacao',
     setores: ['suporte'], telefone: '5549990000103', avisaNoWhats: true, ativo: true, criadoEm: diasAtras(90) },
   ...AGENDA.professores.map((p): Perfil => ({
     ...p, papel: 'professor', setores: [], avisaNoWhats: false, ativo: true, daAula: true, criadoEm: diasAtras(60),
@@ -101,7 +101,7 @@ export const CONVERSAS: Conversa[] = [
     setor: 'suporte', estado: 'encerrada', agenteAtivo: false, naoLidas: 0, etiquetas: ['Suporte'],
     ultimaEm: diasAtras(1, 15, 40), ultimaPreviaTexto: 'Agora foi, obrigado!',
     encerradaEm: diasAtras(1, 15, 41), encerradaPor: 'atendente', criadaEm: diasAtras(1, 14, 50),
-    analise: { assunto: 'Suporte', situacao: 'resolvida', resumo: 'Não conseguia entrar no aplicativo; a Nádia trocou a senha.', problema: '', nota: 4, avaliacao: 'Resolveu, mas levou 35 minutos para a primeira resposta.', sentimento: 'positivo', ate: diasAtras(1, 15, 40), em: diasAtras(1, 15, 40) }, },
+    analise: { assunto: 'Suporte', situacao: 'resolvida', resumo: 'Não conseguia entrar no aplicativo; a Nadi trocou a senha.', problema: '', nota: 4, avaliacao: 'Resolveu, mas levou 35 minutos para a primeira resposta.', sentimento: 'positivo', ate: diasAtras(1, 15, 40), em: diasAtras(1, 15, 40) }, },
   { id: 'c-sabrina', waId: '5549993301177', nome: 'Sabrina Dal Pai', alunoId: 'a-bianca',
     setor: 'recepcao', estado: 'encerrada', agenteAtivo: false, naoLidas: 0, etiquetas: ['Reclamação'],
     ultimaEm: diasAtras(3, 19, 10), ultimaPreviaTexto: 'Ok.',
@@ -164,8 +164,8 @@ export const MENSAGENS: Mensagem[] = [
 
   msg('c-paulo', { texto: 'Oi, não consigo entrar no aplicativo, diz senha inválida', criadaEm: diasAtras(1, 14, 50) }),
   msg('c-paulo', { autor: 'sistema', texto: 'Recepção transferiu para Suporte', criadaEm: diasAtras(1, 14, 55) }),
-  msg('c-paulo', { direcao: 'saida', autor: 'humano', autorNome: 'Nádia', lidoEm: diasAtras(1, 15, 26), entregueEm: diasAtras(1, 15, 25),
-    texto: 'Oi, Paulo! Aqui é a Nádia, do suporte. Troquei tua senha: agora é o teu CPF. Tenta de novo?', criadaEm: diasAtras(1, 15, 25) }),
+  msg('c-paulo', { direcao: 'saida', autor: 'humano', autorNome: 'Nadi', lidoEm: diasAtras(1, 15, 26), entregueEm: diasAtras(1, 15, 25),
+    texto: 'Oi, Paulo! Aqui é a Nadi, do suporte. Troquei tua senha: agora é o teu CPF. Tenta de novo?', criadaEm: diasAtras(1, 15, 25) }),
   msg('c-paulo', { texto: 'Agora foi, obrigado!', criadaEm: diasAtras(1, 15, 40) }),
 
   msg('c-sabrina', { texto: 'Boa tarde. A aula de terça começou 20 min atrasada de novo, não dá', criadaEm: diasAtras(3, 17, 30) }),

@@ -33,7 +33,7 @@ const DO_SETOR: Record<Setor, string[]> = {
 };
 
 /** Quem recebe pelo setor: a pessoa da coordenação daquele setor, se houver uma só
-    ativa com ele (Natan nos adultos, Karina no Kids, Nádia no Suporte). Recepção e
+    ativa com ele (Natan nos adultos, Karina no Kids, Nadi no Suporte). Recepção e
     Financeiro são o setor. */
 export function quemRecebe(setor: Setor, perfis: Pick<Perfil, 'nome' | 'papel' | 'setores' | 'ativo'>[]) {
   if (setor !== 'coordenacao' && setor !== 'kids' && setor !== 'suporte') return undefined;

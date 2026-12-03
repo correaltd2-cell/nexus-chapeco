@@ -19,27 +19,27 @@ const m = (conversaId: string, autor: 'cliente' | 'humano' | 'lumi' | 'sistema',
 
 /* ---- esperas ---- */
 igual('respondeu em 12 min', esperasDa([
-  m('a', 'cliente', em(3, '10:00')), m('a', 'cliente', em(3, '10:02')), m('a', 'humano', em(3, '10:12'), 'Nádia'),
-], H).map((e) => [e.minutos, e.quem]), [[12, 'Nádia']]);
+  m('a', 'cliente', em(3, '10:00')), m('a', 'cliente', em(3, '10:02')), m('a', 'humano', em(3, '10:12'), 'Nadi'),
+], H).map((e) => [e.minutos, e.quem]), [[12, 'Nadi']]);
 igual('o robô não fecha a espera', esperasDa([
-  m('a', 'cliente', em(3, '10:00')), m('a', 'lumi', em(3, '10:00')), m('a', 'humano', em(3, '10:20'), 'Nádia'),
+  m('a', 'cliente', em(3, '10:00')), m('a', 'lumi', em(3, '10:00')), m('a', 'humano', em(3, '10:20'), 'Nadi'),
 ], H).map((e) => e.minutos), [20]);
 igual('nota interna não fecha a espera', esperasDa([
-  m('a', 'cliente', em(3, '10:00')), m('a', 'sistema', em(3, '10:05')), m('a', 'humano', em(3, '10:30'), 'Nádia'),
+  m('a', 'cliente', em(3, '10:00')), m('a', 'sistema', em(3, '10:05')), m('a', 'humano', em(3, '10:30'), 'Nadi'),
 ], H).map((e) => e.minutos), [30]);
 igual('chegou de noite, respondida às 8h05: conta 5 min', esperasDa([
-  m('a', 'cliente', em(2, '23:10')), m('a', 'humano', em(3, '08:05'), 'Nádia'),
+  m('a', 'cliente', em(2, '23:10')), m('a', 'humano', em(3, '08:05'), 'Nadi'),
 ], H).map((e) => e.minutos), [5]);
 igual('o almoço não conta', esperasDa([
-  m('a', 'cliente', em(3, '11:50')), m('a', 'humano', em(3, '13:40'), 'Nádia'),
+  m('a', 'cliente', em(3, '11:50')), m('a', 'humano', em(3, '13:40'), 'Nadi'),
 ], H).map((e) => e.minutos), [20]);
 igual('duas esperas na mesma conversa', esperasDa([
   m('a', 'cliente', em(3, '09:00')), m('a', 'humano', em(3, '09:04'), 'Ana'),
   m('a', 'cliente', em(3, '09:30')), m('a', 'humano', em(3, '09:50'), 'Ana'),
 ], H).map((e) => e.minutos), [4, 20]);
 igual('assinatura vale como nome de quem respondeu', esperasDa([
-  m('a', 'cliente', em(3, '09:00')), { ...m('a', 'humano', em(3, '09:04'), 'Nadia Souza'), assinadaComo: 'Nádia' },
-], H).map((e) => e.quem), ['Nádia']);
+  m('a', 'cliente', em(3, '09:00')), { ...m('a', 'humano', em(3, '09:04'), 'Nadi Souza'), assinadaComo: 'Nadi' },
+], H).map((e) => e.quem), ['Nadi']);
 const agora = new Date(em(3, '10:40'));
 igual('ainda esperando conta até agora', esperasDa([m('a', 'cliente', em(3, '10:00'))], H, { estado: 'aguardando' }, agora)
   .map((e) => [e.minutos, e.ate]), [[40, undefined]]);
@@ -57,7 +57,7 @@ const conversas = [
     analise: { assunto: 'Outro' as const, situacao: 'resolvida' as const, resumo: '', problema: '', nota: 3, avaliacao: '', sentimento: 'neutro' as const, ate: em(3, '07:00'), em: em(3, '10:40'), semContato: true } },
 ];
 const mensagens = [
-  m('a', 'cliente', em(3, '10:00')), m('a', 'humano', em(3, '10:12'), 'Nádia'),
+  m('a', 'cliente', em(3, '10:00')), m('a', 'humano', em(3, '10:12'), 'Nadi'),
   m('b', 'cliente', em(3, '10:00')), m('b', 'lumi', em(3, '10:00')),
   m('c', 'cliente', em(3, '07:30')), m('c', 'humano', em(3, '09:20'), 'Ana'),
   m('d', 'humano', em(3, '07:00'), 'Ana'),
@@ -66,7 +66,7 @@ const mensagens = [
 const p = montaPainel(mensagens, conversas, H, { desde: em(3, '00:00'), ate: em(3, '23:59') }, agora);
 igual('tempo: 12 e 80 min (das 8h às 9h20), média 46', [p.tempo.respostas, p.tempo.media, p.tempo.mediana, p.tempo.maior], [2, 46, 46, 80]);
 igual('metade dentro da meta de 15 min', p.tempo.dentroDaMeta, 0.5);
-igual('por pessoa', p.porPessoa.map((x) => [x.nome, x.tempo.media]), [['Nádia', 12], ['Ana', 80]]);
+igual('por pessoa', p.porPessoa.map((x) => [x.nome, x.tempo.media]), [['Nadi', 12], ['Ana', 80]]);
 igual('por setor (atual)', p.porSetor.map((x) => x.setor).sort(), ['financeiro', 'suporte']);
 igual('Bruno espera há 40 min', p.esperandoAgora.map((l) => [l.nome, l.minutos]), [['Bruno', 40]]);
 igual('contas do dia', [p.conversas, p.novas, p.recebidas, p.enviadas, p.doRobo], [3, 2, 3, 3, 1]);

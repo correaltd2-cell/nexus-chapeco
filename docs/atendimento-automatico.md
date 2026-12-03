@@ -22,7 +22,7 @@
 > atendimentos (`src/lib/dominio/painel.ts`, prova em `testes/painel.ts`; o servidor
 > soma em `/api/painel`). Para a IA voltar a escrever, basta `IA_SO_LEITURA = false`.
 
-O que acontece quando alguém escreve para o número da escola, decidido com a Nádia em
+O que acontece quando alguém escreve para o número da escola, decidido com a Nadi em
 18/11/2026. Tudo é editável em **Configurações, Atendimento automático**, e **nasce
 desligado**: até alguém ligar a chave, o sistema funciona como antes.
 
