@@ -20,3 +20,12 @@ export function destinoDepoisDeEntrar(volta: string | null | undefined): string 
   if (v === '/' || v.startsWith('/entrar')) return '/conversas';
   return v;
 }
+
+/** A saudação da capa de entrar (03/12/2026), pela hora do aparelho. Antes de saber a
+    hora (no servidor e antes da hidratação), um "Olá!" que serve a qualquer hora. */
+export function saudacaoDaEntrada(hora: number | null): string {
+  if (hora === null || !Number.isFinite(hora)) return 'Olá!';
+  if (hora >= 5 && hora < 12) return 'Bom dia!';
+  if (hora >= 12 && hora < 18) return 'Boa tarde!';
+  return 'Boa noite!';
+}

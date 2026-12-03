@@ -1,6 +1,6 @@
 /* Prova do login em cada aparelho (src/lib/dominio/sessao.ts).
    Rodar:  node --experimental-strip-types testes/sessao.ts  */
-import { destinoDepoisDeEntrar, loginVale } from '../src/lib/dominio/sessao.ts';
+import { destinoDepoisDeEntrar, loginVale, saudacaoDaEntrada } from '../src/lib/dominio/sessao.ts';
 
 let falhas = 0;
 function igual<T>(nome: string, veio: T, esperado: T) {
@@ -20,6 +20,10 @@ igual('sem destino: conversas', [destinoDepoisDeEntrar(null), destinoDepoisDeEnt
 igual('nunca leva para fora do sistema', [destinoDepoisDeEntrar('https://golpe.com'), destinoDepoisDeEntrar('//golpe.com'), destinoDepoisDeEntrar('/\\golpe.com'), destinoDepoisDeEntrar('javascript:alert(1)')],
   ['/conversas', '/conversas', '/conversas', '/conversas']);
 igual('não volta para a própria tela de entrar', destinoDepoisDeEntrar('/entrar?volta=/x'), '/conversas');
+
+igual('capa: saudação pela hora', [5, 11, 12, 17, 18, 23, 0, 4].map(saudacaoDaEntrada),
+  ['Bom dia!', 'Bom dia!', 'Boa tarde!', 'Boa tarde!', 'Boa noite!', 'Boa noite!', 'Boa noite!', 'Boa noite!']);
+igual('capa: sem saber a hora, Olá', [saudacaoDaEntrada(null), saudacaoDaEntrada(Number.NaN)], ['Olá!', 'Olá!']);
 
 if (falhas) { console.log(`sessão: ${falhas} caso(s) falharam`); process.exit(1); }
 console.log('sessão: tudo certo');
