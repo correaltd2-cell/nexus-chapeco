@@ -12,14 +12,21 @@ function igual<T>(nome: string, veio: T, esperado: T) {
   }
 }
 
-igual('o professor só abre a agenda', modulosDoPapel('professor'), ['aulas']);
-igual('o professor não abre conversas nem provas', [podeAbrir('professor', 'conversas'), podeAbrir('professor', 'provas'), podeAbrir('professor', 'quadros')], [false, false, false]);
-igual('a coordenação abre agenda e conversas', [podeAbrir('coordenacao', 'aulas'), podeAbrir('coordenacao', 'conversas')], [true, true]);
-igual('a recepção abre agenda e conversas', [podeAbrir('recepcao', 'aulas'), podeAbrir('recepcao', 'conversas')], [true, true]);
+/* desde 03/12/2026 o sistema é só do atendimento: agenda, alunos, provas e cadastros
+   ficam desligados (MODULOS_DESLIGADOS), e o professor fica sem tela nenhuma */
+igual('a gestão abre conversas, quadros, painel e ajustes', modulosDoPapel('admin'), ['conversas', 'quadros', 'painel', 'ajustes']);
+igual('o gestor também', modulosDoPapel('gestor'), ['conversas', 'quadros', 'painel', 'ajustes']);
+igual('a recepção abre conversas e quadros', modulosDoPapel('recepcao'), ['conversas', 'quadros']);
+igual('a coordenação abre conversas e quadros', modulosDoPapel('coordenacao'), ['conversas', 'quadros']);
+igual('o professor fica sem tela', modulosDoPapel('professor'), []);
+igual('ninguém abre agenda, alunos, provas nem cadastros', (['admin', 'gestor', 'recepcao', 'coordenacao', 'professor'] as const)
+  .flatMap((p) => (['aulas', 'alunos', 'provas', 'cadastros'] as const).map((m) => podeAbrir(p, m))).some(Boolean), false);
+igual('o painel é só da gestão', [podeAbrir('recepcao', 'painel'), podeAbrir('coordenacao', 'painel')], [false, false]);
 
 igual('gestão e recepção pedem todas as conversas', [conversasQueVe('admin', []), conversasQueVe('gestor', []), conversasQueVe('recepcao', [])], ['todas', 'todas', 'todas']);
 igual('Natan pede só as da Coordenação', conversasQueVe('coordenacao', ['coordenacao']), ['coordenacao']);
 igual('Karina pede só as da Coordenação Kids', conversasQueVe('coordenacao', ['kids']), ['kids']);
+igual('Nádia pede só as do Suporte', conversasQueVe('coordenacao', ['suporte']), ['suporte']);
 igual('coordenação sem setor não pede nada', [conversasQueVe('coordenacao', []), conversasQueVe('coordenacao', undefined)], [[], []]);
 igual('o professor não pede conversa', conversasQueVe('professor', ['recepcao']), []);
 igual('setor repetido ou estranho sai do pedido', conversasQueVe('coordenacao', ['kids', 'kids', 'outro' as Setor]), ['kids']);

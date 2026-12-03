@@ -8,7 +8,8 @@ import { APAGAR, assina, atualiza, cria, modoDemo } from '@/lib/dados/fonte';
 import { useSessao } from '@/componentes/sessao';
 import { Ic } from '@/componentes/icones';
 import { useAgora, horaConhecida } from '@/componentes/relogio';
-import { NOME_SETOR, SETORES } from '@/lib/dominio/acessos';
+import { AGENDA_LIGADA, NOME_SETOR, SETORES, ehGestao, moduloLigado } from '@/lib/dominio/acessos';
+import { NOME_DA_SITUACAO } from '@/lib/dominio/leitura';
 import { leAtendimento } from '@/lib/dominio/config';
 import { leAutomatico, situacaoDoHorario, textoDaTransferencia } from '@/lib/dominio/automatico';
 import { detalheDaSituacao, esperandoDesde } from '@/lib/dominio/conversas';
@@ -60,7 +61,8 @@ export default function PainelContato({ conversa, mensagens, agendadas, aoFechar
   const [aba, setAba] = useState<'contato' | 'provas'>('contato');
   const [alunoDaProva, setAlunoDaProva] = useState('');
   const foto = useRef<HTMLInputElement>(null);
-  const veProvas = podeNoPortal(perfil?.papel, 'consultar');
+  /* com as provas desligadas (03/12/2026, o sistema é só do atendimento) a aba some */
+  const veProvas = moduloLigado('provas') && podeNoPortal(perfil?.papel, 'consultar');
   const alunosDaConversa = useMemo(() => alunosDoContato(cad.alunos, conversa), [cad.alunos, conversa]);
   const alunoEscolhido = alunosDaConversa.find((a) => a.id === alunoDaProva) || alunosDaConversa[0] || null;
 
@@ -283,8 +285,10 @@ export default function PainelContato({ conversa, mensagens, agendadas, aoFechar
 
       {aviso && <p className="erro" style={{ margin: '0 12px 10px' }}>{aviso}</p>}
 
-      <AulasNaConversa conversa={conversa} cad={cad} modo="painel" janela={janela}
-                       aoEscrever={aoEscrever} aoModelo={aoModelo} />
+      {AGENDA_LIGADA && (
+        <AulasNaConversa conversa={conversa} cad={cad} modo="painel" janela={janela}
+                         aoEscrever={aoEscrever} aoModelo={aoModelo} />
+      )}
 
       <div className="bl">
         <p className="bt">
@@ -321,6 +325,21 @@ export default function PainelContato({ conversa, mensagens, agendadas, aoFechar
           </p>
         )}
       </div>
+
+      {conversa.analise && !conversa.analise.semContato && (
+        <div className="bl pc-leitura">
+          <p className="bt">Leitura da IA</p>
+          <dl className="kv">
+            <dt>Assunto</dt><dd>{conversa.analise.assunto}</dd>
+            <dt>Situação</dt>
+            <dd className={conversa.analise.situacao === 'resolvida' ? undefined : 'pc-pend'}>{NOME_DA_SITUACAO[conversa.analise.situacao]}</dd>
+            {perfil && ehGestao(perfil.papel) && <><dt>Nota do atendimento</dt><dd className="num">{conversa.analise.nota} de 5</dd></>}
+          </dl>
+          <p className="vz">{conversa.analise.resumo}</p>
+          {conversa.analise.problema && <p className="vz pc-problema">Falta: {conversa.analise.problema}</p>}
+          {perfil && ehGestao(perfil.papel) && conversa.analise.avaliacao && <p className="vz">{conversa.analise.avaliacao}</p>}
+        </div>
+      )}
 
       <div className="bl">
         <p className="bt">Atendimento</p>

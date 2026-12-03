@@ -3,8 +3,9 @@
    no cliente a gente lê sempre pelos ajudantes de `datas.ts`. */
 
 import type { Avatar } from './avatar';
+import type { AnaliseDaConversa } from './leitura';
 export type Papel = 'admin' | 'gestor' | 'recepcao' | 'coordenacao' | 'professor';
-export type Setor = 'recepcao' | 'financeiro' | 'coordenacao' | 'kids';
+export type Setor = 'recepcao' | 'financeiro' | 'coordenacao' | 'kids' | 'suporte';
 export type Trilha = 'adultos' | 'kids';
 
 /* ---------- equipe ---------- */
@@ -123,6 +124,8 @@ export interface Conversa {
   encerradaEm?: string;
   encerradaPor?: QuemEncerrou;
   encerradaPorNome?: string;
+  /* a leitura da IA para a gestão (dominio/leitura.ts), gravada pelo relógio /api/cron/leitura */
+  analise?: AnaliseDaConversa;
   criadaEm: string;
 }
 

@@ -2,17 +2,26 @@
    Modulo decide quais TELAS ela abre. Os dois lados leem daqui. */
 import type { Papel, Setor } from './tipos';
 
-export const MODULOS = ['conversas', 'quadros', 'alunos', 'provas', 'aulas', 'cadastros', 'relatorios', 'ajustes'] as const;
+export const MODULOS = ['conversas', 'quadros', 'painel', 'alunos', 'provas', 'aulas', 'cadastros', 'ajustes'] as const;
 export type Modulo = (typeof MODULOS)[number];
+
+/* 03/12/2026, pedido do cliente: o sistema fica 100% no atendimento ("o Jaziel tá fazendo
+   o sistema financeiro, ele achou melhor já vincular tudo: agenda, financeiro, contrato").
+   Agenda, Alunos, Provas e Cadastros saem do menu e das rotas, com o código guardado: para
+   voltar um módulo, basta tirá-lo desta lista. Os relógios e o atendimento automático que
+   dependem da agenda leem AGENDA_LIGADA. */
+export const MODULOS_DESLIGADOS: readonly Modulo[] = ['alunos', 'provas', 'aulas', 'cadastros'];
+export const moduloLigado = (m: Modulo) => !MODULOS_DESLIGADOS.includes(m);
+export const AGENDA_LIGADA = moduloLigado('aulas');
 
 export const NOME_MODULO: Record<Modulo, string> = {
   conversas: 'Conversas',
   quadros: 'Quadros',
+  painel: 'Painel',
   alunos: 'Alunos',
   provas: 'Provas',
   aulas: 'Agenda',
   cadastros: 'Cadastros',
-  relatorios: 'Relatórios',
   ajustes: 'Configurações',
 };
 
@@ -24,16 +33,19 @@ export const NOME_PAPEL: Record<Papel, string> = {
   professor: 'Professor',
 };
 
+/* o Painel do atendimento (tempo de resposta, situações, pendências e a avaliação da IA)
+   é da gestão, porque avalia o trabalho da equipe */
 const PADRAO: Record<Papel, Modulo[]> = {
-  admin: ['conversas', 'quadros', 'alunos', 'provas', 'aulas', 'cadastros', 'relatorios', 'ajustes'],
-  gestor: ['conversas', 'quadros', 'alunos', 'provas', 'aulas', 'cadastros', 'relatorios', 'ajustes'],
-  recepcao: ['conversas', 'quadros', 'alunos', 'provas', 'aulas', 'cadastros', 'relatorios'],
+  admin: ['conversas', 'quadros', 'painel', 'alunos', 'provas', 'aulas', 'cadastros', 'ajustes'],
+  gestor: ['conversas', 'quadros', 'painel', 'alunos', 'provas', 'aulas', 'cadastros', 'ajustes'],
+  recepcao: ['conversas', 'quadros', 'alunos', 'provas', 'aulas', 'cadastros'],
   coordenacao: ['conversas', 'quadros', 'alunos', 'provas', 'aulas', 'cadastros'],
-  /* o professor só tem a agenda, e nela só as aulas dele (decisão de 26/11/2026) */
+  /* o professor só tem a agenda, e nela só as aulas dele (decisão de 26/11/2026); com a
+     agenda desligada, fica sem tela nenhuma no sistema */
   professor: ['aulas'],
 };
 
-export const modulosDoPapel = (p: Papel): Modulo[] => PADRAO[p] || PADRAO.recepcao;
+export const modulosDoPapel = (p: Papel): Modulo[] => (PADRAO[p] || PADRAO.recepcao).filter(moduloLigado);
 export const podeAbrir = (p: Papel, m: Modulo) => modulosDoPapel(p).includes(m);
 export const ehGestao = (p: Papel) => p === 'admin' || p === 'gestor';
 
@@ -42,6 +54,7 @@ export const NOME_SETOR: Record<Setor, string> = {
   financeiro: 'Financeiro',
   coordenacao: 'Coordenação',
   kids: 'Coordenação Kids',
+  suporte: 'Suporte',
 };
 
 /* Nos filtros o nome vai curto: "Coordenação Kids" sozinho empurra a fileira
@@ -51,9 +64,12 @@ export const NOME_CURTO_SETOR: Record<Setor, string> = {
   financeiro: 'Financeiro',
   coordenacao: 'Coordenação',
   kids: 'Kids',
+  suporte: 'Suporte',
 };
 
-export const SETORES: Setor[] = ['recepcao', 'financeiro', 'coordenacao', 'kids'];
+/* O Suporte é o setor da Nádia (03/12/2026). Como os outros, só recebe por transferência
+   de dentro do sistema: toda conversa cai na Recepção. */
+export const SETORES: Setor[] = ['recepcao', 'financeiro', 'coordenacao', 'kids', 'suporte'];
 
 /** Quem vê a conversa de um setor. Recepção vê tudo, porque é o coração da escola. */
 export function veSetor(papel: Papel, setores: Setor[], setor: Setor) {

@@ -18,7 +18,7 @@ type Estado = 'carregando' | 'fora' | 'dentro' | 'sem-perfil' | 'sem-config';
    um perfil de administrador, para dar para ver as telas antes de existir banco. */
 export const PERFIL_DEMO: Perfil = {
   id: 'u-gui', nome: 'Guilherme', email: 'demonstracao@nexus', papel: 'admin',
-  setores: ['recepcao', 'financeiro', 'coordenacao', 'kids'],
+  setores: ['recepcao', 'financeiro', 'coordenacao', 'kids', 'suporte'],
   avisaNoWhats: false, ativo: true, criadoEm: new Date().toISOString(),
 };
 

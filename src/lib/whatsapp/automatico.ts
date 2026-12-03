@@ -13,7 +13,7 @@ import { mandaBotoes, mandaLista, mandaTemplate, mandaTexto, temConfig } from '.
 import { escreveMensagem, iaLigada, respondeComoAssistente, type Leitura } from '@/lib/ia/claude';
 import { leAssunto } from '@/lib/dominio/triagem';
 import { janelaAberta } from '@/lib/dominio/formato';
-import { NOME_SETOR } from '@/lib/dominio/acessos';
+import { AGENDA_LIGADA, NOME_SETOR } from '@/lib/dominio/acessos';
 import { leAtendimento } from '@/lib/dominio/config';
 import { respostaDasAulas } from '@/lib/dominio/agenda';
 import { aulasDoContato } from '@/lib/agenda-servidor';
@@ -24,7 +24,7 @@ import {
   depoisDoMenuConfuso, destinoDoAssunto, deveVoltarParaRecepcao, escolhaDoMenu, idDaPergunta, idDoBotao, leAutomatico,
   menorEspera, pareceDespedida, primeiro, promptMensagem, recomecaAtendimento, reservaDo, respostaDoAlgoMais,
   semAulaMarcada, setorDoPassa, setorNoAviso, situacaoDoHorario, sobreOQue, textoDaTransferencia, turnosDoAssistente,
-  depoisDaIa, entradaDoFinanceiro, vezDoAssistente,
+  depoisDaIa, entradaDoFinanceiro, vezDoAssistente, IA_SO_LEITURA,
   type ConfigAutomatico, type ContextoDaConversa, type Destino, type Linha, type Momento, type SituacaoDoHorario,
 } from '@/lib/dominio/automatico';
 import type { Conversa, Mensagem, Perfil, QuemEncerrou, Setor } from '@/lib/dominio/tipos';
@@ -73,9 +73,15 @@ const reservaDe = (momento: Momento, cfg: ConfigAutomatico, ctx: ContextoDaConve
 const jaAvisouFora = (c: Partial<Conversa>) =>
   Boolean(c.avisoForaEm && c.atendimentoDesde && c.avisoForaEm >= c.atendimentoDesde);
 
+/* 03/12/2026, pedido do cliente: a IA fica em modo leitura (IA_SO_LEITURA): classifica e
+   avalia as conversas (ia/leitura.ts), mas não escreve para o contato. O atendimento segue
+   as mesmas regras, com os textos de reserva das Configurações. */
+const iaEscreve = (prompt: string): Promise<Leitura | null> => (IA_SO_LEITURA ? Promise.resolve(null) : escreveMensagem(prompt));
+const iaFala = () => iaLigada() && !IA_SO_LEITURA;
+
 /** O texto de um momento: a IA escreve; sem ela, o texto de reserva das Configurações. */
 async function textoDo(momento: Momento, cfg: ConfigAutomatico, ctx: ContextoDaConversa) {
-  const leitura = await escreveMensagem(promptMensagem(cfg, momento, ctx));
+  const leitura = await iaEscreve(promptMensagem(cfg, momento, ctx));
   return { leitura, texto: leitura?.mensagem || reservaDe(momento, cfg, ctx) };
 }
 
@@ -285,7 +291,8 @@ async function mandaMenu(r: Rodada, qual: 'saudacao' | 'denovo' | 'mais') {
 
 async function segue(r: Rodada, destino: Destino) {
   if (destino === 'recepcao') return paraRecepcao(r);
-  if (destino === 'aulas') return mostraAulas(r);
+  /* com a agenda fora do sistema (03/12/2026), "Minhas aulas" vai para a Recepção */
+  if (destino === 'aulas') return AGENDA_LIGADA ? mostraAulas(r) : paraRecepcao(r);
   await r.ref.update({ setor: 'financeiro', estado: 'ia', agenteAtivo: true, etapa: 'assistente', tentativasMenu: 0 });
   r.c = { ...r.c, setor: 'financeiro', estado: 'ia', etapa: 'menu' };
   return assistente(r);
@@ -389,7 +396,7 @@ async function passaParaGente(r: Rodada, resumo: string, avisa: boolean) {
     As decisões são puras (dominio/automatico.ts: vezDoAssistente e depoisDaIa). */
 async function assistente(r: Rodada) {
   const { cfg } = r;
-  const comIa = cfg.modo === 'ia' && iaLigada();
+  const comIa = cfg.modo === 'ia' && iaFala();
   const vez = vezDoAssistente({ cfg, id: r.resposta.id || '', entrando: r.c.etapa !== 'assistente', iaLigada: comIa });
   if (vez.tipo === 'pessoa') return passaParaGente(r, 'Pediu para falar com uma pessoa.', true);
   if (vez.tipo === 'ajudou') return fechaResolvido(r, 'Resolvido pelo assistente. Atendimento encerrado.');
@@ -434,7 +441,7 @@ async function assistente(r: Rodada) {
 /** A entrada do financeiro: a lista das dúvidas e "Falar com uma pessoa". Sem IA, o que
     a pessoa escrever depois da lista vai para gente; com IA, o assistente atende. */
 async function abreFinanceiro(r: Rodada) {
-  const comIa = r.cfg.modo === 'ia' && iaLigada();
+  const comIa = r.cfg.modo === 'ia' && iaFala();
   const { texto, lista } = entradaDoFinanceiro(r.cfg, r.c.nome || '');
   await r.ref.update({ etapa: 'assistente', tentativasMenu: comIa ? 0 : 1 });
   return fala(r.bd, r.ref, r.c, { texto, lista, relogio: 'liga' });
@@ -514,7 +521,7 @@ export async function rodaRelogios(bd: Firestore, agora = new Date()) {
       }
 
       const momento: Momento = acao === 'followup' ? 'followup' : acao === 'encerra' ? 'encerramento' : 'despedida';
-      const leitura: Leitura | null = await escreveMensagem(promptMensagem(cfg, momento, ctx));
+      const leitura: Leitura | null = await iaEscreve(promptMensagem(cfg, momento, ctx));
 
       if (leitura?.situacao === 'aluno_esperando' || (acao === 'avalia_despedida' && leitura?.situacao === 'pendente')) {
         /* quem espera é o contato, ou ainda falta algo: nada sai, e o time ve o tempo de aguardo */

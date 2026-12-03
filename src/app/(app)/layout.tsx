@@ -22,24 +22,24 @@ import { leAvatar } from '@/lib/dominio/avatar';
 import { useCorDoMenu, useLarguraDoMenu } from '@/componentes/preferencias';
 
 const ROTA: Record<Modulo, string> = {
-  conversas: '/conversas', quadros: '/quadros', alunos: '/alunos', provas: '/provas',
-  aulas: '/aulas', cadastros: '/cadastros', relatorios: '/relatorios', ajustes: '/ajustes',
+  conversas: '/conversas', quadros: '/quadros', painel: '/painel', alunos: '/alunos', provas: '/provas',
+  aulas: '/aulas', cadastros: '/cadastros', ajustes: '/ajustes',
 };
 
 const ICONE: Record<Modulo, string> = {
-  conversas: 'chat', quadros: 'quadro', alunos: 'pessoas', provas: 'doc',
-  aulas: 'agenda', cadastros: 'ficha', relatorios: 'grafico', ajustes: 'ajuste',
+  conversas: 'chat', quadros: 'quadro', painel: 'grafico', alunos: 'pessoas', provas: 'doc',
+  aulas: 'agenda', cadastros: 'ficha', ajustes: 'ajuste',
 };
 
 /* os grupos do menu, na ordem em que a escola pensa */
 const GRUPOS: { titulo: string; modulos: Modulo[] }[] = [
   { titulo: 'Atendimento', modulos: ['conversas', 'quadros'] },
   { titulo: 'Escola', modulos: ['alunos', 'aulas', 'provas', 'cadastros'] },
-  { titulo: 'Gestão', modulos: ['relatorios', 'ajustes'] },
+  { titulo: 'Gestão', modulos: ['painel', 'ajustes'] },
 ];
 
 /* no celular a barra de baixo cabe quatro */
-const NO_CELULAR: Modulo[] = ['conversas', 'quadros', 'aulas', 'ajustes'];
+const NO_CELULAR: Modulo[] = ['conversas', 'quadros', 'painel', 'ajustes'];
 
 export default function CascaDoSistema({ children }: { children: React.ReactNode }) {
   const { estado, perfil, sair } = useSessao();
@@ -77,6 +77,18 @@ export default function CascaDoSistema({ children }: { children: React.ReactNode
 
   if (estado !== 'dentro' || !perfil) {
     return <div className="carregando" role="status">Carregando...</div>;
+  }
+
+  /* o professor só tinha a agenda, que saiu deste sistema em 03/12/2026 */
+  if (!meus.length) {
+    return (
+      <div className="login"><div className="login-c">
+        <Logo tamanho={78} flutua />
+        <h1>Nada para você aqui por enquanto</h1>
+        <p className="obs">Este sistema agora é só do atendimento. A agenda das aulas fica no sistema da escola.</p>
+        <button className="btn" onClick={() => void sair()}>Sair</button>
+      </div></div>
+    );
   }
 
   const rotulo = escuro ? 'Mudar para o tema claro' : 'Mudar para o tema escuro';

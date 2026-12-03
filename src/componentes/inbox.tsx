@@ -24,7 +24,7 @@ import { ref as refArquivo, uploadBytes } from 'firebase/storage';
 import { arquivos } from '@/lib/firebase/cliente';
 import { caminhoDaMidia, comoEnviar, previaDaMidia } from '@/lib/dominio/midia';
 import { preenche, type ModeloParaEnviar } from '@/lib/dominio/modelos';
-import { NOME_CURTO_SETOR, SETORES, veSetor } from '@/lib/dominio/acessos';
+import { AGENDA_LIGADA, NOME_CURTO_SETOR, SETORES, veSetor } from '@/lib/dominio/acessos';
 import {
   buscaCasou, detalheDaSituacao, etiquetasEmUso, passaNaEtiqueta, passaNoFiltro, passaNoSetor, type Filtro,
 } from '@/lib/dominio/conversas';
@@ -602,7 +602,7 @@ export default function Inbox() {
                              inicial={modeloInicial ?? undefined} aoFechar={fechaModelo} aoEnviar={enviaModelo} />
             )}
 
-            {atalhoAulas && (
+            {AGENDA_LIGADA && atalhoAulas && (
               <AulasNaConversa key={aberta.id} conversa={aberta} cad={cad} modo="atalho" janela={janela}
                                aoEscrever={escreve} aoModelo={abreModelo} aoFechar={() => setAtalhoDe(null)} />
             )}
@@ -676,11 +676,13 @@ export default function Inbox() {
                             onClick={() => { setEscolhendoModelo(!escolhendoModelo); setModeloInicial(null); setAtalhoDe(null); setProgramando(false); setEmojis(false); }}>
                       <Ic n="modelo" />
                     </button>
-                    <button type="button" className={assuntoDeAula ? 'ib tem' : 'ib'} aria-expanded={atalhoAulas}
-                            title={assuntoDeAula ? 'Aulas do aluno: a conversa é sobre aula' : 'Aulas do aluno'} aria-label="Aulas do aluno"
-                            onClick={alternaAtalho}>
-                      <Ic n="agenda" />
-                    </button>
+                    {AGENDA_LIGADA && (
+                      <button type="button" className={assuntoDeAula ? 'ib tem' : 'ib'} aria-expanded={atalhoAulas}
+                              title={assuntoDeAula ? 'Aulas do aluno: a conversa é sobre aula' : 'Aulas do aluno'} aria-label="Aulas do aluno"
+                              onClick={alternaAtalho}>
+                        <Ic n="agenda" />
+                      </button>
+                    )}
                     <button type="button" className={naFila ? 'ib tem' : 'ib'} aria-expanded={programando}
                             title={naFila ? `${naFila} mensagem programada nesta conversa` : 'Programar mensagem'}
                             aria-label="Programar mensagem"
@@ -712,9 +714,11 @@ export default function Inbox() {
                           onClick={() => { setProgramando(!programando); fechaModelo(); setAtalhoDe(null); }}>
                     <Ic n="relogio" />Programar mensagem
                   </button>
-                  <button className={assuntoDeAula ? 'btn tem' : 'btn'} aria-expanded={atalhoAulas} onClick={alternaAtalho}>
-                    <Ic n="agenda" />Aulas
-                  </button>
+                  {AGENDA_LIGADA && (
+                    <button className={assuntoDeAula ? 'btn tem' : 'btn'} aria-expanded={atalhoAulas} onClick={alternaAtalho}>
+                      <Ic n="agenda" />Aulas
+                    </button>
+                  )}
                   <button className="btn p" aria-expanded={escolhendoModelo}
                           onClick={() => { setEscolhendoModelo(!escolhendoModelo); setModeloInicial(null); setAtalhoDe(null); setProgramando(false); }}>
                     <Ic n="modelo" />Enviar modelo

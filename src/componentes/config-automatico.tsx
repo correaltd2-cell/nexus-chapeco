@@ -9,7 +9,7 @@ import { assina, define, modoDemo } from '@/lib/dados/fonte';
 import { avisa } from '@/componentes/aviso';
 import { NOME_SETOR } from '@/lib/dominio/acessos';
 import {
-  LIMITE, avisaNoWhatsDoSetor, leAutomatico, PAPEIS_SEM_AVISO, recebeOAviso, SETORES_COM_AVISO, situacaoDoHorario, type ConfigAutomatico, type Destino, type Momento,
+  IA_SO_LEITURA, LIMITE, avisaNoWhatsDoSetor, leAutomatico, PAPEIS_SEM_AVISO, recebeOAviso, SETORES_COM_AVISO, situacaoDoHorario, type ConfigAutomatico, type Destino, type Momento,
 } from '@/lib/dominio/automatico';
 import { DIAS, faixasDoTexto, horarioEmTexto, textoDoDia } from '@/lib/dominio/horario';
 import { horaConhecida, useAgora } from '@/componentes/relogio';
@@ -80,6 +80,14 @@ export default function AtendimentoAutomatico({ salva, podeMexer, chama, perfis 
           </label>
           {salva.ligado && modoDemo && (
             <p className="obs">Na demonstração não há WhatsApp: a chave fica guardada, mas nada é enviado.</p>
+          )}
+          {IA_SO_LEITURA && (
+            <p className="obs">
+              A IA está em modo leitura (desde 03/12/2026): ela não escreve para o contato. Os botões e
+              os textos daqui continuam valendo com a chave ligada, mas o follow-up, o encerramento e o
+              financeiro saem com os textos de reserva. A IA lê cada conversa depois que ela para e grava
+              o assunto, o que ficou pendente e uma nota do atendimento, que aparecem no Painel.
+            </p>
           )}
         </div>
       </section>

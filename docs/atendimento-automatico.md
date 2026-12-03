@@ -1,5 +1,27 @@
 # Atendimento automático
 
+> **Desde 03/12/2026 a IA está em modo leitura** (`IA_SO_LEITURA` em
+> `src/lib/dominio/automatico.ts`). Ela não escreve para o contato: com a chave ligada,
+> a saudação, os botões e os avisos saem com os textos de reserva desta tela, e o
+> financeiro funciona só pela lista de dúvidas e "Falar com uma pessoa". "Minhas aulas"
+> vai para a Recepção, porque a agenda saiu do sistema. O que a IA faz agora é ler:
+>
+> - O relógio `/api/cron/leitura` (de 5 em 5 minutos, até 12 conversas por rodada,
+>   últimos 30 dias) pega cada conversa parada há 20 minutos, ou encerrada, que mudou
+>   desde a última leitura, e grava em `conversas.analise`: assunto, situação
+>   (resolvida, pendente, sem resposta da equipe), o que ficou faltando, nota de 1 a 5
+>   do atendimento da equipe, uma frase de avaliação e como o contato saiu.
+> - O assunto vira etiqueta na conversa (só acrescenta; a etiqueta posta à mão fica).
+> - Conversa em que só a escola falou não vai para a IA e fica fora das contas.
+> - Sem `ANTHROPIC_API_KEY` não faz nada. Falha vai para a Saúde do sistema.
+> - Regras e prova: `src/lib/dominio/leitura.ts`, `node --experimental-strip-types testes/leitura.ts`.
+>
+> O resultado aparece no **Painel** (só gestão): tempo de resposta contado só no horário
+> de atendimento, com a meta de 15 minutos, por pessoa e por setor; quem espera agora;
+> mensagens por hora; principais situações; problemas sem resolver; nota e piores
+> atendimentos (`src/lib/dominio/painel.ts`, prova em `testes/painel.ts`; o servidor
+> soma em `/api/painel`). Para a IA voltar a escrever, basta `IA_SO_LEITURA = false`.
+
 O que acontece quando alguém escreve para o número da escola, decidido com a Nádia em
 18/11/2026. Tudo é editável em **Configurações, Atendimento automático**, e **nasce
 desligado**: até alguém ligar a chave, o sistema funciona como antes.

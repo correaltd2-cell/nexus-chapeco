@@ -13,9 +13,9 @@ export interface Festa {
 }
 
 const NOME: Record<Setor, string> = {
-  recepcao: 'Recepção', financeiro: 'Financeiro', coordenacao: 'Coordenação', kids: 'Coordenação Kids',
+  recepcao: 'Recepção', financeiro: 'Financeiro', coordenacao: 'Coordenação', kids: 'Coordenação Kids', suporte: 'Suporte',
 };
-const ARTIGO: Record<Setor, string> = { recepcao: 'a', financeiro: 'o', coordenacao: 'a', kids: 'a' };
+const ARTIGO: Record<Setor, string> = { recepcao: 'a', financeiro: 'o', coordenacao: 'a', kids: 'a', suporte: 'o' };
 
 /* Com gente, a frase leva o nome sem artigo ("para Natan"), que serve para qualquer um. */
 const COM_PESSOA = [
@@ -29,12 +29,14 @@ const DO_SETOR: Record<Setor, string[]> = {
   financeiro: ['Bucha entregue pro financeiro 💸', 'Vai que é tua, financeiro! 🧾', 'Agora é com quem entende de boleto 😎'],
   coordenacao: ['Bucha passada pra coordenação 🎯', 'Vai que é tua, coordenação! 🚀'],
   kids: ['Bucha passada pro Kids 🎯', 'Vai que é tua, Kids! 🚀'],
+  suporte: ['Bucha passada pro suporte 🛠️', 'Vai que é tua, suporte! 🚀'],
 };
 
 /** Quem recebe pelo setor: a pessoa da coordenação daquele setor, se houver uma só
-    ativa com ele (Natan nos adultos, Karina no Kids). Recepção e Financeiro são o setor. */
+    ativa com ele (Natan nos adultos, Karina no Kids, Nádia no Suporte). Recepção e
+    Financeiro são o setor. */
 export function quemRecebe(setor: Setor, perfis: Pick<Perfil, 'nome' | 'papel' | 'setores' | 'ativo'>[]) {
-  if (setor !== 'coordenacao' && setor !== 'kids') return undefined;
+  if (setor !== 'coordenacao' && setor !== 'kids' && setor !== 'suporte') return undefined;
   const donos = perfis.filter((p) => p.ativo && p.papel === 'coordenacao' && (p.setores || []).includes(setor));
   if (donos.length !== 1) return undefined;
   return donos[0].nome.trim().split(/\s+/)[0] || undefined;

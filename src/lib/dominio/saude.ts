@@ -7,7 +7,7 @@
    Prova: node --experimental-strip-types testes/saude.ts */
 import { duracao } from './formato.ts';
 
-export type OndeFalha = 'webhook' | 'assinatura' | 'envio' | 'modelo' | 'modelos' | 'midia' | 'agenda' | 'ia' | 'relogio' | 'agendadas' | 'planilha' | 'alunos' | 'iaConta' | 'portal' | 'equipe';
+export type OndeFalha = 'webhook' | 'assinatura' | 'envio' | 'modelo' | 'modelos' | 'midia' | 'agenda' | 'ia' | 'relogio' | 'agendadas' | 'planilha' | 'alunos' | 'iaConta' | 'portal' | 'equipe' | 'painel';
 export type Batida = 'webhookEm' | 'entradaEm' | 'saidaEm' | 'relogioEm' | 'agendadasEm';
 
 export interface Falha { motivo: string; em: string; vezes: number }
@@ -75,12 +75,12 @@ const SOBRE_FALHA: Record<OndeFalha, { titulo: string; conserto: string; grave: 
   },
   iaConta: {
     titulo: 'A IA parou: a conta está sem saldo ou a chave foi recusada',
-    conserto: 'Enquanto isso o atendimento automático sai só com os textos de reserva, sem ler a conversa. Ponha crédito em console.anthropic.com, em Plans & Billing (ou confira a ANTHROPIC_API_KEY na Vercel). Volta sozinho na próxima mensagem.',
+    conserto: 'Enquanto isso o Painel fica sem a leitura das conversas (assunto, pendência e nota). Ponha crédito em console.anthropic.com, em Plans & Billing (ou confira a ANTHROPIC_API_KEY na Vercel). Volta sozinha na próxima rodada.',
     grave: true,
   },
   ia: {
     titulo: 'A IA não respondeu',
-    conserto: 'O atendimento seguiu com os textos de reserva, então ninguém ficou sem resposta. Se repetir, confira a ANTHROPIC_API_KEY na Vercel e o saldo da conta.',
+    conserto: 'A IA só lê e classifica as conversas para o Painel; a leitura que falhou fica para a próxima rodada, e nenhum contato é afetado. Se repetir, confira a ANTHROPIC_API_KEY na Vercel e o saldo da conta.',
     grave: false,
   },
   relogio: {
@@ -91,6 +91,11 @@ const SOBRE_FALHA: Record<OndeFalha, { titulo: string; conserto: string; grave: 
   planilha: {
     titulo: 'A planilha de alunos não foi lida',
     conserto: 'Os alunos que já estão no sistema continuam valendo. Em Alunos, Planilha do Google, toque em Atualizar agora: a tela diz o que houve (planilha não compartilhada com o sistema, API do Google Sheets desligada ou link trocado).',
+    grave: false,
+  },
+  painel: {
+    titulo: 'O Painel do atendimento não conseguiu ler o banco',
+    conserto: 'O atendimento segue normal; só os números não aparecem. Se repetir, os registros da Vercel em /api/painel dizem o porquê.',
     grave: false,
   },
   alunos: {

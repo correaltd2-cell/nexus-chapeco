@@ -13,6 +13,7 @@ import { z } from 'zod';
 import type { BetaContentBlockParam } from '@anthropic-ai/sdk/resources/beta/messages/messages';
 import { falhou } from '@/lib/saude';
 import type { LidoDoContrato } from '@/lib/dominio/contrato';
+import { ASSUNTOS_DA_LEITURA } from '@/lib/dominio/leitura';
 
 const MODELO = 'claude-opus-5-5';
 
@@ -43,6 +44,19 @@ const ResumoSchema = z.object({
   atencao: z.array(z.string()),
 });
 export type ResumoDaIa = z.infer<typeof ResumoSchema>;
+
+/* A leitura da conversa pela gestão (dominio/leitura.ts): classifica e avalia, nunca
+   escreve para o contato. */
+const AnaliseSchema = z.object({
+  assunto: z.enum(ASSUNTOS_DA_LEITURA),
+  situacao: z.enum(['resolvida', 'pendente', 'sem_resposta']),
+  resumo: z.string(),
+  problema: z.string(),
+  nota: z.number().int(),
+  avaliacao: z.string(),
+  sentimento: z.enum(['positivo', 'neutro', 'negativo']),
+});
+export type AnaliseDaIa = z.infer<typeof AnaliseSchema>;
 
 const ContratoSchema = z.object({
   ehContrato: z.boolean(),
@@ -126,6 +140,11 @@ export async function respondeComoAssistente(turnos: Turno[]): Promise<RespostaD
   const mensagem = limpa(r.mensagem);
   if (!mensagem) return null;
   return { ...r, mensagem, resumo: r.resumo.trim() };
+}
+
+/** Lê uma conversa para a gestão: assunto, situação, pendência e nota do atendimento. */
+export async function leConversa(prompt: string): Promise<AnaliseDaIa | null> {
+  return pergunta<AnaliseDaIa>([{ role: 'user', content: prompt }], betaZodOutputFormat(AnaliseSchema));
 }
 
 /** O resumo do progresso de um aluno a partir das últimas aulas (agenda). */

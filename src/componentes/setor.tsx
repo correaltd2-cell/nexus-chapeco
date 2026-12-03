@@ -6,7 +6,7 @@ import { NOME_SETOR } from '@/lib/dominio/acessos';
 import type { Setor } from '@/lib/dominio/tipos';
 
 export const ICONE_DO_SETOR: Record<Setor, string> = {
-  recepcao: 'balao', financeiro: 'moeda', coordenacao: 'pessoas', kids: 'sol',
+  recepcao: 'balao', financeiro: 'moeda', coordenacao: 'pessoas', kids: 'sol', suporte: 'suporte',
 };
 
 export function SetorTag({ setor }: { setor: Setor }) {

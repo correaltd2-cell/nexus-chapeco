@@ -83,6 +83,13 @@ export interface ConfigAutomatico {
   recomecaHoras: number;
 }
 
+/* 03/12/2026, pedido do cliente: "deixa a IA funcionando como se fosse em modo leitura,
+   apenas classificando as conversas, identificando, avaliando o atendimento". Ligado, a
+   IA não escreve nada para o contato (saudação, follow-up, despedida e o assistente do
+   financeiro saem com os textos de reserva e os botões); ela só lê as conversas e grava a
+   classificação e a avaliação (ia/leitura.ts), que o Painel mostra. */
+export const IA_SO_LEITURA = true;
+
 /** Limites da Meta: 3 botoes de ate 20 letras; lista com linhas de ate 24 letras, ate 10 linhas. */
 export const LIMITE = { botoes: 3, botao: 20, linha: 24, perguntas: 9 } as const;
 
@@ -251,7 +258,7 @@ export function situacaoDoHorario(cfg: ConfigAutomatico, agora: Date): SituacaoD
    (26/11/2026, pedido do cliente: o Jaziel, do Financeiro), quem é daquele setor e
    marcou "Receber o aviso no WhatsApp" recebe o modelo aprovado com o botão que abre a
    conversa. A Recepção não recebe: é ela que passa. */
-export const SETORES_COM_AVISO: readonly Setor[] = ['coordenacao', 'kids', 'financeiro'];
+export const SETORES_COM_AVISO: readonly Setor[] = ['coordenacao', 'kids', 'financeiro', 'suporte'];
 export const avisaNoWhatsDoSetor = (setor: Setor) => SETORES_COM_AVISO.includes(setor);
 
 /* 26/11/2026, pedido do cliente: "quando é encaminhado pro financeiro, vem pro meu
@@ -273,6 +280,7 @@ export function recebeOAviso(
     então o Financeiro vai como "equipe do Financeiro". */
 export function setorNoAviso(setor: Setor): string {
   if (setor === 'financeiro') return 'equipe do Financeiro';
+  if (setor === 'suporte') return 'equipe do Suporte';
   if (setor === 'kids') return 'Coordenação Kids';
   if (setor === 'recepcao') return 'Recepção';
   return 'Coordenação';
@@ -563,6 +571,7 @@ export function semAulaMarcada(nome: string, horario?: SituacaoDoHorario): strin
 
 const SETOR_COM_ARTIGO: Record<Setor, string> = {
   recepcao: 'a Recepção', financeiro: 'o Financeiro', coordenacao: 'a Coordenação', kids: 'a Coordenação Kids',
+  suporte: 'o Suporte',
 };
 
 /** A mensagem que o contato recebe quando a equipe passa a conversa para outro setor.

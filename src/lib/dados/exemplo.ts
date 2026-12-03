@@ -33,13 +33,15 @@ const AGENDA = semente(new Date());
 
 export const PERFIS: Perfil[] = [
   { id: 'u-gui', nome: 'Guilherme', email: 'guilherme@nexus.demo', papel: 'admin',
-    setores: ['recepcao', 'financeiro', 'coordenacao', 'kids'], avisaNoWhats: false, ativo: true, criadoEm: diasAtras(90) },
+    setores: ['recepcao', 'financeiro', 'coordenacao', 'kids', 'suporte'], avisaNoWhats: false, ativo: true, criadoEm: diasAtras(90) },
   { id: 'u-rec', nome: 'Recepção', email: 'recepcao@nexus.demo', papel: 'recepcao',
     setores: ['recepcao', 'financeiro'], avisaNoWhats: false, ativo: true, criadoEm: diasAtras(90) },
   { id: 'u-natan', nome: 'Natan', email: 'natan@nexus.demo', papel: 'coordenacao',
     setores: ['coordenacao'], telefone: '5549990000101', avisaNoWhats: true, ativo: true, criadoEm: diasAtras(90) },
   { id: 'u-karina', nome: 'Karina', email: 'karina@nexus.demo', papel: 'coordenacao',
     setores: ['kids'], telefone: '5549990000102', avisaNoWhats: true, ativo: true, criadoEm: diasAtras(90) },
+  { id: 'u-nadia', nome: 'Nádia', email: 'nadia@nexus.demo', papel: 'coordenacao',
+    setores: ['suporte'], telefone: '5549990000103', avisaNoWhats: true, ativo: true, criadoEm: diasAtras(90) },
   ...AGENDA.professores.map((p): Perfil => ({
     ...p, papel: 'professor', setores: [], avisaNoWhats: false, ativo: true, daAula: true, criadoEm: diasAtras(60),
   })),
@@ -72,13 +74,15 @@ export const CONVERSAS: Conversa[] = [
   { id: 'c-claudia', waId: '5549988453310', nome: 'Cláudia Bortoli', alunoId: 'a-pedro',
     setor: 'kids', estado: 'aguardando', agenteAtivo: false, naoLidas: 0, etiquetas: ['Responsável'],
     ultimaEm: hm(10, 33), ultimaPreviaTexto: 'Karina recebeu o aviso no WhatsApp',
-    janelaAte: janela(), aguardandoDesde: hm(10, 33), criadaEm: diasAtras(12) },
+    janelaAte: janela(), aguardandoDesde: hm(10, 33), criadaEm: diasAtras(12),
+    analise: { assunto: 'Coordenação', situacao: 'pendente', resumo: 'A mãe do Pedro quer falar com a coordenação sobre as tarefas de casa.', problema: 'A Karina ainda não respondeu a mãe.', nota: 4, avaliacao: 'A recepção respondeu em 1 minuto e passou certo para o Kids.', sentimento: 'neutro', ate: hm(10, 33), em: hm(10, 33) }, },
   { id: 'c-bianca', waId: '5549999207743', nome: 'Bianca Zanella', alunoId: 'a-bianca',
     setor: 'financeiro', estado: 'ia', agenteAtivo: true, naoLidas: 2, etiquetas: ['Financeiro'],
     ultimaEm: hm(10, 24), ultimaPreviaTexto: '🎤 Áudio', janelaAte: janela(), criadaEm: diasAtras(60) },
   { id: 'c-jonas', waId: '5549996671298', nome: 'Jonas Pereira', alunoId: 'a-jonas',
     setor: 'coordenacao', estado: 'aberta', agenteAtivo: false, naoLidas: 1, etiquetas: ['Renovação'],
-    ultimaEm: hm(10, 12), ultimaPreviaTexto: 'Quero sim! Muda algo na mensalidade?', janelaAte: janela(), criadaEm: diasAtras(30) },
+    ultimaEm: hm(10, 12), ultimaPreviaTexto: 'Quero sim! Muda algo na mensalidade?', janelaAte: janela(), criadaEm: diasAtras(30),
+    analise: { assunto: 'Matrícula', situacao: 'sem_resposta', resumo: 'Quer mudar para a turma da manhã e perguntou se muda a mensalidade.', problema: 'Ficou sem resposta sobre a mensalidade.', nota: 3, avaliacao: 'O Natan ofereceu a vaga, mas a pergunta do valor ficou sem resposta.', sentimento: 'positivo', ate: hm(10, 12), em: hm(10, 12) }, },
   { id: 'c-eduardo', waId: '5549998124410', nome: 'Eduardo Lunardi', alunoId: 'a-eduardo',
     setor: 'recepcao', estado: 'aberta', agenteAtivo: true, naoLidas: 2, etiquetas: ['Cancelamento'],
     ultimaEm: hm(10, 5), ultimaPreviaTexto: 'Quero cancelar meu curso. Mudei de horário no trabalho',
@@ -86,11 +90,23 @@ export const CONVERSAS: Conversa[] = [
   { id: 'c-larissa', waId: '5549992036615', nome: 'Larissa Menegat', alunoId: 'a-larissa',
     setor: 'recepcao', estado: 'aberta', agenteAtivo: false, naoLidas: 0, etiquetas: ['Reposição'],
     ultimaEm: diasAtras(2, 16, 21), ultimaPreviaTexto: 'Combinado! Te chamo na terça pra confirmar.',
-    retorno: { quando: 'hoje às 14h00', nota: 'Confirmar a reposição de sexta' }, criadaEm: diasAtras(70) },
+    retorno: { quando: 'hoje às 14h00', nota: 'Confirmar a reposição de sexta' }, criadaEm: diasAtras(70),
+    analise: { assunto: 'Reposição', situacao: 'pendente', resumo: 'Faltou no sábado e pediu reposição; vai confirmar a escala.', problema: 'Reposição de sexta ainda sem confirmação.', nota: 5, avaliacao: 'Resposta em 3 minutos, com dia e hora, e retorno marcado.', sentimento: 'positivo', ate: diasAtras(2, 16, 21), em: diasAtras(2, 16, 21) }, },
   { id: 'c-marina', waId: '5549994785021', nome: 'Marina Teles', alunoId: 'a-marina',
     setor: 'financeiro', estado: 'encerrada', agenteAtivo: false, naoLidas: 0, etiquetas: ['Financeiro'],
     ultimaEm: hm(8, 44), ultimaPreviaTexto: 'Combinado! Qualquer coisa é só chamar.',
-    encerradaEm: hm(8, 44), encerradaPor: 'cliente', criadaEm: diasAtras(55) },
+    encerradaEm: hm(8, 44), encerradaPor: 'cliente', criadaEm: diasAtras(55),
+    analise: { assunto: 'Financeiro', situacao: 'resolvida', resumo: 'Pediu a 2ª via e recebeu o boleto na hora.', problema: '', nota: 5, avaliacao: 'Resolvido pelo atendimento automático em 1 minuto.', sentimento: 'positivo', ate: hm(8, 44), em: hm(8, 44) }, },
+  { id: 'c-paulo', waId: '5549991180042', nome: 'Paulo Zanin', alunoId: 'a-renan',
+    setor: 'suporte', estado: 'encerrada', agenteAtivo: false, naoLidas: 0, etiquetas: ['Suporte'],
+    ultimaEm: diasAtras(1, 15, 40), ultimaPreviaTexto: 'Agora foi, obrigado!',
+    encerradaEm: diasAtras(1, 15, 41), encerradaPor: 'atendente', criadaEm: diasAtras(1, 14, 50),
+    analise: { assunto: 'Suporte', situacao: 'resolvida', resumo: 'Não conseguia entrar no aplicativo; a Nádia trocou a senha.', problema: '', nota: 4, avaliacao: 'Resolveu, mas levou 35 minutos para a primeira resposta.', sentimento: 'positivo', ate: diasAtras(1, 15, 40), em: diasAtras(1, 15, 40) }, },
+  { id: 'c-sabrina', waId: '5549993301177', nome: 'Sabrina Dal Pai', alunoId: 'a-bianca',
+    setor: 'recepcao', estado: 'encerrada', agenteAtivo: false, naoLidas: 0, etiquetas: ['Reclamação'],
+    ultimaEm: diasAtras(3, 19, 10), ultimaPreviaTexto: 'Ok.',
+    encerradaEm: diasAtras(3, 19, 30), encerradaPor: 'silencio', criadaEm: diasAtras(3, 17, 30),
+    analise: { assunto: 'Reclamação', situacao: 'pendente', resumo: 'Reclamou que a aula de terça começou 20 minutos atrasada.', problema: 'Ninguém explicou o atraso nem ofereceu reposição.', nota: 2, avaliacao: 'Resposta seca e 1h30 depois; não tratou a reclamação.', sentimento: 'negativo', ate: diasAtras(3, 19, 10), em: diasAtras(3, 19, 10) }, },
 ];
 
 let n = 0;
@@ -145,6 +161,17 @@ export const MENSAGENS: Mensagem[] = [
     texto: 'Posso te ajudar em algo mais?', botoes: ['Sim, outra coisa', 'Não, obrigado'], criadaEm: hm(8, 43) }),
   msg('c-marina', { texto: 'Não, obrigado', criadaEm: hm(8, 44) }),
   msg('c-marina', { autor: 'sistema', texto: 'Atendimento encerrado', criadaEm: hm(8, 44) }),
+
+  msg('c-paulo', { texto: 'Oi, não consigo entrar no aplicativo, diz senha inválida', criadaEm: diasAtras(1, 14, 50) }),
+  msg('c-paulo', { autor: 'sistema', texto: 'Recepção transferiu para Suporte', criadaEm: diasAtras(1, 14, 55) }),
+  msg('c-paulo', { direcao: 'saida', autor: 'humano', autorNome: 'Nádia', lidoEm: diasAtras(1, 15, 26), entregueEm: diasAtras(1, 15, 25),
+    texto: 'Oi, Paulo! Aqui é a Nádia, do suporte. Troquei tua senha: agora é o teu CPF. Tenta de novo?', criadaEm: diasAtras(1, 15, 25) }),
+  msg('c-paulo', { texto: 'Agora foi, obrigado!', criadaEm: diasAtras(1, 15, 40) }),
+
+  msg('c-sabrina', { texto: 'Boa tarde. A aula de terça começou 20 min atrasada de novo, não dá', criadaEm: diasAtras(3, 17, 30) }),
+  msg('c-sabrina', { direcao: 'saida', autor: 'humano', autorNome: 'Recepção', lidoEm: diasAtras(3, 19, 2), entregueEm: diasAtras(3, 19, 1),
+    texto: 'Vou ver isso.', criadaEm: diasAtras(3, 19, 0) }),
+  msg('c-sabrina', { texto: 'Ok.', criadaEm: diasAtras(3, 19, 10) }),
 ];
 
 /* uma mensagem ja programada, para o bloco do painel aparecer com conteudo */

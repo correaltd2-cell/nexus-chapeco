@@ -156,6 +156,8 @@ export const ETIQUETAS_PADRAO: { nome: string; cor: string }[] = [
   { nome: 'Prova', cor: 'rx' },
   { nome: 'Coordenação', cor: 'ci' },
   { nome: 'Cancelamento', cor: 'vm' },
+  { nome: 'Suporte', cor: 'rx' },
+  { nome: 'Reclamação', cor: 'vm' },
   { nome: 'Renovação', cor: 'cz' },
   { nome: 'Responsável', cor: 'cz' },
 ];

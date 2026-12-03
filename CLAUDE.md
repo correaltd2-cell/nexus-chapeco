@@ -41,7 +41,7 @@ Tudo o que for construído aqui deve atacar um dos três, ou não entra.
 | **Grade** | A semana inteira de horários com os alunos marcados. É a planilha de hoje. |
 | **Reposição** | Aula extra para quem faltou. |
 | **Prova** | Avaliação de fim de módulo. Tem envio, correção e nota. |
-| **Setor** | Para onde a conversa vai: Recepção, Financeiro, Coordenação, Coordenação Kids. |
+| **Setor** | Para onde a conversa vai: Recepção, Financeiro, Coordenação, Coordenação Kids, Suporte. |
 | **Coexistência** | O número roda no app do WhatsApp Business E na API oficial ao mesmo tempo. |
 
 ## 3. Regras de negócio que não podem ser quebradas
@@ -50,8 +50,9 @@ Tudo o que for construído aqui deve atacar um dos três, ou não entra.
   padrão. Setor é roteamento, não hierarquia.
 - **A IA nunca conduz venda nem fecha matrícula.** Ela faz triagem, resolve o
   financeiro repetitivo (2ª via, situação) e passa para gente. Quem vende é vendedor.
-- **Natan cuida dos adultos, Karina cuida do Kids.** Conversa transferida para a
-  coordenação avisa a pessoa no WhatsApp dela com link para responder pelo portal.
+- **Natan cuida dos adultos, Karina cuida do Kids, Nádia cuida do Suporte.** Conversa
+  transferida para um desses setores avisa a pessoa no WhatsApp dela com link para
+  responder pelo portal.
 - **O aluno é a chave, não o telefone.** Um responsável pode falar por mais de um
   aluno, e um aluno pode trocar de telefone. Conversa aponta para aluno.
 - **Nota de prova nunca é apagada.** Correção gera versão nova, com quem corrigiu e
@@ -89,6 +90,7 @@ Tudo o que for construído aqui deve atacar um dos três, ou não entra.
 | 26/11/2026 | **O sistema pede login ao abrir, e Sair fica à vista** (pedido do cliente: "quero que tenha tela de login quando abre e também opção de sair da conta; está entrando direto toda vez"). O login vale só enquanto a aba (ou o aplicativo) está aberta: abriu de novo, pede e-mail e senha. Na entrada, "Continuar conectado neste aparelho" (desmarcada) deixa entrar direto ali até tocar em Sair; não marcar em computador de uso comum. Login lembrado de antes desta regra, sem marca nenhuma, sai sozinho. Depois de entrar, volta para a tela que a pessoa tentou abrir (o link do aviso no celular), só dentro do sistema. Sair fica no pé do menu (ícone com o nome) e em Configurações, Sua conta (no celular, o único caminho); tocar no próprio nome abre Configurações, não sai mais. Regra em `dominio/sessao.ts` (prova em `testes/sessao.ts`), marcas no navegador em `firebase/sessao-aparelho.ts`. Testado no emulador do Firebase: `NEXT_PUBLIC_FIREBASE_EMULADOR=127.0.0.1` liga login e banco no emulador, só na máquina de quem testa. |
 | 26/11/2026 | **O assistente do financeiro atende, filtra, qualifica e só então passa para gente** (pedido do cliente: "quando entra no fluxo financeiro e pede os botões, tem que botar e atender... o financeiro é o único que vai atender, vai filtrar, vai qualificar e depois vai passar para uma pessoa"). Com a IA ligada, o botão Financeiro/contrato mandava só texto, sem a lista, e a IA passava a conversa sem perguntar nada. Agora o botão manda **sempre a lista** das dúvidas e "Falar com uma pessoa"; dúvida com resposta escrita é respondida com Era só isso, Outra dúvida (volta à lista do financeiro, não ao menu) e Falar com uma pessoa; o que a pessoa escreve vai à IA, que responde, **pergunta o que falta** (aluno, parcela ou mês, o que houve; no máximo 2 vezes) ou passa ao Financeiro com resumo. A IA ganhou a ação `perguntar`, além de responder e passar. Prompt padrão antigo salvo sem mexer vira o novo. Regras em `dominio/automatico.ts` (`vezDoAssistente`, `depoisDaIa`, `entradaDoFinanceiro`). |
 | 26/11/2026 | **A Semana da agenda do jeito do ELLO, com a cor cheia do professor** (pedido do cliente com a foto da agenda antiga: "quero a agenda nesse mesmo formato, porque eu preciso saber quando preenche 2 horários" e "copiar exatamente as mesmas cores"). No computador, cada dia é uma coluna com a régua das faixas da escola e cada aula é um bloco na altura do horário dela, que desce até onde ela acaba (o B2 das 18h30 às 20h pega a faixa das 18h30 e metade da das 19h30); as que se sobrepõem ficam lado a lado e o dia alarga para caber (`encaixaSemana`, `larguraDoDia`, `SEMANA_ELLO` em `dominio/agenda-grade.ts`). Arrastar leva para outro dia e horário de 15 em 15 minutos; o bloqueio do professor entra ao lado das aulas, o da escola pinta o dia. No celular continua a lista por faixa (`montaSemana`). **O bloco é pintado com a cor cheia do professor em todas as visões e nos dois temas** (`tintaDoProfessor`), com o texto do `textoSobre`, que passou a cortar na luminância 0,195 para dar 4,5:1 em cima da cor cheia. Substitui a cor suave no fundo de 24/11 e as células com continuação tracejada de 26/11 no computador. As cores do ELLO: Natan verde escuro, Bruna verde claro, Felipe azul, Karina (Junior) rosa, Gabriela laranja, Mabel roxo, Karina Ribas verde-azulado, Ana amarelo, Laura rosa amarronzado (Cadastros, Professores). |
+| 03/12/2026 | **O sistema é só do atendimento; a IA só lê; Painel novo; setor Suporte** (pedido do cliente: "o Jaziel está fazendo o sistema financeiro, ele achou melhor já vincular tudo. Agenda, enfim, toda a parte financeira, contrato... o nosso sistema vai ser focado 100% no atendimento"). **Agenda, Alunos, Provas e Cadastros saem das telas** (`MODULOS_DESLIGADOS` em `dominio/acessos.ts`; o código e os dados ficam, prontos para voltar ou para o sistema do Jaziel ler): ficam Conversas, Quadros, Painel e Configurações; o professor fica sem tela e vê um aviso. Com a agenda desligada (`AGENDA_LIGADA`), "Minhas aulas" do menu vai para a Recepção, o lembrete da véspera não sai e a conversa não mostra aulas. **A IA fica em modo leitura** (`IA_SO_LEITURA` em `dominio/automatico.ts`): não escreve para o contato (o automático, se ligado, sai só com botões e textos de reserva) e lê cada conversa parada há 20 min, gravando em `conversas.analise` assunto, situação (resolvida, pendente, sem resposta), o que falta, nota de 1 a 5 do atendimento da equipe e sentimento; o assunto vira etiqueta, sem tirar a de gente (`dominio/leitura.ts`, `leitura-servidor.ts`, relógio `/api/cron/leitura` de 5 em 5 min, 12 por rodada, últimos 30 dias). **Painel** (gestão): tempo de resposta contado só no horário de atendimento (`minutosUteis`), com meta de 15 min, média, mediana, por pessoa e por setor; quem espera agora; mensagens por hora e com a escola fechada; principais situações; problemas sem resolver com link para a conversa; nota e piores atendimentos (`dominio/painel.ts`, somado no servidor por `/api/painel`). A espera abre na fala do contato e fecha na primeira mensagem de gente; o robô não fecha, e conversa encerrada antes de alguém responder não conta. No painel do contato, "Leitura da IA" mostra assunto, situação e o que falta; a nota só para a gestão. **Setor Suporte** (da Nádia, cor magenta, ícone de fone): igual aos outros, tudo chega pela Recepção e vai por transferência, com aviso no WhatsApp de quem é do setor (papel Coordenação com o setor Suporte). |
 | 27/11/2026 | **A semana inteira cabe na tela, com os dias bem separados** (pedido do cliente: "só consigo ver de segunda a quinta na minha tela... tem que ser adaptativo conforme cada tela, mas tem que visualizar a semana inteira" e "uma separação maior entre os dias"). Na Semana do computador as larguras dos dias encolhem na mesma proporção até caber no espaço que a tela dá (`largurasQueCabem`, medido ao vivo), o dia mais cheio continua o mais largo, e o bloco que fica estreito mostra menos (`tamanhoDoBloco`: inteiro, fino ou mínimo, só a aula; o professor fica na cor, no passar o mouse e no modal). Borda de 4px entre os dias. Substitui o "o dia alarga para caber, rola de lado" de 26/11. |
 | 27/11/2026 | **O primeiro login não volta mais para a tela de entrar** ("dá erro no primeiro login, tem que fazer 2 vezes"). Entre o login e a leitura do perfil a sessão ficava "fora", e a casca mandava de volta para entrar; agora fica "carregando" (`sessao.tsx`). Reproduzido 3 de 3 no emulador antes e conferido depois. |
 | 26/11/2026 | **O aviso no WhatsApp de quem recebe a conversa nunca vai para a administração nem para a gestão** (pedido do cliente: "quando é encaminhado pro financeiro, vem pro meu número. Eu quero que vá pro número do Jaziel"). Quem é admin ou gestor marca todos os setores para ver as conversas, não para ser avisado. Regra em `recebeOAviso` (`dominio/automatico.ts`), usada no envio e na lista "Quem recebe". |
@@ -269,8 +271,9 @@ Next.js (App Router) ──► Vercel
               ├── /api/alunos/planilha      lê a planilha de alunos do Google, confere e importa (para depois)
               ├── /api/alunos/semana        começa a semana nova da marcação e guarda o histórico
               ├── /api/alunos/contrato      a IA lê o contrato do aluno para preencher o cadastro
+              ├── /api/painel               os números do Painel do atendimento (gestão)
               ├── /api/provas/portal/*      provas do portal: estado, buscar e vincular aluno, provas, liberar e enviar, reenviar
-              └── /api/cron/*               programadas, relógio do atendimento, modelos, lembretes da agenda, planilha
+              └── /api/cron/*               programadas, relógio do atendimento, modelos, leitura da IA (lembretes e planilha fora do vercel.json desde 03/12)
 ```
 
 **Modo simulação** (23/11/2026): com a marca `nexus-simulacao` no navegador, `fonte.ts`
@@ -288,9 +291,12 @@ entra onde há segredo ou integração.
 |---|---|
 | `admin` | tudo, inclusive configurações e equipe |
 | `gestor` | tudo da operação |
-| `recepcao` | todas as conversas, grade, provas, quadros |
-| `coordenacao` | só as conversas dos setores marcados no perfil (Natan, Coordenação; Karina, Coordenação Kids; Financeiro), a agenda inteira, alunos, quadros e cadastros |
-| `professor` | só a agenda, e nela só as aulas dele (lança status e presença); nada de conversas (desde 26/11/2026) |
+| `recepcao` | todas as conversas e os quadros |
+| `coordenacao` | só as conversas dos setores marcados no perfil (Natan, Coordenação; Karina, Coordenação Kids; Nádia, Suporte; Financeiro) e os quadros |
+| `professor` | nada desde 03/12/2026 (a agenda saiu do sistema); antes, só as aulas dele |
+
+Desde 03/12/2026 o Painel é só de `admin` e `gestor`, e Agenda, Alunos, Provas e
+Cadastros estão desligados para todos (`MODULOS_DESLIGADOS`).
 
 O papel vive no **custom claim** do Firebase Auth e também em `perfis/{uid}`, porque as
 regras do Firestore leem o claim e a interface lê o perfil. Quem está `ativo: false`
