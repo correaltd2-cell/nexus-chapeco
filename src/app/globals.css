@@ -433,15 +433,15 @@ textarea.cx{display:block;resize:vertical;min-height:76px;line-height:1.45;font-
 .ev-hora{margin-left:10px;font-size:11px;color:#6B6B65;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ev-sai .ev-hora{color:#C7C7C1}
 .ev-visto{color:#53BDEB;letter-spacing:-.25em;margin-left:2px}
-.ev-aula{
+.ev-cartao{
   right:0;top:124px;width:200px;display:flex;flex-direction:column;gap:2px;
   background:linear-gradient(90deg,#2F7D4F 0 5px,#fff 5px);color:#141414;border-radius:16px;padding:11px 14px 11px 19px;
   animation-delay:.75s,-3s;
 }
-.ev-aula-hora{font-family:var(--fonte-dados);font-variant-numeric:tabular-nums;font-size:11.5px;color:#6B6B65}
-.ev-aula strong{font-size:14px}
-.ev-aula-st{display:flex;align-items:center;gap:6px;font-size:12px;color:#55554F}
-.ev-aula-st i{width:8px;height:8px;border-radius:50%;background:#1E8A52;flex:none}
+.ev-cartao-hora{font-family:var(--fonte-dados);font-variant-numeric:tabular-nums;font-size:11.5px;color:#6B6B65}
+.ev-cartao strong{font-size:14px}
+.ev-cartao-st{display:flex;align-items:center;gap:6px;font-size:12px;color:#55554F}
+.ev-cartao-st i{width:8px;height:8px;border-radius:50%;background:#1E8A52;flex:none}
 .ev-setor{
   left:20px;top:178px;display:flex;align-items:center;gap:7px;padding:8px 14px 8px 11px;border-radius:999px;
   background:#141414;color:#fff;font-size:13px;font-weight:600;animation-delay:1s,-4.6s;

@@ -40,23 +40,23 @@ function Capa({ children }: { children: ReactNode }) {
           <Logo tamanho={92} flutua />
           <p className="entra-kicker">Central de atendimento</p>
           <h1 className="entra-nome">Nexus Chapecó</h1>
-          <p className="entra-lema">Conversas, agenda, alunos e quadros da escola num lugar só.</p>
+          <p className="entra-lema">Todas as conversas da escola num lugar só.</p>
         </div>
 
         {/* um pedacinho do sistema em uso, só de enfeite: leitor de tela pula */}
         <div className="entra-vitrine" aria-hidden="true">
           <div className="ev-bolha ev-chega">
-            Oi! Consigo marcar minha aula de quinta? 🙂
+            Oi! Preciso da 2ª via do boleto 🙂
             <span className="ev-hora">17:42</span>
           </div>
           <div className="ev-bolha ev-sai">
-            Claro! Ficou quinta às 18h30. Até lá!
+            Claro! Já te passo para o Financeiro.
             <span className="ev-hora">17:43 <span className="ev-visto">✓✓</span></span>
           </div>
-          <div className="ev-aula">
-            <span className="ev-aula-hora">Qui · 18:30</span>
-            <strong>B1 · Conversação</strong>
-            <span className="ev-aula-st"><i /> Confirmada · 4 alunos</span>
+          <div className="ev-cartao">
+            <span className="ev-cartao-hora">17:43 · Transferida</span>
+            <strong>Financeiro</strong>
+            <span className="ev-cartao-st"><i /> Setor avisado</span>
           </div>
           <div className="ev-setor">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5.5h15v11h-9l-4.5 3.5v-3.5h-1.5z" /></svg>
