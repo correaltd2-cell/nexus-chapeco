@@ -25,7 +25,7 @@ import {
   menorEspera, pareceDespedida, primeiro, promptMensagem, recomecaAtendimento, reservaDo, respostaDoAlgoMais,
   semAulaMarcada, setorDoPassa, setorNoAviso, situacaoDoHorario, sobreOQue, textoDaTransferencia, turnosDoAssistente,
   depoisDaIa, entradaDoFinanceiro, vezDoAssistente, IA_SO_LEITURA,
-  type ConfigAutomatico, type ContextoDaConversa, type Destino, type Linha, type Momento, type SituacaoDoHorario,
+  type ConfigAutomatico, type ContextoDaConversa, type Destino, type Linha, type Momento, type PerguntaResposta, type SituacaoDoHorario,
 } from '@/lib/dominio/automatico';
 import type { Conversa, Mensagem, Perfil, QuemEncerrou, Setor } from '@/lib/dominio/tipos';
 
@@ -390,6 +390,17 @@ async function passaParaGente(r: Rodada, resumo: string, avisa: boolean) {
   await recado(r.bd, r.ref.id, `O assistente passou a conversa para ${NOME_SETOR[setor]}. Resumo: ${resumo}`);
   if (avisa) await fala(r.bd, r.ref, r.c, { texto: reservaDo('encaminha', r.cfg, r.c.nome || '', r.horario, '', jaAvisouFora(r.c)), relogio: 'nao' });
   if (!r.horario.aberto) await r.ref.update({ avisoForaEm: agoraIso() });
+  /* quem recebe o aviso do setor fica sabendo no WhatsApp dele, como na passagem feita
+     por gente (03/12/2026: o Jaziel não sabia das conversas que o assistente passava) */
+  await avisaOSetor(r.bd, r.ref, r.c, setor, r.cfg);
+}
+
+/** Dúvida com resposta escrita que só alguém do time resolve (2ª via, cancelamento):
+    responde e passa, sem o "algo mais?". Fora do horário, o aviso de encaminhar diz
+    quando a equipe volta. */
+async function respondeEPassa(r: Rodada, q: PerguntaResposta) {
+  await fala(r.bd, r.ref, r.c, { texto: q.r, relogio: 'nao' });
+  return passaParaGente(r, `Escolheu "${q.t}" na lista do financeiro.`, !r.horario.aberto);
 }
 
 /** O financeiro (26/11/2026): atende, filtra, qualifica e só então passa para gente.
@@ -402,6 +413,7 @@ async function assistente(r: Rodada) {
   if (vez.tipo === 'ajudou') return fechaResolvido(r, 'Resolvido pelo assistente. Atendimento encerrado.');
   if (vez.tipo === 'resposta') {
     const q = cfg.faq[vez.pergunta];
+    if (vez.passa) return respondeEPassa(r, q);
     /* a resposta já pergunta se precisa de mais alguma coisa: Era só isso encerra na hora */
     await r.ref.update({ etapa: 'mais', tentativasMenu: 0 });
     return fala(r.bd, r.ref, r.c, {
@@ -456,6 +468,7 @@ async function assistenteEmBotoes(r: Rodada) {
   if (pelaLista) {
     const q = cfg.faq[Number(pelaLista[1])];
     if (!q || !q.r) return passaParaGente(r, `Perguntou sobre "${q?.t || 'uma dúvida'}", que ainda não tem resposta escrita.`, true);
+    if (q.passa) return respondeEPassa(r, q);
     /* a resposta já pergunta se precisa de mais alguma coisa: Era só isso encerra na hora */
     await r.ref.update({ etapa: 'mais', tentativasMenu: 0 });
     return fala(r.bd, r.ref, r.c, {
@@ -599,20 +612,27 @@ export async function transfere(
       await fala(bd, ref, c, { texto, relogio: 'nao' });
     }
   }
-  if (avisaNoWhatsDoSetor(setor) && cfg.avisoLigado && temConfig()) {
-    const ps = await bd.collection('perfis').where('ativo', '==', true).get();
-    for (const d of ps.docs) {
-      const p = d.data() as Perfil;
-      const fone = (p.telefone || '').replace(/\D/g, '');
-      if (!recebeOAviso(p, setor)) continue;
-      const r = await mandaTemplate(fone, cfg.avisoModelo, cfg.avisoIdioma,
-        [primeiro(p.nome), setorNoAviso(setor), c.nome || c.waId], ref.id);
-      const linha = r.ok
-        ? `Aviso enviado no WhatsApp de ${p.nome}.`
-        : `O aviso para ${p.nome} não saiu: ${r.erro || 'a Meta recusou'}.`;
-      avisos.push(linha);
-      await recado(bd, ref.id, linha);
-    }
+  avisos.push(...await avisaOSetor(bd, ref, c, setor, cfg));
+  return avisos;
+}
+
+/** O aviso no WhatsApp de quem recebe o setor (modelo aprovado), com recado na conversa
+    dizendo se saiu. Vale para a passagem feita por gente e pelo assistente. */
+async function avisaOSetor(bd: Firestore, ref: DocumentReference, c: Partial<Conversa>, setor: Setor, cfg: ConfigAutomatico) {
+  const avisos: string[] = [];
+  if (!(avisaNoWhatsDoSetor(setor) && cfg.avisoLigado && temConfig())) return avisos;
+  const ps = await bd.collection('perfis').where('ativo', '==', true).get();
+  for (const d of ps.docs) {
+    const p = d.data() as Perfil;
+    const fone = (p.telefone || '').replace(/\D/g, '');
+    if (!recebeOAviso(p, setor)) continue;
+    const r = await mandaTemplate(fone, cfg.avisoModelo, cfg.avisoIdioma,
+      [primeiro(p.nome), setorNoAviso(setor), c.nome || c.waId || 'um contato'], ref.id);
+    const linha = r.ok
+      ? `Aviso enviado no WhatsApp de ${p.nome}.`
+      : `O aviso para ${p.nome} não saiu: ${r.erro || 'a Meta recusou'}.`;
+    avisos.push(linha);
+    await recado(bd, ref.id, linha);
   }
   return avisos;
 }

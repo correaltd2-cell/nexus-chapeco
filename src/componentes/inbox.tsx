@@ -14,6 +14,7 @@ import Logo from '@/componentes/logo';
 import { usePainelRecolhido } from '@/componentes/painel-recolhido';
 import { horaConhecida, useAgora } from '@/componentes/relogio';
 import { EscolheModelo } from '@/componentes/modelos';
+import { avisa } from '@/componentes/aviso';
 import AulasNaConversa from '@/componentes/aulas-na-conversa';
 import { useCadastros } from '@/componentes/agenda/dados';
 import { leAtendimento } from '@/lib/dominio/config';
@@ -741,6 +742,7 @@ export default function Inbox() {
             mensagens={mensagens}
             agendadas={agendadas.filter((a) => a.conversaId === aberta.id)}
             aoFechar={() => { setRecolhido(true); setPainel(false); }}
+            aoExcluir={() => { setAbertaId(null); setNaConversa(false); setPainel(false); avisa('Conversa excluída'); }}
           />
         )}
       </aside>

@@ -7,7 +7,7 @@
    Prova: node --experimental-strip-types testes/saude.ts */
 import { duracao } from './formato.ts';
 
-export type OndeFalha = 'webhook' | 'assinatura' | 'envio' | 'modelo' | 'modelos' | 'midia' | 'agenda' | 'ia' | 'relogio' | 'agendadas' | 'planilha' | 'alunos' | 'iaConta' | 'portal' | 'equipe' | 'painel';
+export type OndeFalha = 'webhook' | 'assinatura' | 'envio' | 'modelo' | 'modelos' | 'midia' | 'agenda' | 'ia' | 'relogio' | 'agendadas' | 'planilha' | 'alunos' | 'iaConta' | 'portal' | 'equipe' | 'painel' | 'exclusao';
 export type Batida = 'webhookEm' | 'entradaEm' | 'saidaEm' | 'relogioEm' | 'agendadasEm';
 
 export interface Falha { motivo: string; em: string; vezes: number }
@@ -111,6 +111,11 @@ const SOBRE_FALHA: Record<OndeFalha, { titulo: string; conserto: string; grave: 
   portal: {
     titulo: 'O portal de provas não respondeu como combinado',
     conserto: 'Liberar e enviar prova fica parado enquanto isso; nenhuma prova é liberada pela metade sem aviso na aba Provas do aluno. Confira PORTAL_API_URL, PORTAL_API_TOKEN e PORTAL_API_SEGREDO na Vercel, ou fale com o responsável pelo portal.',
+    grave: false,
+  },
+  exclusao: {
+    titulo: 'Uma conversa não foi excluída até o fim',
+    conserto: 'Parte dela pode ter ficado (mensagens ou arquivos). Abra a conversa, se ainda aparecer, e toque de novo em Excluir conversa; se repetir, os registros da Vercel em /api/conversas/excluir dizem o porquê.',
     grave: false,
   },
   agendadas: {

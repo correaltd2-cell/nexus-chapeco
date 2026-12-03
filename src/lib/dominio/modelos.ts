@@ -367,6 +367,18 @@ export interface SituacaoDoModelo {
   falha?: string;           // a Meta não aceitou o pedido
   falhaEm?: string;
   atualizadoEm: string;
+  /** criado pela tela (03/12/2026): título, grupo e o nome de cada campo, que a Meta
+      não guarda. A conferência com a Meta leva junto. */
+  proprio?: DadosDoProprio;
+}
+
+export interface DadosDoProprio {
+  titulo: string;
+  grupo: GrupoModelo;
+  quando: string;
+  campos: CampoDoModelo[];
+  criadoPor: string;
+  criadoEm: string;
 }
 
 export const idDoModelo = (nome: string, idioma = IDIOMA) => `${nome}__${idioma}`;
@@ -440,6 +452,7 @@ export function situacaoDaMeta(m: ModeloNaMeta, agora: string, antes?: Partial<S
     metaId: m.id,
     motivo: estado === 'recusado' || estado === 'pausado' ? motivoDaRecusa(m.rejected_reason) : '',
     ...(antes?.pedidoEm ? { pedidoEm: antes.pedidoEm } : {}),
+    ...(antes?.proprio ? { proprio: antes.proprio } : {}),
     atualizadoEm: agora,
   };
 }
@@ -540,8 +553,8 @@ export function modelosParaEnviar(salvos: SituacaoDoModelo[]): ModeloParaEnviar[
   return salvos
     .filter((s) => s.estado === 'aprovado' && !s.temLink && s.corpo && s.idioma.startsWith('pt'))
     .map((s) => {
-      const b = s.daBiblioteca ? modeloDaBiblioteca(s.nome) : undefined;
-      if (b?.interno) return null;
+      const b = s.daBiblioteca ? modeloDaBiblioteca(s.nome) : s.proprio;
+      if (b && 'interno' in b && b.interno) return null;
       const n = quantasVariaveis(s.corpo);
       return {
         situacao: s,
@@ -581,3 +594,149 @@ export function preenche(corpo: string, valores: string[], campos?: CampoDoModel
 /** O que falta preencher antes de enviar. */
 export const faltando = (campos: CampoDoModelo[], valores: string[]) =>
   campos.filter((_, i) => !limpaValor(valores[i] || '')).map((c) => c.rotulo);
+
+/* ================= modelo criado na tela (03/12/2026) =================
+   Pedido do cliente: "um painel de criar templates, já integrado com a Meta, para criar
+   aprovado muito rápido alguma coisa que não esteja programada". A pessoa escreve o
+   texto com o que muda entre colchetes ("Oi, [primeiro nome]! A aula de [dia]...") e o
+   sistema troca cada colchete por {{1}}, {{2}}... na ordem, pede um exemplo de cada e
+   confere com as mesmas regras da biblioteca antes de mandar. */
+
+export const LIMITE_PROPRIO = { titulo: 60, quando: 200, corpo: 1024, respostas: 3, resposta: 25, campos: 10 } as const;
+
+const semAcento = (t: string) => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/** O nome na Meta, tirado do título: minúsculas, sem acento, palavras ligadas por _. */
+export function nomeParaMeta(titulo: string) {
+  return semAcento(titulo).replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60).replace(/_+$/, '');
+}
+
+const CAMPO = /\[([^\[\]\n]{1,40})\]/g;
+const ehNome = (rotulo: string) => /^(o |a )?(primeiro )?nome( do (aluno|contato|cliente))?$/.test(semAcento(rotulo).trim());
+
+/** Os campos entre colchetes, na ordem em que aparecem (cada um vira uma variável). */
+export function camposDoTexto(texto: string): string[] {
+  return [...(texto || '').matchAll(CAMPO)].map((m) => m[1].trim()).filter(Boolean);
+}
+
+/** O texto com {{1}}, {{2}}... no lugar dos colchetes. */
+export function corpoComVariaveis(texto: string) {
+  let n = 0;
+  return (texto || '').replace(CAMPO, (inteiro, rotulo: string) => (rotulo.trim() ? `{{${++n}}}` : inteiro)).trim();
+}
+
+/** O exemplo que já vem escrito para um campo (o primeiro nome vem como Ana). */
+export const exemploInicial = (rotulo: string) => (ehNome(rotulo) ? 'Ana' : '');
+
+export interface RascunhoDoModelo {
+  titulo: string;
+  grupo: GrupoModelo;
+  categoria: 'UTILITY' | 'MARKETING';
+  quando: string;
+  texto: string;           // com [campos]
+  exemplos: string[];      // um por campo, na ordem
+  respostas: string[];     // botões de resposta rápida (vazios saem)
+}
+
+export const RASCUNHO_VAZIO: RascunhoDoModelo = {
+  titulo: '', grupo: 'Contato', categoria: 'UTILITY', quando: '', texto: '', exemplos: [], respostas: [],
+};
+
+/** O rascunho da tela virado em modelo, do mesmo jeito que a biblioteca. */
+export function modeloDoRascunho(r: RascunhoDoModelo): ModeloDaEscola {
+  const rotulos = camposDoTexto(r.texto);
+  const respostas = (r.respostas || []).map((b) => b.trim()).filter(Boolean);
+  return {
+    nome: nomeParaMeta(r.titulo),
+    titulo: r.titulo.trim().slice(0, LIMITE_PROPRIO.titulo),
+    grupo: GRUPOS.includes(r.grupo) ? r.grupo : 'Contato',
+    categoria: r.categoria === 'MARKETING' ? 'MARKETING' : 'UTILITY',
+    quando: (r.quando || '').trim().slice(0, LIMITE_PROPRIO.quando),
+    corpo: corpoComVariaveis(r.texto),
+    campos: rotulos.map((rotulo, i) => ({
+      rotulo,
+      exemplo: limpaValor(r.exemplos[i] || ''),
+      ...(ehNome(rotulo) ? { nome: true as const } : {}),
+    })),
+    ...(respostas.length ? { respostas } : {}),
+  };
+}
+
+/** Tudo o que impede de mandar, em português: as regras da Meta e as da escola. */
+export function problemasDoRascunho(r: RascunhoDoModelo, existentes: { nome: string; estado?: EstadoModelo }[]): string[] {
+  const p: string[] = [];
+  const m = modeloDoRascunho(r);
+  if (!r.titulo.trim()) p.push('Dê um nome ao modelo.');
+  else if (!m.nome) p.push('O nome precisa ter letras ou números.');
+  else if (BIBLIOTECA.some((b) => b.nome === m.nome)) p.push('Já existe um modelo da escola com esse nome. Escolha outro.');
+  else if (existentes.some((e) => e.nome === m.nome && e.estado !== 'nao_existe')) p.push('Já existe um modelo com esse nome na Meta. Escolha outro.');
+  if (!r.texto.trim()) p.push('Escreva o texto da mensagem.');
+  if (/\{\{/.test(r.texto)) p.push('Escreva o que muda entre colchetes, como [primeiro nome], e não com {{ }}.');
+  if (/\[\s*\]/.test(r.texto)) p.push('Tem um colchete vazio: escreva dentro dele o que muda, como [dia].');
+  if (m.campos.length > LIMITE_PROPRIO.campos) p.push(`No máximo ${LIMITE_PROPRIO.campos} campos entre colchetes.`);
+  if ((r.respostas || []).filter((b) => b.trim()).length > LIMITE_PROPRIO.respostas) p.push(`No máximo ${LIMITE_PROPRIO.respostas} botões.`);
+  const regras = r.texto.trim() ? problemasDoModelo(m) : [];
+  const traduz: Record<string, string> = {
+    'nome só com letras minúsculas, números e _': '',
+    'corpo passa de 1024 letras': 'O texto passa de 1024 letras.',
+    'corpo com travessão': 'Tire o travessão do texto: a escola não usa.',
+    'corpo com linha em branco a mais, tab ou espaços seguidos': 'Tire a linha em branco a mais ou os espaços seguidos.',
+    'variáveis fora de ordem ou pulando número': '',
+    'cada variável precisa de um campo, e só um': '',
+    'corpo começa com variável': 'O texto não pode começar com um campo entre colchetes: comece com uma palavra, como "Oi, [primeiro nome]".',
+    'corpo termina com variável': 'O texto não pode terminar com um campo entre colchetes: escreva algo depois dele.',
+    'duas variáveis grudadas': 'Dois campos entre colchetes grudados: escreva alguma palavra entre eles.',
+    'variável demais para o tamanho do texto': 'Campo demais para um texto tão curto: a Meta recusa. Escreva mais ou use menos colchetes.',
+    'exemplo vazio ou com quebra de linha': 'Escreva um exemplo para cada campo entre colchetes.',
+    'botão demais': `No máximo ${LIMITE_PROPRIO.respostas} botões.`,
+    'botão de resposta com mais de 25 letras': 'Cada botão tem no máximo 25 letras.',
+    'dois botões com o mesmo texto': 'Dois botões com o mesmo texto.',
+  };
+  for (const x of regras) {
+    const t = x in traduz ? traduz[x] : x;
+    if (t && !p.includes(t)) p.push(t);
+  }
+  return p;
+}
+
+/** O que fica guardado com o modelo, porque a Meta não guarda (título, grupo, campos). */
+export function dadosDoProprio(m: ModeloDaEscola, quem: string, agora: string): DadosDoProprio {
+  return {
+    titulo: m.titulo, grupo: m.grupo, quando: m.quando,
+    campos: m.campos.map((c) => ({ rotulo: c.rotulo, exemplo: c.exemplo, ...(c.nome ? { nome: true as const } : {}) })),
+    criadoPor: quem, criadoEm: agora,
+  };
+}
+
+/** Lê o rascunho que chegou da tela no servidor, sem confiar em nada. */
+export function leRascunho(bruto: unknown): RascunhoDoModelo {
+  const b = (bruto && typeof bruto === 'object' ? bruto : {}) as Record<string, unknown>;
+  const txt = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '');
+  const lista = (v: unknown, n: number, max: number) => (Array.isArray(v) ? v.slice(0, n).map((x) => txt(x, max)) : []);
+  return {
+    titulo: txt(b.titulo, LIMITE_PROPRIO.titulo).trim(),
+    grupo: GRUPOS.includes(b.grupo as GrupoModelo) ? (b.grupo as GrupoModelo) : 'Contato',
+    categoria: b.categoria === 'MARKETING' ? 'MARKETING' : 'UTILITY',
+    quando: txt(b.quando, LIMITE_PROPRIO.quando),
+    texto: txt(b.texto, 2000),
+    exemplos: lista(b.exemplos, 20, 200),
+    respostas: lista(b.respostas, 10, 40),
+  };
+}
+
+/** Um modelo que já existe, de volta em rascunho, para usar como base de um novo
+    (o recusado, corrigido, sai com outro nome: a Meta não deixa repetir). */
+export function rascunhoDe(s: SituacaoDoModelo): RascunhoDoModelo {
+  const b = s.daBiblioteca ? modeloDaBiblioteca(s.nome) : s.proprio;
+  const campos = b?.campos || [];
+  return {
+    ...RASCUNHO_VAZIO,
+    titulo: '',
+    grupo: b?.grupo || 'Contato',
+    categoria: s.categoria === 'MARKETING' ? 'MARKETING' : 'UTILITY',
+    quando: b?.quando || '',
+    texto: s.corpo.replace(VARIAVEL, (_, n: string) => `[${campos[Number(n) - 1]?.rotulo || `campo ${n}`}]`),
+    exemplos: campos.map((c) => c.exemplo),
+    respostas: [...s.respostas],
+  };
+}

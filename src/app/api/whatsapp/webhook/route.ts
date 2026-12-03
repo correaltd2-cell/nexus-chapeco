@@ -7,6 +7,7 @@ import { NextResponse } from 'next/server';
 import { waitUntil } from '@vercel/functions';
 import { adminBd } from '@/lib/firebase/admin';
 import { marcaLida } from '@/lib/whatsapp/cloud';
+import { mudouNaMeta } from '@/lib/whatsapp/modelos';
 import { bate, descreveErro, falhou } from '@/lib/saude';
 import {
   garanteConversa, naoViraFala, processaStatus, recebeDoContato, recebeEcoDoCelular,
@@ -118,6 +119,11 @@ async function processa(corpo: { entry?: { changes?: Mudanca[] }[] }) {
           if (m.id) void marcaLida(String(m.id));
         }
         for (const s of v.statuses || []) await protegido(() => processaStatus(ctx, s));
+      }
+
+      /* a Meta aprovou ou recusou um modelo: a tela fica sabendo na hora */
+      if (campo === 'message_template_status_update') {
+        await protegido(() => mudouNaMeta(ctx.bd, v as unknown as Record<string, unknown>));
       }
 
       /* coexistencia: o que a recepção mandou pelo celular */

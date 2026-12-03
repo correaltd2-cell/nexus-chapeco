@@ -10,8 +10,9 @@ import { assina, modoDemo } from '@/lib/dados/fonte';
 import { Ic } from '@/componentes/icones';
 import { avisa } from '@/componentes/aviso';
 import {
-  BIBLIOTECA, GRUPOS, NOME_DA_CATEGORIA, NOME_DO_ESTADO, faltando, idDoModelo, modelosParaEnviar,
-  preenche, valoresIniciais, type CategoriaModelo, type EstadoModelo, type ModeloParaEnviar,
+  BIBLIOTECA, GRUPOS, LIMITE_PROPRIO, NOME_DA_CATEGORIA, NOME_DO_ESTADO, RASCUNHO_VAZIO, camposDoTexto, exemploInicial,
+  faltando, idDoModelo, modeloDoRascunho, modelosParaEnviar, preenche, problemasDoRascunho, rascunhoDe, valoresIniciais,
+  type CategoriaModelo, type EstadoModelo, type GrupoModelo, type ModeloParaEnviar, type RascunhoDoModelo,
   type SituacaoDoModelo,
 } from '@/lib/dominio/modelos';
 
@@ -211,6 +212,8 @@ export function ModelosDeMensagem({ gestao, chama }: {
   const [aberto, setAberto] = useState<string | null>(null);
   const [indo, setIndo] = useState(false);
   const [erro, setErro] = useState('');
+  /* criar modelo na tela (03/12/2026): o rascunho aberto, ou nada */
+  const [criando, setCriando] = useState<RascunhoDoModelo | null>(null);
 
   const linhas = useMemo<Linha[]>(() => {
     const porId = new Map(salvos.map((s) => [s.id, s]));
@@ -220,10 +223,13 @@ export function ModelosDeMensagem({ gestao, chama }: {
       categoriaPedida: m.categoria, s: porId.get(idDoModelo(m.nome)), daBiblioteca: true,
     }));
     const outros = salvos
-      .filter((s) => !s.daBiblioteca && s.estado !== 'nao_existe')
+      .filter((s) => !s.daBiblioteca && (s.estado !== 'nao_existe' || s.proprio))
+      .sort((a, b) => (b.proprio?.criadoEm || '').localeCompare(a.proprio?.criadoEm || ''))
       .map((s) => ({
-        id: s.id, nome: s.nome, titulo: s.nome.replace(/_/g, ' '), grupo: 'Feitos na Meta', quando: '',
-        corpo: s.corpo, respostas: s.respostas, s, daBiblioteca: false,
+        id: s.id, nome: s.nome, titulo: s.proprio?.titulo || s.nome.replace(/_/g, ' '),
+        grupo: s.proprio ? 'Criados aqui' : 'Feitos na Meta', quando: s.proprio?.quando || '',
+        corpo: s.proprio ? preenche(s.corpo, [], s.proprio.campos) : s.corpo, respostas: s.respostas,
+        categoriaPedida: undefined, s, daBiblioteca: false,
       }));
     return [...daBiblioteca, ...outros];
   }, [salvos]);
@@ -249,16 +255,19 @@ export function ModelosDeMensagem({ gestao, chama }: {
     } finally { setIndo(false); }
   }
 
-  const grupos = [...GRUPOS, 'Feitos na Meta'].filter((g) => linhas.some((l) => l.grupo === g));
+  const grupos = ['Criados aqui', ...GRUPOS, 'Feitos na Meta'].filter((g) => linhas.some((l) => l.grupo === g));
 
   return (
     <section className="bl" id="modelos">
       <p className="bt">
         Modelos de mensagem
         {gestao && (
-          <button className="tx-btn" disabled={indo} onClick={() => void pede({ acao: 'conferir' })}>
-            {indo ? 'Conferindo...' : 'Conferir com a Meta'}
-          </button>
+          <span className="mdl-acoes">
+            {!criando && <button className="tx-btn" onClick={() => { setErro(''); setCriando({ ...RASCUNHO_VAZIO }); }}>Criar modelo</button>}
+            <button className="tx-btn" disabled={indo} onClick={() => void pede({ acao: 'conferir' })}>
+              {indo ? 'Conferindo...' : 'Conferir com a Meta'}
+            </button>
+          </span>
         )}
       </p>
       <p className="vz">
@@ -269,6 +278,10 @@ export function ModelosDeMensagem({ gestao, chama }: {
         {resumo && <><br /><b className="mdl-res">{resumo}.</b></>}
       </p>
       {erro && <p className="erro" style={{ padding: '0 18px 10px' }}>{erro}</p>}
+      {gestao && criando && (
+        <CriaModelo key={criando.texto + criando.grupo} inicial={criando} salvos={salvos} chama={chama}
+                    aoFechar={() => setCriando(null)} />
+      )}
 
       {grupos.map((g) => (
         <div key={g} className="mdl-cfg">
@@ -312,6 +325,17 @@ export function ModelosDeMensagem({ gestao, chama }: {
                           {estado === 'nao_enviado' ? 'Enviar para a Meta' : 'Mandar de novo para a Meta'}
                         </button>
                       )}
+                      {l.s?.proprio?.criadoPor && (
+                        <small>Criado por {l.s.proprio.criadoPor}{l.s.pedidoEm ? ` em ${new Date(l.s.pedidoEm).toLocaleDateString('pt-BR')}` : ''}.</small>
+                      )}
+                      {gestao && l.s && !criando && (
+                        <button type="button" className="btn" onClick={() => {
+                          setErro(''); setCriando(rascunhoDe(l.s as SituacaoDoModelo));
+                          document.getElementById('modelos')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }}>
+                          {estado === 'recusado' ? 'Corrigir e criar outro' : 'Usar como base'}
+                        </button>
+                      )}
                     </span>
                   )}
                 </span>
@@ -321,5 +345,147 @@ export function ModelosDeMensagem({ gestao, chama }: {
         </div>
       ))}
     </section>
+  );
+}
+
+/* ================= criar modelo na tela (03/12/2026) ================= */
+
+/** O formulário de modelo novo: o texto com [campos], um exemplo de cada, os botões e a
+    prévia como o aluno lê. As regras são as da biblioteca (dominio/modelos.ts). */
+function CriaModelo({ inicial, salvos, chama, aoFechar }: {
+  inicial: RascunhoDoModelo;
+  salvos: SituacaoDoModelo[];
+  chama: (caminho: string, corpo?: unknown) => Promise<Record<string, unknown>>;
+  aoFechar: () => void;
+}) {
+  const [r, setR] = useState<RascunhoDoModelo>(inicial);
+  const [mexidos, setMexidos] = useState<Record<number, string>>(() => Object.fromEntries(inicial.exemplos.map((e, i) => [i, e])));
+  const [indo, setIndo] = useState(false);
+  const [erro, setErro] = useState('');
+  const [tentou, setTentou] = useState(false);
+  const muda = <K extends keyof RascunhoDoModelo>(k: K, v: RascunhoDoModelo[K]) => setR((x) => ({ ...x, [k]: v }));
+
+  const rotulos = camposDoTexto(r.texto);
+  const exemplos = rotulos.map((rot, i) => (i in mexidos ? mexidos[i] : exemploInicial(rot)));
+  const rascunho: RascunhoDoModelo = { ...r, exemplos };
+  const modelo = modeloDoRascunho(rascunho);
+  const problemas = problemasDoRascunho(rascunho, salvos.map((x) => ({ nome: x.nome, estado: x.estado })));
+  const respostas = [0, 1, 2].map((i) => r.respostas[i] || '');
+
+  async function envia(e: FormEvent) {
+    e.preventDefault();
+    setTentou(true);
+    if (problemas.length) return;
+    if (modoDemo) { setErro('Na demonstração não existe conexão com a Meta: isso funciona no sistema publicado.'); return; }
+    setIndo(true); setErro('');
+    try {
+      const resp = await chama('/api/whatsapp/modelos', { acao: 'criar', rascunho });
+      if (!resp.ok) { setErro(String(resp.erro || 'A Meta não aceitou o modelo.')); return; }
+      avisa(resp.estado === 'aprovado' ? 'Modelo aprovado pela Meta' : 'Modelo enviado para a Meta aprovar');
+      aoFechar();
+    } catch {
+      setErro('Não consegui falar com o servidor. Tente de novo.');
+    } finally { setIndo(false); }
+  }
+
+  return (
+    <form className="frm mdl-novo" onSubmit={envia} aria-label="Criar modelo">
+      <p className="mdl-novo-t">Modelo novo</p>
+      <div>
+        <label htmlFor="mn-titulo">Nome do modelo</label>
+        <input id="mn-titulo" className="cx" maxLength={LIMITE_PROPRIO.titulo} value={r.titulo} autoFocus
+               placeholder="Por exemplo: Aula remarcada pelo professor" onChange={(e) => muda('titulo', e.target.value)} />
+        {modelo.nome && <small className="mdl-novo-dica">Na Meta: <span className="num">{modelo.nome}</span></small>}
+      </div>
+
+      <div>
+        <span className="mdl-novo-l">Tipo</span>
+        <div className="esc" style={{ padding: 0 }} role="radiogroup" aria-label="Tipo do modelo">
+          <button type="button" className="chip" aria-pressed={r.categoria === 'UTILITY'} onClick={() => muda('categoria', 'UTILITY')}>
+            Utilidade<span className="num">aviso de aula, prova, parcela</span>
+          </button>
+          <button type="button" className="chip" aria-pressed={r.categoria === 'MARKETING'} onClick={() => muda('categoria', 'MARKETING')}>
+            Marketing<span className="num">convite, promoção, felicitação</span>
+          </button>
+        </div>
+        <small className="mdl-novo-dica">
+          {r.categoria === 'UTILITY'
+            ? 'Utilidade costuma ser aprovado em minutos. Se a Meta achar o texto promocional, ela muda para marketing, que custa mais por envio.'
+            : 'Marketing custa mais por envio e a pessoa pode bloquear esse tipo de mensagem.'}
+        </small>
+      </div>
+
+      <div className="mdl-novo-2">
+        <div>
+          <label htmlFor="mn-grupo">Grupo na conversa</label>
+          <select id="mn-grupo" className="cx" value={r.grupo} onChange={(e) => muda('grupo', e.target.value as GrupoModelo)}>
+            {GRUPOS.map((g) => <option key={g} value={g}>{g}</option>)}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="mn-quando">Quando usar (opcional)</label>
+          <input id="mn-quando" className="cx" maxLength={LIMITE_PROPRIO.quando} value={r.quando}
+                 placeholder="Quem teve a aula remarcada" onChange={(e) => muda('quando', e.target.value)} />
+        </div>
+      </div>
+
+      <div>
+        <label htmlFor="mn-texto">Texto da mensagem</label>
+        <textarea id="mn-texto" className="cx" rows={5} value={r.texto}
+                  placeholder="Oi, [primeiro nome]! O professor precisou remarcar a sua aula de [dia]. Podemos combinar um novo horário?"
+                  onChange={(e) => muda('texto', e.target.value)} />
+        <small className="mdl-novo-dica">
+          O que muda a cada envio vai entre colchetes: [primeiro nome], [dia], [horário]. Na conversa, o primeiro nome já vem
+          preenchido. <span className="num">{modelo.corpo.length} de {LIMITE_PROPRIO.corpo}</span>
+        </small>
+      </div>
+
+      {rotulos.length > 0 && (
+        <div className="mdl-novo-ex">
+          <span className="mdl-novo-l">Um exemplo de cada campo (a Meta pede para aprovar)</span>
+          {rotulos.map((rot, i) => (
+            <label key={`${i}-${rot}`} className="mdl-novo-campo">
+              <span>[{rot}]</span>
+              <input className="cx" maxLength={200} value={exemplos[i]} placeholder="exemplo"
+                     onChange={(e) => setMexidos((m) => ({ ...m, [i]: e.target.value }))} />
+            </label>
+          ))}
+        </div>
+      )}
+
+      <div>
+        <span className="mdl-novo-l">Botões de resposta (opcional, até 3)</span>
+        <div className="mdl-novo-bts">
+          {respostas.map((b, i) => (
+            <input key={i} className="cx" maxLength={LIMITE_PROPRIO.resposta} value={b} aria-label={`Botão ${i + 1}`}
+                   placeholder={['Sim, quero', 'Agora não', 'Falar com alguém'][i]}
+                   onChange={(e) => muda('respostas', respostas.map((x, j) => (j === i ? e.target.value : x)))} />
+          ))}
+        </div>
+      </div>
+
+      {r.texto.trim() && (
+        <div className="mdl-previa" aria-label="Como o contato vai ler">
+          <div className="w out p">
+            <div className="b"><span className="tx">{preenche(modelo.corpo, exemplos, modelo.campos)}</span></div>
+            {(modelo.respostas || []).length > 0 && (
+              <div className="bts-msg">{(modelo.respostas || []).map((b) => <span key={b}>{b}</span>)}</div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {(tentou || (r.titulo.trim() && r.texto.trim())) && problemas.length > 0 && (
+        <ul className="mdl-novo-pb" role="alert">{problemas.map((p) => <li key={p}>{p}</li>)}</ul>
+      )}
+      {erro && <p className="erro">{erro}</p>}
+
+      <div className="acoes">
+        <button type="button" className="btn" disabled={indo} onClick={aoFechar}>Cancelar</button>
+        <button type="submit" className="btn p" disabled={indo || (tentou && problemas.length > 0)}>
+          {indo ? 'Enviando para a Meta...' : 'Enviar para a Meta aprovar'}
+        </button>
+      </div>
+    </form>
   );
 }

@@ -53,6 +53,10 @@ const PADRAO: Record<Papel, Modulo[]> = {
 export const modulosDoPapel = (p: Papel): Modulo[] => (PADRAO[p] || PADRAO.recepcao).filter(moduloLigado);
 export const podeAbrir = (p: Papel, m: Modulo) => modulosDoPapel(p).includes(m);
 export const ehGestao = (p: Papel) => p === 'admin' || p === 'gestor';
+/** Excluir conversa de vez (03/12/2026, pedido do cliente): só a gestão. Apaga a
+    conversa, as mensagens, as programadas e os arquivos; não apaga nada no WhatsApp do
+    contato, e a próxima mensagem dele abre uma conversa nova. */
+export const podeExcluirConversa = (p: Papel) => ehGestao(p);
 
 export const NOME_SETOR: Record<Setor, string> = {
   recepcao: 'Recepção',

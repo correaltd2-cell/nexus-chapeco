@@ -872,6 +872,22 @@ a.mid-doc:hover{background:rgba(128,128,128,.2)}
 .mdl-txt{display:block;background:var(--surface-2);border-radius:var(--r-sm);padding:9px 11px;font-size:13px;line-height:1.45;white-space:pre-wrap;max-width:560px}
 .mdl-bts{display:flex;flex-wrap:wrap;gap:6px}
 .mdl-bts span{font-size:12px;color:var(--solar-deep);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+/* criar modelo na tela (03/12/2026) */
+.mdl-acoes{display:inline-flex;gap:14px;flex-wrap:wrap}
+.mdl-novo{margin:0 18px 14px;padding:14px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface-2)}
+.mdl-novo .cx{background:var(--surface)}
+.mdl-novo-t{font-weight:700;font-size:14px;margin:0}
+.mdl-novo-l{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+.mdl-novo-dica{display:block;color:var(--muted);font-size:12px;margin-top:4px;line-height:1.4}
+.mdl-novo-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:10px}
+.mdl-novo-ex{display:flex;flex-direction:column;gap:6px}
+.mdl-novo .mdl-novo-campo{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px;align-items:center;margin:0}
+.mdl-novo-campo span{font-size:13px;color:var(--text);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mdl-novo-bts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mdl-novo .mdl-previa{max-width:460px}
+.mdl-novo-pb{margin:0;padding:0 0 0 18px;color:var(--text);font-size:12.5px;display:flex;flex-direction:column;gap:3px}
+.mdl-novo-pb li::marker{color:var(--solar)}
+@media (max-width:640px){.mdl-novo-2,.mdl-novo-bts{grid-template-columns:1fr}.mdl-novo .mdl-novo-campo{grid-template-columns:110px minmax(0,1fr)}}
 
 /* Tela grande: as laterais ganham corpo e a conversa vira coluna de leitura no meio,
    em vez de uma bolha solta num vazio de dois mil pixels. */
@@ -1264,6 +1280,8 @@ textarea.cx.ms-descricao{min-height:170px;max-height:60vh;resize:vertical;line-h
 .faq{display:flex;flex-direction:column;gap:8px}
 .faq-it{display:flex;flex-direction:column;gap:6px;padding:9px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface-2)}
 .faq-it .cx{background:var(--surface)}
+.faq-passa{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--text);cursor:pointer}
+.faq-passa input{margin-top:2px;accent-color:var(--solar)}
 .modelo{margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface-2);font-size:13px;white-space:pre-wrap}
 .modelo code{font-family:var(--fonte-dados);font-size:12px;color:var(--solar-deep)}
 .quem-avisa{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:13px}
@@ -1949,6 +1967,9 @@ body.t-escuro .ag-viz{--s-fala:#3987e5;--s-leitura:#d95926;--s-escuta:#199e70;--
 .cad-aula input{accent-color:var(--solar);margin:0}
 .cad-aula.off{opacity:.55;text-decoration:line-through}
 .btn.perigo-claro{color:var(--alert)}
+.pc-excluir .vz{padding:0 18px 10px}
+.pc-excluir .vz.forte{color:var(--text);font-size:13px}
+.pc-excluir-bts{display:flex;flex-wrap:wrap;gap:8px;padding:0 18px 16px}
 
 @media (max-width:1180px){.rel-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:759px){

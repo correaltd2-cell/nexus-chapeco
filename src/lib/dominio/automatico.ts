@@ -25,7 +25,10 @@ import {
 /* aulas: a próxima aula do aluno, lida da agenda, com Confirmar e Remarcar */
 export type Destino = 'recepcao' | 'assistente' | 'aulas';
 export interface BotaoMenu { texto: string; destino: Destino }
-export interface PerguntaResposta { t: string; r: string }
+/** Uma dúvida do financeiro. `passa`: depois da resposta a conversa vai direto para
+    gente, sem o "posso te ajudar em mais alguma coisa?" (2ª via, cancelamento: o que só
+    alguém do time resolve). */
+export interface PerguntaResposta { t: string; r: string; passa?: boolean }
 
 export interface ConfigAutomatico {
   /** A chave mestra. Desligado, o sistema funciona como antes: nada responde sozinho. */
@@ -129,10 +132,10 @@ export const AUTOMATICO_PADRAO: ConfigAutomatico = {
      escreve as regras de verdade, o sistema nao inventa */
   faq: [
     { t: 'Trancar o curso', r: '' },
-    { t: '2ª via do boleto', r: 'A 2ª via quem manda é o pessoal do financeiro. Me confirma que é a parcela deste mês que eu já chamo alguém pra te mandar.' },
+    { t: '2ª via do boleto', r: 'A 2ª via quem manda é o pessoal do financeiro, e eu já passei tua conversa pra eles. Me conta aqui de qual aluno e qual parcela, que assim eles já te mandam.', passa: true },
     { t: 'Multa por atraso', r: '' },
     { t: 'Renovação do contrato', r: 'Quando o teu curso está chegando no fim, a gente te chama pra conversar sobre o próximo nível. Quem fecha a renovação é uma pessoa do nosso time.' },
-    { t: 'Cancelar o contrato', r: 'Cancelamento a gente sempre conversa com uma pessoa, porque depende do teu contrato. Já vou passar tua conversa pro nosso time.' },
+    { t: 'Cancelar o contrato', r: 'Cancelamento a gente sempre conversa com uma pessoa, porque depende do teu contrato. Já passei tua conversa pro nosso time, e é por aqui mesmo que alguém te responde.', passa: true },
   ],
   avisoLigado: false,
   avisoModelo: 'aviso_demanda_coordenacao',
@@ -162,6 +165,20 @@ const PADROES_ANTIGOS: Partial<Record<keyof ConfigAutomatico, string[]>> = {
   encReserva: ['{primeiro_nome}, vou encerrar o atendimento por aqui. Quando quiser retomar, é só mandar uma mensagem 😊'],
   prompt: ['Tu é o assistente do financeiro e dos contratos da Nexus Chapecó. Responde só com o que está nas perguntas e respostas. Se a resposta não estiver lá, não inventa: avisa que vai chamar alguém do time e passa a conversa.'],
 };
+/* 03/12/2026: a 2ª via e o cancelamento prometiam chamar alguém e depois perguntavam
+   "algo mais?", e o "Era só isso" encerrava sem ninguém atender. Resposta que ainda é
+   o texto padrão antigo vira a nova, que passa para gente. */
+const FAQ_ANTIGAS: Record<string, string> = {
+  'A 2ª via quem manda é o pessoal do financeiro. Me confirma que é a parcela deste mês que eu já chamo alguém pra te mandar.': '2ª via do boleto',
+  'Cancelamento a gente sempre conversa com uma pessoa, porque depende do teu contrato. Já vou passar tua conversa pro nosso time.': 'Cancelar o contrato',
+};
+function perguntaAtual(q: { t: string; r?: unknown; passa?: unknown }): PerguntaResposta {
+  const t = q.t.trim().slice(0, LIMITE.linha);
+  const r = typeof q.r === 'string' ? q.r.trim().slice(0, 1000) : '';
+  const nova = FAQ_ANTIGAS[r] && AUTOMATICO_PADRAO.faq.find((x) => x.t === FAQ_ANTIGAS[r]);
+  if (nova) return { t, r: nova.r, passa: true };
+  return { t, r, ...(q.passa === true ? { passa: true } : {}) };
+}
 const atual = (k: keyof ConfigAutomatico, v: unknown, max = 4000) => {
   const padrao = AUTOMATICO_PADRAO[k] as string;
   return typeof v === 'string' && PADROES_ANTIGOS[k]?.includes(v.trim()) ? padrao : texto(v, padrao, max);
@@ -185,7 +202,7 @@ export function leAutomatico(bruto?: Partial<ConfigAutomatico> | null): ConfigAu
   const faq = (Array.isArray(b.faq) ? b.faq : P.faq)
     .filter((q) => q && typeof q.t === 'string' && q.t.trim())
     .slice(0, LIMITE.perguntas)
-    .map((q) => ({ t: q.t.trim().slice(0, LIMITE.linha), r: typeof q.r === 'string' ? q.r.trim().slice(0, 1000) : '' }));
+    .map(perguntaAtual);
   const fu1Min = inteiro(b.fu1Min, P.fu1Min, 1, 24 * 60);
   return {
     ligado: b.ligado === true,
@@ -430,7 +447,7 @@ export function entradaDoFinanceiro(cfg: ConfigAutomatico, nome: string) {
 export type VezDoAssistente =
   | { tipo: 'pessoa' }                       // pediu uma pessoa: passa na hora
   | { tipo: 'ajudou' }                       // "Ajudou, valeu!" antigo: encerra
-  | { tipo: 'resposta'; pergunta: number }   // tocou numa dúvida com resposta escrita
+  | { tipo: 'resposta'; pergunta: number; passa: boolean } // tocou numa dúvida com resposta escrita (passa: e vai para gente)
   | { tipo: 'entrada' }                      // acabou de entrar pelo botão: a lista
   | { tipo: 'ia' }                           // escreveu, ou a dúvida não tem resposta: a IA atende
   | { tipo: 'botoes' };                      // sem IA: a lista uma vez, depois gente
@@ -444,7 +461,7 @@ export function vezDoAssistente(o: {
   const pela = /^faq-(\d+)$/.exec(o.id);
   if (pela) {
     const i = Number(pela[1]);
-    if (o.cfg.faq[i]?.r) return { tipo: 'resposta', pergunta: i };
+    if (o.cfg.faq[i]?.r) return { tipo: 'resposta', pergunta: i, passa: Boolean(o.cfg.faq[i].passa) };
     return o.iaLigada ? { tipo: 'ia' } : { tipo: 'botoes' };
   }
   /* entrou pelo botão do menu (ou sem nada escrito): primeiro a lista */
@@ -669,7 +686,7 @@ export function promptMensagem(cfg: ConfigAutomatico, momento: Momento, ctx: Con
     como turnos; a resposta vem em JSON {acao, mensagem, resumo}. */
 export function regrasDoAssistente(cfg: ConfigAutomatico, ctx: ContextoDaConversa): string {
   const faq = cfg.faq.length
-    ? cfg.faq.map((q) => `- ${q.t}: ${q.r || '(sem resposta escrita)'}`).join('\n')
+    ? cfg.faq.map((q) => `- ${q.t}: ${q.r || '(sem resposta escrita)'}${q.r && q.passa ? ' (depois desta resposta, passe para uma pessoa)' : ''}`).join('\n')
     : '(nenhuma pergunta escrita ainda)';
   const quem = cfg.passaPara === 'recepcao' ? 'a Recepção' : 'uma pessoa do Financeiro';
   const fora = ctx.horario && !ctx.horario.aberto

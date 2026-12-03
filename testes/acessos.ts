@@ -1,8 +1,8 @@
 /* Prova de quem abre qual tela e pede quais conversas (src/lib/dominio/acessos.ts).
    As regras do banco têm a prova delas no emulador: npm run test:regras.
    Rodar:  node --experimental-strip-types testes/acessos.ts  */
-import { conversasQueVe, modulosDoPapel, podeAbrir, veSetor } from '../src/lib/dominio/acessos.ts';
-import type { Setor } from '../src/lib/dominio/tipos.ts';
+import { conversasQueVe, modulosDoPapel, podeAbrir, podeExcluirConversa, veSetor } from '../src/lib/dominio/acessos.ts';
+import type { Papel, Setor } from '../src/lib/dominio/tipos.ts';
 
 let falhas = 0;
 function igual<T>(nome: string, veio: T, esperado: T) {
@@ -35,6 +35,8 @@ igual('quem vê a conversa de cada setor', [
   veSetor('recepcao', [], 'kids'), veSetor('coordenacao', ['coordenacao'], 'coordenacao'), veSetor('coordenacao', ['coordenacao'], 'kids'),
   veSetor('professor', ['recepcao'], 'recepcao'),
 ], [true, true, false, false]);
+
+igual('só a gestão exclui conversa', (['admin', 'gestor', 'recepcao', 'coordenacao', 'professor'] as Papel[]).map(podeExcluirConversa), [true, true, false, false, false]);
 
 if (falhas) {
   console.log(`acessos: ${falhas} falha(s)`);

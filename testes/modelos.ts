@@ -2,9 +2,10 @@
    decide certo o que criar e o que gravar, e a conversa preenche o texto direito.
    Rodar:  node --experimental-strip-types testes/modelos.ts  */
 import {
-  BIBLIOTECA, faltando, modelosParaEnviar, pedidoParaMeta, planoDaConferencia, preenche,
-  problemasDoModelo, quantasVariaveis, situacaoDaMeta, valoresIniciais,
-  type ModeloDaEscola, type ModeloNaMeta, type SituacaoDoModelo,
+  BIBLIOTECA, RASCUNHO_VAZIO, camposDoTexto, corpoComVariaveis, dadosDoProprio, exemploInicial, faltando, leRascunho,
+  modeloDoRascunho, modelosParaEnviar, nomeParaMeta, pedidoParaMeta, planoDaConferencia, preenche, problemasDoModelo,
+  problemasDoRascunho, quantasVariaveis, rascunhoDe, situacaoDaMeta, valoresIniciais,
+  type ModeloDaEscola, type ModeloNaMeta, type RascunhoDoModelo, type SituacaoDoModelo,
 } from '../src/lib/dominio/modelos.ts';
 
 let falhas = 0;
@@ -147,6 +148,58 @@ igual('prévia com rótulo no vazio', preenche(conf.corpo, ['Bianca', '', '19h']
 igual('valor limpo de quebra de linha', preenche('Oi, {{1}}! Ok.', ['  Bia\n  Moraes ']), 'Oi, Bia Moraes! Ok.');
 igual('o que falta', faltando(conf.campos, ['Bianca', ' ', '']), ['dia', 'horário']);
 igual('conta variáveis repetidas uma vez', quantasVariaveis('{{1}} e {{1}} e {{2}}'), 2);
+
+/* ---- modelo criado na tela (03/12/2026) ---- */
+{
+  igual('nome da Meta sai do título', nomeParaMeta('Aviso de Feriado: 15/11!'), 'aviso_de_feriado_15_11');
+  igual('título só com símbolo não dá nome', nomeParaMeta('!!!'), '');
+  igual('campos entre colchetes, na ordem', camposDoTexto('Oi, [primeiro nome]! A aula de [dia] às [horário] foi remarcada.'), ['primeiro nome', 'dia', 'horário']);
+  igual('colchete vira variável', corpoComVariaveis('Oi, [primeiro nome]! A aula de [dia] foi remarcada.'), 'Oi, {{1}}! A aula de {{2}} foi remarcada.');
+  igual('o primeiro nome já tem exemplo', [exemploInicial('primeiro nome'), exemploInicial('Nome do aluno'), exemploInicial('dia')], ['Ana', 'Ana', '']);
+
+  const r: RascunhoDoModelo = {
+    ...RASCUNHO_VAZIO, titulo: 'Aula remarcada pelo professor',
+    texto: 'Oi, [primeiro nome]! O professor precisou remarcar a sua aula de [dia]. Podemos combinar um novo horário?',
+    exemplos: ['Ana', 'quinta-feira'], respostas: ['Sim, vamos', ' ', 'Agora não'],
+  };
+  const m = modeloDoRascunho(r);
+  igual('o rascunho vira modelo da biblioteca', [m.nome, m.corpo, m.campos.map((c) => c.rotulo), m.respostas],
+    ['aula_remarcada_pelo_professor', 'Oi, {{1}}! O professor precisou remarcar a sua aula de {{2}}. Podemos combinar um novo horário?', ['primeiro nome', 'dia'], ['Sim, vamos', 'Agora não']]);
+  igual('o primeiro nome vem marcado para preencher sozinho', m.campos.map((c) => Boolean(c.nome)), [true, false]);
+  igual('rascunho bom não tem problema', problemasDoRascunho(r, []), []);
+  igual('vai para a Meta com os exemplos', pedidoParaMeta(m).components[0], {
+    type: 'BODY', text: m.corpo, example: { body_text: [['Ana', 'quinta-feira']] },
+  });
+  igual('sem exemplo não passa', problemasDoRascunho({ ...r, exemplos: ['Ana', ''] }, []), ['Escreva um exemplo para cada campo entre colchetes.']);
+  igual('nome repetido na Meta não passa', problemasDoRascunho(r, [{ nome: 'aula_remarcada_pelo_professor', estado: 'em_analise' }]),
+    ['Já existe um modelo com esse nome na Meta. Escolha outro.']);
+  igual('nome apagado na Meta não conta como repetido', problemasDoRascunho(r, [{ nome: 'aula_remarcada_pelo_professor', estado: 'nao_existe' }]), []);
+  igual('nome da biblioteca não passa', problemasDoRascunho({ ...r, titulo: 'Chamada aluno' }, []), ['Já existe um modelo da escola com esse nome. Escolha outro.']);
+  igual('começar com campo não passa', problemasDoRascunho({ ...r, texto: '[primeiro nome], a sua aula de [dia] foi remarcada. Podemos combinar outro horário?' }, []),
+    ['O texto não pode começar com um campo entre colchetes: comece com uma palavra, como "Oi, [primeiro nome]".']);
+  igual('{{ }} escrito à mão não passa', problemasDoRascunho({ ...r, texto: 'Oi, {{1}}! A sua aula foi remarcada para outro dia.', exemplos: [] }, []).includes('Escreva o que muda entre colchetes, como [primeiro nome], e não com {{ }}.'), true);
+  igual('botão longo não passa', problemasDoRascunho({ ...r, respostas: ['Quero remarcar para a semana que vem'] }, []), ['Cada botão tem no máximo 25 letras.']);
+  igual('travessão não passa', problemasDoRascunho({ ...r, texto: r.texto.replace('!', ' —') }, []), ['Tire o travessão do texto: a escola não usa.']);
+  igual('vazio pede nome e texto', problemasDoRascunho(RASCUNHO_VAZIO, []), ['Dê um nome ao modelo.', 'Escreva o texto da mensagem.']);
+  igual('o servidor lê o rascunho sem confiar', leRascunho({ titulo: 5, grupo: 'Hackers', categoria: 'AUTHENTICATION', respostas: 'x' }),
+    { ...RASCUNHO_VAZIO });
+
+  /* a Meta não guarda o título nem os campos: a conferência leva junto e a conversa usa */
+  const proprio = dadosDoProprio(m, 'Guilherme', '2026-12-03T12:00:00.000Z');
+  const naMeta: ModeloNaMeta = { id: '9', name: m.nome, language: 'pt_BR', status: 'APPROVED', category: 'UTILITY',
+    components: [{ type: 'BODY', text: m.corpo }, { type: 'BUTTONS', buttons: [{ type: 'QUICK_REPLY', text: 'Sim, vamos' }] }] };
+  const sit = situacaoDaMeta(naMeta, '2026-12-03T13:00:00.000Z', { proprio });
+  igual('a conferência com a Meta guarda o título e os campos', [sit.estado, sit.daBiblioteca, sit.proprio?.titulo], ['aprovado', false, 'Aula remarcada pelo professor']);
+  const plano = planoDaConferencia({ naMeta: [naMeta], salvos: [{ id: sit.id, proprio }], agora: '2026-12-03T13:00:00.000Z', criar: false });
+  igual('o plano da conferência também', plano.some((p) => p.tipo === 'gravar' && p.situacao.proprio?.titulo === 'Aula remarcada pelo professor'), true);
+  const naConversa = modelosParaEnviar([sit])[0];
+  igual('na conversa aparece com o título, o grupo e os campos dela', [naConversa.titulo, naConversa.grupo, naConversa.campos.map((c) => c.rotulo)],
+    ['Aula remarcada pelo professor', 'Contato', ['primeiro nome', 'dia']]);
+  igual('e o primeiro nome já vem', valoresIniciais(naConversa.campos, 'Bianca Moraes'), ['Bianca', '']);
+  const base = rascunhoDe(sit);
+  igual('usar como base volta o texto com colchetes, sem o nome', [base.titulo, base.texto, base.exemplos, base.respostas],
+    ['', r.texto, ['Ana', 'quinta-feira'], ['Sim, vamos']]);
+}
 
 if (falhas) {
   console.log(`\n${falhas} falha(s).`);

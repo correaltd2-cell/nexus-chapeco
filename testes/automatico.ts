@@ -35,6 +35,19 @@ igual('o destino das aulas é guardado', leAutomatico({ botoes: [{ texto: 'X', d
 igual('encerramento sempre depois do follow-up', leAutomatico({ fu1Min: 40, encMin: 20 }).encMin, 41);
 igual('no máximo 9 perguntas', leAutomatico({ faq: Array.from({ length: 15 }, (_, i) => ({ t: `p${i}`, r: '' })) }).faq.length, 9);
 igual('pergunta sem título sai', leAutomatico({ faq: [{ t: '  ', r: 'x' }, { t: 'ok', r: 'y' }] }).faq.length, 1);
+/* a resposta padrão antiga da 2ª via e do cancelamento (salva sem ninguém mexer) vira a nova, que passa */
+{
+  const antiga = leAutomatico({ faq: [
+    { t: '2ª via do boleto', r: 'A 2ª via quem manda é o pessoal do financeiro. Me confirma que é a parcela deste mês que eu já chamo alguém pra te mandar.' },
+    { t: 'Cancelar o contrato', r: 'Cancelamento a gente sempre conversa com uma pessoa, porque depende do teu contrato. Já vou passar tua conversa pro nosso time.' },
+    { t: 'Renovação', r: 'Texto que a escola escreveu.' },
+    { t: 'Multa', r: 'Escrita pela escola.', passa: true },
+  ] }).faq;
+  igual('2ª via antiga vira a nova e passa', [antiga[0].passa, antiga[0].r === AUTOMATICO_PADRAO.faq[1].r], [true, true]);
+  igual('cancelamento antigo vira o novo e passa', [antiga[1].passa, antiga[1].r === AUTOMATICO_PADRAO.faq[4].r], [true, true]);
+  igual('texto da escola fica, sem passar', [antiga[2].r, antiga[2].passa], ['Texto que a escola escreveu.', undefined]);
+  igual('a marca de passar que a escola pôs fica', antiga[3].passa, true);
+}
 igual('nome do modelo só com letras, números e _', leAutomatico({ avisoModelo: 'Aviso Demanda-Coord' }).avisoModelo, 'aviso_demanda_coord');
 
 /* ---------- menu ---------- */
@@ -204,7 +217,15 @@ igual('turnos terminam no contato', turnos[turnos.length - 1].role, 'user');
   igual('sem IA, escreveu depois da lista: o fluxo de botões (passa para gente)', v('', false, false), 'botoes');
   const comResposta = c.faq.findIndex((q) => q.r);
   const semResposta = c.faq.findIndex((q) => !q.r);
-  igual('tocou numa dúvida com resposta escrita: a resposta', vezDoAssistente({ cfg: c, id: `faq-${comResposta}`, entrando: false, iaLigada: true }), { tipo: 'resposta', pergunta: comResposta });
+  const soInforma = c.faq.findIndex((q) => q.r && !q.passa);
+  igual('tocou numa dúvida com resposta escrita: a resposta', vezDoAssistente({ cfg: c, id: `faq-${soInforma}`, entrando: false, iaLigada: true }), { tipo: 'resposta', pergunta: soInforma, passa: false });
+  /* 03/12/2026: a 2ª via e o cancelamento respondem e passam para gente, sem "algo mais?" */
+  const via = c.faq.findIndex((q) => q.t === '2ª via do boleto');
+  const cancela = c.faq.findIndex((q) => q.t === 'Cancelar o contrato');
+  igual('2ª via: responde e passa para gente', vezDoAssistente({ cfg: c, id: `faq-${via}`, entrando: false, iaLigada: false }), { tipo: 'resposta', pergunta: via, passa: true });
+  igual('cancelamento: responde e passa para gente', vezDoAssistente({ cfg: c, id: `faq-${cancela}`, entrando: false, iaLigada: true }), { tipo: 'resposta', pergunta: cancela, passa: true });
+  igual('a resposta de quem passa não promete chamar alguém depois', /já vou passar|já chamo/i.test(c.faq[via].r + c.faq[cancela].r), false);
+  igual('comResposta continua existindo', comResposta >= 0, true);
   igual('dúvida sem resposta escrita: a IA qualifica antes de passar', v(`faq-${semResposta}`, false), 'ia');
   igual('dúvida sem resposta escrita, sem IA: passa para gente', v(`faq-${semResposta}`, false, false), 'botoes');
   igual('pediu uma pessoa: passa na hora', [v('pessoa', false), v('pessoa', true)], ['pessoa', 'pessoa']);

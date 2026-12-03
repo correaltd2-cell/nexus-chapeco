@@ -26,6 +26,42 @@ mais de 24 horas, e o jeito de mandar aviso com botão (confirmar aula, pedir a 
   banco (não do navegador) e só aceita modelo aprovado.
 - Modelo criado à mão no Gerenciador do WhatsApp também aparece, se estiver em português
   e aprovado, com campos genéricos ("campo 1").
+- Modelo criado na tela (abaixo) aparece com o título e os campos que a pessoa escreveu.
+
+## Criar um modelo na tela (03/12/2026)
+
+Para o que não está na biblioteca (feriado, aviso de última hora, uma campanha), a
+administração cria o modelo em **Configurações, Modelos de mensagem, Criar modelo**, sem
+mexer no código e sem abrir o Gerenciador do WhatsApp.
+
+1. **Nome do modelo**: o nome que aparece na conversa. O nome na Meta sai dele
+   (minúsculas, sem acento, palavras ligadas por `_`) e não pode repetir um que já existe.
+2. **Tipo**: Utilidade (aviso de algo que o aluno já tem: aula, prova, parcela) ou
+   Marketing (convite, promoção, felicitação). Utilidade costuma ser aprovado em minutos;
+   se a Meta achar promocional, ela troca para marketing, que custa mais, e a tela avisa.
+3. **Grupo na conversa** e **quando usar**: onde o modelo aparece na lista da conversa.
+4. **Texto**: o que muda a cada envio vai **entre colchetes**, do jeito que a pessoa lê:
+   `Oi, [primeiro nome]! O professor precisou remarcar a sua aula de [dia].` O sistema
+   troca cada colchete por `{{1}}`, `{{2}}`... na ordem. `[primeiro nome]` já vem
+   preenchido na conversa.
+5. **Um exemplo de cada campo**: a Meta pede para aprovar.
+6. **Botões de resposta** (opcional, até 3, até 25 letras cada).
+
+A prévia mostra o texto como o aluno lê, e a tela diz em português o que a Meta recusaria
+(começar ou terminar com campo, campo demais para texto curto, travessão, botão longo)
+antes de mandar. "Enviar para a Meta aprovar" manda na hora (`/api/whatsapp/modelos`,
+ação `criar`; regras em `modeloDoRascunho` e `problemasDoRascunho`, provadas em
+`testes/modelos.ts`). O modelo aparece no grupo **Criados aqui** com a situação. O título,
+o grupo e o nome dos campos ficam guardados em `templates` (`proprio`), porque a Meta não
+guarda; a conferência de hora em hora leva junto.
+
+**A aprovação aparece sozinha**: pela conferência de hora em hora, pelo botão "Conferir
+com a Meta" e, se o app Nexus 1 tiver o campo `message_template_status_update` assinado
+no webhook (painel da Meta, WhatsApp, Configuração, Webhooks), na hora em que a Meta
+decide.
+
+**Recusado não se edita**: em "Corrigir e criar outro" (ou "Usar como base", em qualquer
+modelo) o texto volta para o formulário, a pessoa corrige e dá outro nome.
 
 ## Custo
 

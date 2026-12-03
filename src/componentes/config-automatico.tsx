@@ -350,7 +350,8 @@ function Assistente({ rasc, muda, setRasc }: {
         <p className="obs forte">
           Vocês escrevem uma vez as perguntas que se repetem. No modo botões, elas viram uma
           lista para o contato escolher; no modo IA, são a única fonte do que o assistente
-          pode afirmar. Pergunta sem resposta escrita passa para uma pessoa.
+          pode afirmar. Pergunta sem resposta escrita passa para uma pessoa, e a que só alguém
+          do time resolve (2ª via, cancelamento) pode responder e passar logo em seguida.
         </p>
         <div className="esc" style={{ padding: 0 }} role="radiogroup" aria-label="Modo do assistente">
           <button type="button" className="chip" aria-pressed={rasc.modo === 'botoes'} onClick={() => muda('modo', 'botoes')}>
@@ -387,6 +388,13 @@ function Assistente({ rasc, muda, setRasc }: {
                 <textarea className="cx" rows={2} aria-label={`Resposta da pergunta ${i + 1}`} value={q.r}
                           placeholder="Escreva a resposta da escola. Sem resposta, o assistente passa para uma pessoa."
                           onChange={(e) => mudaPergunta(i, 'r', e.target.value)} />
+                {q.r.trim() && (
+                  <label className="faq-passa">
+                    <input type="checkbox" checked={Boolean(q.passa)}
+                           onChange={(e) => setRasc((r) => ({ ...r, faq: r.faq.map((x, j) => (j === i ? { ...x, passa: e.target.checked } : x)) }))} />
+                    <span>Depois da resposta, passar para uma pessoa (sem perguntar se precisa de mais alguma coisa)</span>
+                  </label>
+                )}
               </div>
             ))}
           </div>

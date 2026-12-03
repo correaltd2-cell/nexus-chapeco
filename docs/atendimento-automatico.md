@@ -42,11 +42,25 @@ contato escreve, sem atendimento aberto
           │                           └─ Falar com a recepção, ou sem aula marcada → Recepção
           ├─ Financeiro/contrato .. a lista das dúvidas, sempre, e o assistente atende
           │                           ├─ dúvida com resposta escrita → a resposta e "algo mais?"
+          │                           ├─ 2ª via, cancelamento (marcadas "passar") → a resposta e Financeiro
           │                           ├─ escreveu → a IA responde, ou pergunta o que falta (até 2 vezes)
           │                           └─ precisa de gente ou pediu pessoa → Financeiro, com resumo
           └─ Outro assunto ........ Recepção
 ```
 
+- **A 2ª via e o cancelamento passam para gente** (03/12/2026). Antes, a resposta
+  prometia chamar alguém e logo perguntava "posso te ajudar em mais alguma coisa?"; quem
+  tocava em "Era só isso" encerrava a conversa sem ninguém do Financeiro ver. Agora cada
+  pergunta do financeiro pode ser marcada em Configurações, Assistente, "Depois da
+  resposta, passar para uma pessoa": a resposta sai e a conversa vai direto para o
+  Financeiro, com o recado "Escolheu ... na lista do financeiro". A 2ª via e o
+  cancelamento nascem marcados (texto padrão antigo salvo sem mexer vira o novo, que
+  passa). Fora do horário, sai também o aviso de quando a equipe volta.
+- **Quem recebe o aviso do setor fica sabendo também quando quem passa é o assistente**
+  (03/12/2026). Antes, só a passagem feita por gente mandava o modelo
+  `aviso_demanda_coordenacao` no WhatsApp de quem recebe (o Jaziel, no Financeiro); a do
+  assistente só tocava o push do sistema. As duas usam agora `avisaOSetor`
+  (`whatsapp/automatico.ts`), com o recado na conversa dizendo se o aviso saiu.
 - **Minhas aulas** (21/11/2026) mostra dia, hora, professor e aula da próxima aula, e a
   seguinte, com o texto fixo: dia e hora vêm do banco, nunca da IA. O aluno é achado
   pela conversa ligada ou pelo telefone (dele ou do responsável, com ou sem o 9). Os

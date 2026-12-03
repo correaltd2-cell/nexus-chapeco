@@ -7,8 +7,9 @@
 import 'server-only';
 import type { Firestore } from 'firebase-admin/firestore';
 import {
-  estadoDaMeta, planoDaConferencia, pedidoParaMeta, situacaoDaBiblioteca,
-  type CategoriaModelo, type ModeloDaEscola, type ModeloNaMeta, type SituacaoDoModelo,
+  dadosDoProprio, estadoDaMeta, idDoModelo, modeloDoRascunho, motivoDaRecusa, planoDaConferencia, pedidoParaMeta,
+  problemasDoRascunho, situacaoDaBiblioteca,
+  type CategoriaModelo, type ModeloDaEscola, type ModeloNaMeta, type RascunhoDoModelo, type SituacaoDoModelo,
 } from '@/lib/dominio/modelos';
 import { explicaRecusa } from './cloud';
 import { falhou } from '@/lib/saude';
@@ -140,4 +141,53 @@ export async function leModelo(bd: Firestore, id: string) {
   if (!/^[\w-]+$/.test(id)) return null;
   const d = await bd.doc(`templates/${id}`).get();
   return d.exists ? ({ ...(d.data() as SituacaoDoModelo), id: d.id }) : null;
+}
+
+/**
+ * Um modelo criado na tela (03/12/2026): confere com as regras, manda para a Meta e
+ * guarda a situação com o título e os campos, que a Meta não guarda. Recusa da Meta no
+ * pedido volta para a tela dizer; não vira alarme, é coisa do dia a dia.
+ */
+export async function criaModeloProprio(bd: Firestore, r: RascunhoDoModelo, quem: string):
+  Promise<{ ok: true; id: string; estado: SituacaoDoModelo['estado'] } | { ok: false; erro: string }> {
+  if (!temConta()) return { ok: false, erro: 'O WhatsApp ainda não está conectado.' };
+  const existentes = (await bd.collection('templates').get()).docs
+    .map((d) => d.data() as Partial<SituacaoDoModelo>)
+    .map((x) => ({ nome: x.nome || '', estado: x.estado }));
+  const problemas = problemasDoRascunho(r, existentes);
+  if (problemas.length) return { ok: false, erro: problemas.join(' ') };
+
+  const m = modeloDoRascunho(r);
+  const criado = await criaNaMeta(m);
+  if (!criado.ok) return { ok: false, erro: `A Meta não aceitou o modelo: ${criado.erro}` };
+
+  const agora = new Date().toISOString();
+  const estado = estadoDaMeta(criado.status);
+  const situacao: SituacaoDoModelo = {
+    ...situacaoDaBiblioteca(m, estado, agora),
+    daBiblioteca: false,
+    metaId: criado.id,
+    pedidoEm: agora,
+    ...(criado.categoria ? { categoria: criado.categoria } : {}),
+    proprio: dadosDoProprio(m, quem, agora),
+  };
+  await bd.doc(`templates/${situacao.id}`).set(semVazios(situacao));
+  return { ok: true, id: situacao.id, estado };
+}
+
+/** A Meta avisa pelo webhook quando aprova ou recusa (campo message_template_status_update,
+    se estiver assinado no app). Atualiza na hora, sem esperar a conferência de hora em hora. */
+export async function mudouNaMeta(bd: Firestore, v: Record<string, unknown>) {
+  const nome = String(v.message_template_name || '');
+  const idioma = String(v.message_template_language || '');
+  if (!nome || !idioma || !/^[\w-]+$/.test(nome + idioma)) return;
+  const ref = bd.doc(`templates/${idDoModelo(nome, idioma)}`);
+  const antes = await ref.get();
+  if (!antes.exists) return; /* a conferência de hora em hora traz o resto */
+  const estado = estadoDaMeta(String(v.event || ''));
+  await ref.update({
+    estado,
+    motivo: estado === 'recusado' || estado === 'pausado' ? motivoDaRecusa(String(v.reason || '')) : '',
+    atualizadoEm: new Date().toISOString(),
+  });
 }

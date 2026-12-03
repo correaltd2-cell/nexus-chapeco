@@ -4,11 +4,11 @@
    programado para sair. Cada acao deixa recado na conversa, para quem pegar depois
    saber o que aconteceu. */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { APAGAR, assina, atualiza, cria, modoDemo } from '@/lib/dados/fonte';
+import { APAGAR, assina, atualiza, busca, cria, grava, modoDemo } from '@/lib/dados/fonte';
 import { useSessao } from '@/componentes/sessao';
 import { Ic } from '@/componentes/icones';
 import { useAgora, horaConhecida } from '@/componentes/relogio';
-import { AGENDA_LIGADA, NOME_SETOR, QUADROS_LIGADOS, SETORES, ehGestao, moduloLigado } from '@/lib/dominio/acessos';
+import { AGENDA_LIGADA, NOME_SETOR, QUADROS_LIGADOS, SETORES, ehGestao, moduloLigado, podeExcluirConversa } from '@/lib/dominio/acessos';
 import { NOME_DA_SITUACAO } from '@/lib/dominio/leitura';
 import { leAtendimento } from '@/lib/dominio/config';
 import { leAutomatico, situacaoDoHorario, textoDaTransferencia } from '@/lib/dominio/automatico';
@@ -39,9 +39,11 @@ interface Props {
   cad: Cadastros;
   aoEscrever: (texto: string) => void;
   aoModelo: (nome: string, valores: string[]) => void;
+  /* a conversa foi excluída: a tela volta para a lista */
+  aoExcluir: () => void;
 }
 
-export default function PainelContato({ conversa, mensagens, agendadas, aoFechar, cad, aoEscrever, aoModelo }: Props) {
+export default function PainelContato({ conversa, mensagens, agendadas, aoFechar, cad, aoEscrever, aoModelo, aoExcluir }: Props) {
   const { perfil, usuario } = useSessao();
   const agora = useAgora();
   const [quadros, setQuadros] = useState<Quadro[]>([]);
@@ -164,6 +166,39 @@ export default function PainelContato({ conversa, mensagens, agendadas, aoFechar
       else comemoraTransferencia(setor);
     } catch {
       setAviso('Não consegui falar com o servidor. Tente de novo.');
+    }
+  }
+
+  /* Excluir de vez pede dois toques: o primeiro mostra o que sai e o que fica, o
+     segundo exclui. Só a gestão vê (podeExcluirConversa); o servidor confere de novo. */
+  const [excluir, setExcluir] = useState<'fechado' | 'confirmando' | 'excluindo'>('fechado');
+  async function excluiConversa() {
+    if (excluir === 'fechado') { setExcluir('confirmando'); return; }
+    setExcluir('excluindo'); setAviso('');
+    try {
+      if (modoDemo) {
+        const msgs = await busca('mensagens', [{ campo: 'conversaId', op: '==', valor: conversa.id }]);
+        await grava([
+          ...msgs.map((m) => ({ tipo: 'apagar' as const, colecao: 'mensagens', id: m.id })),
+          ...agendadas.map((a) => ({ tipo: 'apagar' as const, colecao: 'agendadas', id: a.id })),
+          { tipo: 'apagar', colecao: 'conversas', id: conversa.id },
+        ]);
+        aoExcluir();
+        return;
+      }
+      if (!usuario) { setExcluir('confirmando'); return; }
+      const token = await usuario.getIdToken();
+      const r = await fetch('/api/conversas/excluir', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+        body: JSON.stringify({ conversaId: conversa.id }),
+      });
+      const resposta = (await r.json()) as { ok?: boolean; erro?: string; pendencia?: string };
+      if (!r.ok || !resposta.ok) { setAviso(resposta.erro || 'Não consegui excluir agora.'); setExcluir('confirmando'); return; }
+      aoExcluir();
+    } catch {
+      setAviso('Não consegui falar com o servidor. Tente de novo.');
+      setExcluir('confirmando');
     }
   }
 
@@ -455,6 +490,35 @@ export default function PainelContato({ conversa, mensagens, agendadas, aoFechar
           ))}
         </div>
       </div>
+
+      {perfil && podeExcluirConversa(perfil.papel) && (
+        <div className="bl pc-excluir">
+          <p className="bt">Excluir conversa</p>
+          {excluir === 'fechado' ? (
+            <p className="vz">
+              Tira esta conversa do sistema, com as mensagens e os arquivos. Não apaga nada no
+              WhatsApp de {conversa.nome || 'quem escreveu'}.
+            </p>
+          ) : (
+            <p className="vz forte" role="alert">
+              Sai do sistema: a conversa, {mensagens.length === 1 ? 'a mensagem' : `as ${mensagens.length} mensagens`},
+              as fotos, áudios e documentos e as mensagens programadas. Não dá para desfazer.
+              No WhatsApp do contato nada muda, e se ele escrever de novo começa uma conversa nova.
+            </p>
+          )}
+          <div className="pc-excluir-bts">
+            {excluir !== 'fechado' && (
+              <button type="button" className="btn" disabled={excluir === 'excluindo'} onClick={() => setExcluir('fechado')}>
+                Manter a conversa
+              </button>
+            )}
+            <button type="button" className={excluir === 'fechado' ? 'btn perigo-claro' : 'btn perigo'}
+                    disabled={excluir === 'excluindo'} onClick={() => void excluiConversa()}>
+              {excluir === 'excluindo' ? 'Excluindo...' : excluir === 'confirmando' ? 'Excluir de vez' : 'Excluir conversa'}
+            </button>
+          </div>
+        </div>
+      )}
       </>
       )}
     </>
