@@ -71,7 +71,9 @@ contato escreve, sem atendimento aberto
   para gente. As decisões são puras (`vezDoAssistente`, `depoisDaIa` e
   `entradaDoFinanceiro` em `dominio/automatico.ts`) e provadas em `testes/automatico.ts`.
 - **A Coordenação nunca é botão.** Ela só recebe conversa quando alguém do time passa
-  pelo painel do contato. Quem é do setor recebe o aviso no celular pessoal.
+  pelo painel do contato. Quem escolheu receber o aviso daquele setor (Configurações, Equipe, Aviso no
+  WhatsApp, em qualquer papel) recebe o aviso no celular pessoal: Natan, Coordenação;
+  Karina, Coordenação Kids; Jaziel, Financeiro; Nadi, Suporte.
 - **Relógio do follow-up**: só corre quando a escola falou por último. Aos 15 minutos sem
   resposta, a IA retoma o que ficou pendente, citando o assunto (no menu, os botões vão de
   novo); aos 30, avisa com educação que vai encerrar, dizendo do que se tratava, e encerra.

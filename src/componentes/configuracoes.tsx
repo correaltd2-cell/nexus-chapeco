@@ -11,7 +11,8 @@ import { Ic } from '@/componentes/icones';
 import { ehGestao, NOME_PAPEL, NOME_SETOR, QUADROS_LIGADOS, SETORES } from '@/lib/dominio/acessos';
 import { leAtendimento, type ConfigDoAtendimento } from '@/lib/dominio/config';
 import { ASSINATURA_MAXIMO, nomeDaAssinatura } from '@/lib/dominio/assinatura';
-import { leAutomatico, type ConfigAutomatico } from '@/lib/dominio/automatico';
+import { leAutomatico, SETORES_COM_AVISO, setoresDoAviso, type ConfigAutomatico } from '@/lib/dominio/automatico';
+import { setoresQueAtende } from '@/lib/dominio/avisos';
 import AtendimentoAutomatico from '@/componentes/config-automatico';
 import { SaudeDoSistema } from '@/componentes/saude';
 import { ModelosDeMensagem } from '@/componentes/modelos';
@@ -33,10 +34,39 @@ const PAPEIS: Papel[] = ['admin', 'gestor', 'recepcao', 'coordenacao', 'professo
 const OQUEVE: Record<Papel, string> = {
   admin: 'Vê e mexe em tudo, inclusive configurações e equipe.',
   gestor: 'Vê e mexe em tudo da operação, inclusive configurações e equipe.',
-  recepcao: 'Vê todas as conversas, a agenda inteira, alunos, quadros e relatórios.',
-  coordenacao: 'Vê só as conversas dos setores marcados, e a agenda inteira, alunos e quadros.',
-  professor: 'Vê só a agenda, e nela só as aulas dele; lança status e presença. Não vê conversas.',
+  recepcao: 'Vê todas as conversas e atende a Recepção, onde toda conversa cai.',
+  coordenacao: 'Vê só as conversas dos setores marcados.',
+  professor: 'Não vê conversas. Com a agenda fora do sistema (03/12/2026), fica sem tela.',
 };
+
+/* Os setores que a pessoa atende, em qualquer papel menos o de professor (03/12/2026).
+   Na coordenação eles dizem o que ela vê; nos outros papéis, que já veem todas as
+   conversas, dizem de onde vêm o som e o aviso de mensagem nova. A Recepção atende
+   sempre a Recepção. */
+function EscolheSetores({ papel, valor, muda }: { papel: Papel; valor: Setor[]; muda: (s: Setor[]) => void }) {
+  if (papel === 'professor') return null;
+  return (
+    <div>
+      <label>
+        {papel === 'coordenacao'
+          ? 'Setores que essa pessoa atende (ela vê só as conversas deles)'
+          : 'Setores que essa pessoa atende (ela vê todas as conversas; o som e o aviso de mensagem nova vêm destes)'}
+      </label>
+      <div className="tags">
+        {SETORES.map((s) => {
+          const fixo = papel === 'recepcao' && s === 'recepcao';
+          return (
+            <button key={s} className="tag" aria-pressed={fixo || valor.includes(s)} disabled={fixo}
+                    title={fixo ? 'Quem é da Recepção atende sempre a Recepção' : undefined}
+                    onClick={() => muda(valor.includes(s) ? valor.filter((x) => x !== s) : [...valor, s])}>
+              {NOME_SETOR[s]}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 export default function Configuracoes() {
   const { perfil, usuario, sair } = useSessao();
@@ -367,10 +397,11 @@ function Equipe({ perfis, eu, chama }: {
   const [deQuem, setDeQuem] = useState('');
   const [erro, setErro] = useState('');
   const [indo, setIndo] = useState(false);
-  /* o aviso de conversa nova chega no celular pessoal de quem é da coordenação */
+  /* o aviso de conversa passada chega no celular pessoal de quem escolheu o setor */
   const [avisoDe, setAvisoDe] = useState<string | null>(null);
   const [fone, setFone] = useState('');
   const [avisar, setAvisar] = useState(false);
+  const [setoresDoAvisoDaLinha, setSetoresDoAvisoDaLinha] = useState<Setor[]>([]);
   /* quem já tem login (o servidor confere no Firebase): quem está na equipe sem login,
      como os professores que vieram do ELLO, ganha o login pela própria linha, com o
      mesmo id, para as aulas continuarem dele */
@@ -407,15 +438,17 @@ function Equipe({ perfis, eu, chama }: {
 
   function abreAviso(p: Perfil) {
     if (avisoDe === p.id) { setAvisoDe(null); return; }
-    setAvisoDe(p.id); setFone(p.telefone || ''); setAvisar(p.avisaNoWhats);
+    setAvisoDe(p.id); setFone(p.telefone || ''); setAvisar(p.avisaNoWhats); setSetoresDoAvisoDaLinha(setoresDoAviso(p));
+    setErro('');
   }
 
   async function salvaAviso(p: Perfil) {
     let digitos = fone.replace(/\D/g, '');
     if (digitos.length === 10 || digitos.length === 11) digitos = `55${digitos}`;
     if (avisar && digitos.length < 12) { setErro('Escreva o celular com DDD, por exemplo 49 99123-4567.'); return; }
+    if (avisar && !setoresDoAvisoDaLinha.length) { setErro('Marque de qual setor essa pessoa recebe o aviso.'); return; }
     setErro('');
-    await atualiza('perfis', p.id, { telefone: digitos, avisaNoWhats: avisar && Boolean(digitos) });
+    await atualiza('perfis', p.id, { telefone: digitos, avisaNoWhats: avisar && Boolean(digitos), avisoDe: setoresDoAvisoDaLinha });
     setAvisoDe(null);
     avisa(avisar ? `${p.nome} recebe o aviso no WhatsApp` : `${p.nome} não recebe mais o aviso`);
   }
@@ -462,19 +495,7 @@ function Equipe({ perfis, eu, chama }: {
             </select>
           </div>
           <p className="obs">{OQUEVE[papel]}</p>
-          {papel === 'coordenacao' && (
-            <div>
-              <label>Setores que essa pessoa atende (ela vê só as conversas deles)</label>
-              <div className="tags">
-                {SETORES.map((s) => (
-                  <button key={s} className="tag" aria-pressed={setores.includes(s)}
-                          onClick={() => setSetores(setores.includes(s) ? setores.filter((x) => x !== s) : [...setores, s])}>
-                    {NOME_SETOR[s]}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
+          <EscolheSetores papel={papel} valor={setores} muda={setSetores} />
           <p className="obs">
             A senha provisória aparece aqui uma vez, para você passar à pessoa. Ela não fica guardada.
             Quem já está na lista abaixo (como os professores que vieram do ELLO) ganha o login
@@ -482,7 +503,7 @@ function Equipe({ perfis, eu, chama }: {
           </p>
           <div className="acoes">
             <button className="btn p" disabled={indo || !nome.trim() || !email.trim()}
-                    onClick={() => void acao({ acao: 'criar', nome, email, papel, setores }, 'Login criado')}>
+                    onClick={() => void acao({ acao: 'criar', nome, email, papel, setores: setoresQueAtende({ papel, setores }) }, 'Login criado')}>
               Criar login
             </button>
           </div>
@@ -507,11 +528,12 @@ function Equipe({ perfis, eu, chama }: {
             <b>{p.nome}{p.id === eu?.id ? ' (você)' : ''}</b>
             <small>
               {NOME_PAPEL[p.papel]}
-              {(p.setores || []).length ? `, ${(p.setores || []).map((s) => NOME_SETOR[s]).join(', ')}` : ''}
+              {setoresQueAtende(p).length ? `, atende ${setoresQueAtende(p).map((s) => NOME_SETOR[s]).join(', ')}` : ''}
               {logins && !logins[p.id] ? ', sem login' : ''}
               {p.ativo ? '' : ', sem acesso'}
               {p.criadoEm ? `, desde ${dataBR(p.criadoEm)}` : ''}
-              {p.avisaNoWhats && p.telefone ? `, aviso no WhatsApp ${telefoneLegivel(p.telefone)}` : ''}
+              {p.avisaNoWhats && p.telefone && setoresDoAviso(p).length
+                ? `, aviso de ${setoresDoAviso(p).map((s) => NOME_SETOR[s]).join(', ')} no WhatsApp ${telefoneLegivel(p.telefone)}` : ''}
             </small>
           </span>
           <button className="tx-btn" aria-expanded={avisoDe === p.id} onClick={() => abreAviso(p)}>
@@ -559,30 +581,18 @@ function Equipe({ perfis, eu, chama }: {
                 {PAPEIS.map((x) => <option key={x} value={x}>{NOME_PAPEL[x]}</option>)}
               </select>
             </div>
-            {papelDaLinha === 'coordenacao' && (
-              <div>
-                <label>Setores que essa pessoa atende (ela vê só as conversas deles)</label>
-                <div className="tags">
-                  {SETORES.map((s) => (
-                    <button key={s} className="tag" aria-pressed={setoresDaLinha.includes(s)}
-                            onClick={() => setSetoresDaLinha(setoresDaLinha.includes(s) ? setoresDaLinha.filter((x) => x !== s) : [...setoresDaLinha, s])}>
-                      {NOME_SETOR[s]}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
             <p className="obs">{OQUEVE[papelDaLinha]}</p>
+            <EscolheSetores papel={papelDaLinha} valor={setoresDaLinha} muda={setSetoresDaLinha} />
             <div className="acoes">
               <button className="btn" onClick={() => setEditando(null)}>Cancelar</button>
               {editando.tipo === 'login' ? (
                 <button className="btn p" disabled={indo || !emailDaLinha.trim()}
-                        onClick={() => void acao({ acao: 'login', uid: p.id, nome: p.nome, email: emailDaLinha, papel: papelDaLinha, setores: papelDaLinha === 'coordenacao' ? setoresDaLinha : [] }, 'Login criado')}>
+                        onClick={() => void acao({ acao: 'login', uid: p.id, nome: p.nome, email: emailDaLinha, papel: papelDaLinha, setores: setoresQueAtende({ papel: papelDaLinha, setores: setoresDaLinha }) }, 'Login criado')}>
                   Criar login
                 </button>
               ) : (
                 <button className="btn p" disabled={indo}
-                        onClick={() => void acao({ acao: 'papel', uid: p.id, papel: papelDaLinha, setores: papelDaLinha === 'coordenacao' ? setoresDaLinha : [] }, 'Papel salvo')}>
+                        onClick={() => void acao({ acao: 'papel', uid: p.id, papel: papelDaLinha, setores: setoresQueAtende({ papel: papelDaLinha, setores: setoresDaLinha }) }, 'Papel salvo')}>
                   Salvar papel
                 </button>
               )}
@@ -592,10 +602,23 @@ function Equipe({ perfis, eu, chama }: {
         {avisoDe === p.id && (
           <div className="frm">
             <p className="obs forte">
-              Quando alguém passa uma conversa para o setor de {p.nome.split(' ')[0]}, chega neste
-              celular um aviso com o botão que abre a conversa no sistema. Vale para Coordenação,
-              Coordenação Kids e Financeiro, com o aviso ligado no atendimento automático.
+              Quando alguém passa uma conversa para um dos setores marcados aqui, chega no celular
+              de {p.nome.split(' ')[0]} um aviso com o botão que abre a conversa no sistema. Vale
+              em qualquer papel, com o aviso ligado no atendimento automático. A Recepção não
+              recebe: é ela que passa.
             </p>
+            <div>
+              <label>Recebe o aviso quando a conversa passa para</label>
+              <div className="tags">
+                {SETORES_COM_AVISO.map((s) => (
+                  <button key={s} className="tag" aria-pressed={setoresDoAvisoDaLinha.includes(s)}
+                          onClick={() => setSetoresDoAvisoDaLinha(setoresDoAvisoDaLinha.includes(s)
+                            ? setoresDoAvisoDaLinha.filter((x) => x !== s) : [...setoresDoAvisoDaLinha, s])}>
+                    {NOME_SETOR[s]}
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="ln">
               <input className="cx" inputMode="tel" aria-label={`Celular de ${p.nome}`} placeholder="49 99123-4567"
                      value={fone} onChange={(e) => setFone(e.target.value)} />

@@ -32,12 +32,13 @@ const DO_SETOR: Record<Setor, string[]> = {
   suporte: ['Bucha passada pro suporte 🛠️', 'Vai que é tua, suporte! 🚀'],
 };
 
-/** Quem recebe pelo setor: a pessoa da coordenação daquele setor, se houver uma só
-    ativa com ele (Natan nos adultos, Karina no Kids, Nadi no Suporte). Recepção e
-    Financeiro são o setor. */
+/** Quem recebe pelo setor: a pessoa da coordenação ou da recepção que atende aquele
+    setor, se houver uma só ativa com ele (Natan nos adultos, Karina no Kids, Nadi, da
+    Recepção, no Suporte). Recepção e Financeiro são o setor. A administração e a gestão
+    não contam: marcavam todos os setores para ver as conversas. */
 export function quemRecebe(setor: Setor, perfis: Pick<Perfil, 'nome' | 'papel' | 'setores' | 'ativo'>[]) {
   if (setor !== 'coordenacao' && setor !== 'kids' && setor !== 'suporte') return undefined;
-  const donos = perfis.filter((p) => p.ativo && p.papel === 'coordenacao' && (p.setores || []).includes(setor));
+  const donos = perfis.filter((p) => p.ativo && (p.papel === 'coordenacao' || p.papel === 'recepcao') && (p.setores || []).includes(setor));
   if (donos.length !== 1) return undefined;
   return donos[0].nome.trim().split(/\s+/)[0] || undefined;
 }

@@ -20,7 +20,8 @@ import { appFirebase } from '@/lib/firebase/cliente';
 import { useSessao } from '@/componentes/sessao';
 import { somLigado, useAvisos, useSomDoAviso } from '@/componentes/preferencias';
 import { avisa } from '@/componentes/aviso';
-import { chegaramAgora, comGente, recebeAviso, textoDoAviso, type Aviso } from '@/lib/dominio/avisos';
+import { chegaramAgora, comGente, recebeAviso, setoresQueAtende, textoDoAviso, type Aviso } from '@/lib/dominio/avisos';
+import { NOME_SETOR } from '@/lib/dominio/acessos';
 import type { Conversa } from '@/lib/dominio/tipos';
 
 const CHAVE_WEB_PUSH = process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY || '';
@@ -219,7 +220,7 @@ export function AvisosNoAparelho({ gestao }: { gestao: boolean }) {
   const [erro, setErro] = useState('');
 
   const ligado = preferencia === 'ligados' && permissao === 'granted';
-  const setores = perfil?.setores || [];
+  const setores = perfil ? setoresQueAtende(perfil) : [];
 
   async function liga() {
     setIndo(true); setErro('');
@@ -261,8 +262,10 @@ export function AvisosNoAparelho({ gestao }: { gestao: boolean }) {
     <section className="bl" id="avisos">
       <p className="bt">Avisos de mensagem nova</p>
       <p className="vz">
-        Quando o contato escreve, recebe o aviso quem é do setor da conversa
-        {setores.length ? '' : ' (você ainda não tem setor: peça em Configurações, Equipe)'}.
+        Quando o contato escreve, recebe o aviso quem atende o setor da conversa
+        {setores.length
+          ? ` (você atende ${setores.map((x) => NOME_SETOR[x]).join(', ')})`
+          : ' (você ainda não atende setor nenhum: peça em Configurações, Equipe)'}.
         Enquanto a saudação ou o assistente cuidam da conversa, ninguém é chamado.
       </p>
       <div className="lin">

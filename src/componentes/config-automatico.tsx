@@ -9,7 +9,7 @@ import { assina, define, modoDemo } from '@/lib/dados/fonte';
 import { avisa } from '@/componentes/aviso';
 import { NOME_SETOR } from '@/lib/dominio/acessos';
 import {
-  IA_SO_LEITURA, LIMITE, avisaNoWhatsDoSetor, leAutomatico, PAPEIS_SEM_AVISO, recebeOAviso, SETORES_COM_AVISO, situacaoDoHorario, type ConfigAutomatico, type Destino, type Momento,
+  IA_SO_LEITURA, LIMITE, leAutomatico, recebeOAviso, SETORES_COM_AVISO, setoresDoAviso, situacaoDoHorario, type ConfigAutomatico, type Destino, type Momento,
 } from '@/lib/dominio/automatico';
 import { DIAS, faixasDoTexto, horarioEmTexto, textoDoDia } from '@/lib/dominio/horario';
 import { horaConhecida, useAgora } from '@/componentes/relogio';
@@ -402,8 +402,8 @@ function Assistente({ rasc, muda, setRasc }: {
 
 /* ---------------- aviso aos coordenadores ---------------- */
 function Aviso({ rasc, muda, perfis }: { rasc: ConfigAutomatico; muda: Muda; perfis: Perfil[] }) {
-  /* a administração e a gestão veem os setores mas não recebem o aviso */
-  const quem = perfis.filter((p) => p.ativo && !PAPEIS_SEM_AVISO.includes(p.papel) && (p.setores || []).some(avisaNoWhatsDoSetor));
+  /* quem escolheu receber o aviso de algum setor (Equipe, Aviso no WhatsApp) */
+  const quem = perfis.filter((p) => p.ativo && setoresDoAviso(p).length);
   return (
     <section className="bl">
       <p className="bt">Aviso a quem recebe a conversa</p>
@@ -412,9 +412,9 @@ function Aviso({ rasc, muda, perfis }: { rasc: ConfigAutomatico; muda: Muda; per
           <input type="checkbox" checked={rasc.avisoLigado} onChange={(e) => muda('avisoLigado', e.target.checked)} />
           <span>
             <b>Mandar o aviso no celular pessoal</b>
-            Quando alguém passa a conversa para a Coordenação, a Coordenação Kids ou o Financeiro, quem é
-            daquele setor recebe um modelo aprovado com o botão que abre a conversa no sistema. A
-            administração e a gestão não recebem, mesmo marcadas em todos os setores.
+            Quando alguém passa a conversa para a Coordenação, a Coordenação Kids, o Financeiro ou o
+            Suporte, quem escolheu receber o aviso daquele setor (Equipe, Aviso no WhatsApp) recebe
+            um modelo aprovado com o botão que abre a conversa no sistema.
             Ligue só depois que a Meta aprovar o modelo. É a única mensagem paga do fluxo.
           </span>
         </label>
@@ -428,20 +428,20 @@ function Aviso({ rasc, muda, perfis }: { rasc: ConfigAutomatico; muda: Muda; per
           {'\n'}[botão de link: abrir conversa → /conversas?conversa=<code>{'{{1}}'}</code>]
         </p>
         <div>
-          <span className="obs" style={{ padding: 0 }}>Quem recebe (Equipe: setor da Coordenação, da Coordenação Kids ou do Financeiro, e &quot;Receber o aviso no WhatsApp&quot; marcado)</span>
+          <span className="obs" style={{ padding: 0 }}>Quem recebe (Equipe, Aviso no WhatsApp: o setor escolhido e &quot;Receber o aviso no WhatsApp&quot; marcado)</span>
           {quem.length ? (
             <ul className="quem-avisa">
               {quem.map((p) => (
                 <li key={p.id}>
                   <b>{p.nome}</b>{' '}
                   <span className="obs" style={{ padding: 0 }}>
-                    {(p.setores || []).filter(avisaNoWhatsDoSetor).map((s) => NOME_SETOR[s]).join(', ')}
+                    {setoresDoAviso(p).map((s) => NOME_SETOR[s]).join(', ')}
                     {SETORES_COM_AVISO.some((s) => recebeOAviso(p, s)) ? ', recebe o aviso' : ', sem telefone ou sem o aviso marcado'}
                   </span>
                 </li>
               ))}
             </ul>
-          ) : <p className="obs">Ninguém da equipe está na Coordenação, na Coordenação Kids ou no Financeiro ainda.</p>}
+          ) : <p className="obs">Ninguém da equipe escolheu receber o aviso ainda. Em Equipe, Aviso no WhatsApp, marque o setor de cada pessoa.</p>}
         </div>
       </div>
     </section>

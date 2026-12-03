@@ -31,7 +31,10 @@ estiver ativo, o Firebase pode pedir o plano Blaze para criar o bucket.
 
 ## Aviso de mensagem nova
 
-**Quem recebe:** quem está ativo e é do setor da conversa (Configurações, Equipe).
+**Quem recebe:** quem está ativo e atende o setor da conversa (Configurações, Equipe,
+Papel). Quem é da Recepção atende sempre a Recepção; os outros setores se marcam em
+qualquer papel (a Nadi, da Recepção, marca o Suporte; o Jaziel, administrador, o
+Financeiro). O professor não recebe.
 Enquanto a saudação ou o assistente do financeiro cuidam da conversa, ninguém é
 chamado: o aviso vem quando a conversa chega para uma pessoa.
 

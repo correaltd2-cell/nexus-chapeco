@@ -1,6 +1,6 @@
 /* Prova do aviso de mensagem nova: quem recebe, quando, e o que aparece.
    Rodar:  node --experimental-strip-types testes/avisos.ts  */
-import { aparelhoSumiu, chegaramAgora, comGente, recebeAviso, textoDoAviso } from '../src/lib/dominio/avisos.ts';
+import { aparelhoSumiu, chegaramAgora, comGente, recebeAviso, setoresQueAtende, textoDoAviso } from '../src/lib/dominio/avisos.ts';
 
 let falhas = 0;
 function igual<T>(nome: string, veio: T, esperado: T) {
@@ -16,6 +16,16 @@ igual('recepção não recebe do Financeiro', recebeAviso({ ativo: true, setores
 igual('Karina recebe do Kids', recebeAviso({ ativo: true, setores: ['kids'] }, 'kids'), true);
 igual('inativo não recebe', recebeAviso({ ativo: false, setores: ['recepcao'] }, 'recepcao'), false);
 igual('sem setor não recebe', recebeAviso({ ativo: true }, 'recepcao'), false);
+/* 03/12/2026: quem é da Recepção recebe sempre o da Recepção, mesmo sem setor marcado
+   (a tela só deixava marcar setor na Coordenação); a Nadi, também o do Suporte; o Jaziel,
+   administrador, o do Financeiro */
+igual('Nayuri, da Recepção sem setor marcado, recebe da Recepção', recebeAviso({ ativo: true, papel: 'recepcao', setores: [] }, 'recepcao'), true);
+igual('Nadi recebe da Recepção e do Suporte',
+  [recebeAviso({ ativo: true, papel: 'recepcao', setores: ['suporte'] }, 'recepcao'), recebeAviso({ ativo: true, papel: 'recepcao', setores: ['suporte'] }, 'suporte')], [true, true]);
+igual('Jaziel, administrador do Financeiro, recebe só do Financeiro',
+  [recebeAviso({ ativo: true, papel: 'admin', setores: ['financeiro'] }, 'financeiro'), recebeAviso({ ativo: true, papel: 'admin', setores: ['financeiro'] }, 'recepcao')], [true, false]);
+igual('professor não atende conversa', setoresQueAtende({ papel: 'professor', setores: ['recepcao'] }), []);
+igual('a Recepção vem uma vez só', setoresQueAtende({ papel: 'recepcao', setores: ['recepcao', 'suporte'] }), ['recepcao', 'suporte']);
 
 /* ---- quando ---- */
 igual('atendimento automático desligado: chama gente', comGente({ estado: 'aberta', etapa: 'inicio' }), true);

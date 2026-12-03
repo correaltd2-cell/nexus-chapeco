@@ -35,13 +35,19 @@ export const PERFIS: Perfil[] = [
   { id: 'u-gui', nome: 'Guilherme', email: 'guilherme@nexus.demo', papel: 'admin',
     setores: ['recepcao', 'financeiro', 'coordenacao', 'kids', 'suporte'], avisaNoWhats: false, ativo: true, criadoEm: diasAtras(90) },
   { id: 'u-rec', nome: 'Recepção', email: 'recepcao@nexus.demo', papel: 'recepcao',
-    setores: ['recepcao', 'financeiro'], avisaNoWhats: false, ativo: true, criadoEm: diasAtras(90) },
+    setores: ['recepcao'], avisaNoWhats: false, ativo: true, criadoEm: diasAtras(90) },
   { id: 'u-natan', nome: 'Natan', email: 'natan@nexus.demo', papel: 'coordenacao',
     setores: ['coordenacao'], telefone: '5549990000101', avisaNoWhats: true, ativo: true, criadoEm: diasAtras(90) },
   { id: 'u-karina', nome: 'Karina', email: 'karina@nexus.demo', papel: 'coordenacao',
     setores: ['kids'], telefone: '5549990000102', avisaNoWhats: true, ativo: true, criadoEm: diasAtras(90) },
-  { id: 'u-nadi', nome: 'Nadi', email: 'nadi@nexus.demo', papel: 'coordenacao',
-    setores: ['suporte'], telefone: '5549990000103', avisaNoWhats: true, ativo: true, criadoEm: diasAtras(90) },
+  /* a equipe de 03/12/2026: Nadi e Nayuri na Recepção (a Nadi atende também o Suporte e
+     recebe o aviso dele); Jaziel administrador, com o aviso do Financeiro */
+  { id: 'u-nadi', nome: 'Nadi', email: 'nadi@nexus.demo', papel: 'recepcao',
+    setores: ['recepcao', 'suporte'], avisoDe: ['suporte'], telefone: '5549990000103', avisaNoWhats: true, ativo: true, criadoEm: diasAtras(90) },
+  { id: 'u-nayuri', nome: 'Nayuri', email: 'nayuri@nexus.demo', papel: 'recepcao',
+    setores: ['recepcao'], avisaNoWhats: false, ativo: true, criadoEm: diasAtras(90) },
+  { id: 'u-jaziel', nome: 'Jaziel', email: 'jaziel@nexus.demo', papel: 'admin',
+    setores: ['financeiro'], avisoDe: ['financeiro'], telefone: '5549990000104', avisaNoWhats: true, ativo: true, criadoEm: diasAtras(90) },
   ...AGENDA.professores.map((p): Perfil => ({
     ...p, papel: 'professor', setores: [], avisaNoWhats: false, ativo: true, daAula: true, criadoEm: diasAtras(60),
   })),

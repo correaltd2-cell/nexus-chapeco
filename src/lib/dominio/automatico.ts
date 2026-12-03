@@ -250,30 +250,36 @@ export function situacaoDoHorario(cfg: ConfigAutomatico, agora: Date): SituacaoD
   return { aberto, volta: aberto ? '' : proximaAbertura(cfg.faixas, agora)?.texto || '', texto };
 }
 
-/** A conversa já está com a equipe e o contato escreveu fora do horário: avisa uma vez
-    por fechamento, e só se ninguém da equipe falou com ele depois que fechou (quem fica
-    até mais tarde respondendo não precisa de aviso por cima). */
 /* ---------- o aviso no WhatsApp de quem recebe a conversa ----------
-   Quando a conversa passa para a Coordenação, a Coordenação Kids ou o Financeiro
-   (26/11/2026, pedido do cliente: o Jaziel, do Financeiro), quem é daquele setor e
-   marcou "Receber o aviso no WhatsApp" recebe o modelo aprovado com o botão que abre a
-   conversa. A Recepção não recebe: é ela que passa. */
+   Quando a conversa passa para a Coordenação, a Coordenação Kids, o Financeiro ou o
+   Suporte, quem escolheu receber o aviso daquele setor recebe o modelo aprovado com o
+   botão que abre a conversa. A Recepção não recebe: é ela que passa. */
 export const SETORES_COM_AVISO: readonly Setor[] = ['coordenacao', 'kids', 'financeiro', 'suporte'];
 export const avisaNoWhatsDoSetor = (setor: Setor) => SETORES_COM_AVISO.includes(setor);
 
 /* 26/11/2026, pedido do cliente: "quando é encaminhado pro financeiro, vem pro meu
-   número. Eu quero que vá pro número do Jaziel". A administração e a gestão marcam todos
-   os setores para VER as conversas, não para receber o aviso: quem recebe é a pessoa do
-   setor (Natan, Coordenação; Karina, Coordenação Kids; Jaziel, Financeiro). */
+   número. Eu quero que vá pro número do Jaziel". A administração e a gestão marcavam
+   todos os setores para VER as conversas, não para receber o aviso. */
 export const PAPEIS_SEM_AVISO: readonly Papel[] = ['admin', 'gestor'];
 
-/** Quem recebe o aviso no WhatsApp quando a conversa passa para o setor: ativo, do
-    setor, com o aviso marcado e telefone, e que não seja da administração nem da gestão. */
+/** De quais setores a pessoa recebe o aviso no WhatsApp. Desde 03/12/2026 é escolha
+    feita na linha dela, em Equipe, Aviso no WhatsApp, e vale em qualquer papel: o
+    Jaziel é administrador e recebe o do Financeiro; a Nadi é da Recepção e recebe o do
+    Suporte. Quem ainda não escolheu segue a regra de 26/11: os setores marcados, menos
+    a administração e a gestão. */
+export function setoresDoAviso(p: { papel?: Papel; setores?: Setor[]; avisoDe?: Setor[] }): Setor[] {
+  if (Array.isArray(p.avisoDe)) return p.avisoDe.filter(avisaNoWhatsDoSetor);
+  if (PAPEIS_SEM_AVISO.includes(p.papel as Papel)) return [];
+  return (p.setores || []).filter(avisaNoWhatsDoSetor);
+}
+
+/** Quem recebe o aviso no WhatsApp quando a conversa passa para o setor: ativo, com o
+    setor escolhido no aviso, o aviso marcado e telefone. */
 export function recebeOAviso(
-  p: { ativo?: boolean; papel?: Papel; setores?: Setor[]; avisaNoWhats?: boolean; telefone?: string }, setor: Setor,
+  p: { ativo?: boolean; papel?: Papel; setores?: Setor[]; avisoDe?: Setor[]; avisaNoWhats?: boolean; telefone?: string }, setor: Setor,
 ): boolean {
-  return Boolean(p.ativo) && avisaNoWhatsDoSetor(setor) && !PAPEIS_SEM_AVISO.includes(p.papel as Papel)
-    && (p.setores || []).includes(setor) && Boolean(p.avisaNoWhats) && (p.telefone || '').replace(/\D/g, '').length >= 12;
+  return Boolean(p.ativo) && avisaNoWhatsDoSetor(setor) && setoresDoAviso(p).includes(setor)
+    && Boolean(p.avisaNoWhats) && (p.telefone || '').replace(/\D/g, '').length >= 12;
 }
 
 /** O {{2}} do modelo "Chegou uma conversa para a {{2}}": o texto aprovado diz "para a",
@@ -286,6 +292,9 @@ export function setorNoAviso(setor: Setor): string {
   return 'Coordenação';
 }
 
+/** A conversa já está com a equipe e o contato escreveu fora do horário: avisa uma vez
+    por fechamento, e só se ninguém da equipe falou com ele depois que fechou (quem fica
+    até mais tarde respondendo não precisa de aviso por cima). */
 export function avisaForaDoHorario(
   c: { avisoForaEm?: string | null; ultimaDaEquipeEm?: string | null },
   cfg: ConfigAutomatico, agora: Date,

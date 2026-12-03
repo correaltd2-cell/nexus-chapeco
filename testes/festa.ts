@@ -22,6 +22,11 @@ igual('financeiro é o setor, não pessoa', quemRecebe('financeiro', equipe), un
 igual('admin com todos os setores não conta como dono', quemRecebe('coordenacao', [equipe[0]]), undefined);
 igual('inativo não recebe', quemRecebe('kids', [{ ...equipe[2], ativo: false }]), undefined);
 igual('dois donos: fala do setor', quemRecebe('kids', [equipe[2], { ...equipe[2], nome: 'Outra' }]), undefined);
+/* 03/12/2026: a Nadi é da Recepção e atende o Suporte; a Nayuri, só a Recepção */
+const nadi = { nome: 'Nadi', papel: 'recepcao' as const, setores: ['recepcao' as const, 'suporte' as const], ativo: true };
+const nayuri = { nome: 'Nayuri', papel: 'recepcao' as const, setores: ['recepcao' as const], ativo: true };
+igual('Suporte é da Nadi, da Recepção', quemRecebe('suporte', [...equipe, nadi, nayuri]), 'Nadi');
+igual('a Recepção continua sendo o setor', quemRecebe('recepcao', [...equipe, nadi, nayuri]), undefined);
 
 const natan = festaDaTransferencia('coordenacao', 'Natan', 0);
 igual('título com o nome, sem artigo', natan.titulo, 'Transferido para Natan!');

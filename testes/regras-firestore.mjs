@@ -114,6 +114,15 @@ await deve('coordenação sem setor não vê conversa nenhuma', false, getDocs(q
   await deve('professor: não lê a ficha dos alunos', false, getDocs(collection(bd, 'alunos')));
   await deve('professor: não lê provas do portal', false, getDocs(collection(bd, 'provas_portal')));
 }
+/* o próprio perfil: a pessoa muda o nome dela, não os setores nem de onde vem o aviso no
+   WhatsApp (03/12/2026: o aviso de cada setor é escolha da gestão, na Equipe) */
+{
+  const bd = como('natan');
+  await deve('natan: muda a própria assinatura', true, updateDoc(doc(bd, 'perfis', 'natan'), { assinatura: 'Natan' }));
+  await deve('natan: não se põe no Financeiro', false, updateDoc(doc(bd, 'perfis', 'natan'), { setores: ['coordenacao', 'financeiro'] }));
+  await deve('natan: não escolhe receber o aviso do Financeiro', false, updateDoc(doc(bd, 'perfis', 'natan'), { avisoDe: ['financeiro'] }));
+  await deve('admin: escolhe o aviso de quem é da equipe', true, updateDoc(doc(como('adm'), 'perfis', 'rec'), { avisoDe: ['suporte'], setores: ['recepcao', 'suporte'] }));
+}
 /* sem acesso */
 {
   const bd = como('fora');

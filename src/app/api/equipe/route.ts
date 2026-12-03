@@ -13,6 +13,7 @@
 import { NextResponse } from 'next/server';
 import { adminAuth, adminBd, quemChamou } from '@/lib/firebase/admin';
 import { MODULOS_POR_PAPEL_OK, explicaErroDoLogin } from '@/lib/dominio/equipe';
+import { setoresQueAtende } from '@/lib/dominio/avisos';
 import { falhou } from '@/lib/saude';
 import type { Papel, Setor } from '@/lib/dominio/tipos';
 
@@ -97,7 +98,7 @@ export async function POST(req: Request) {
       await auth.setCustomUserClaims(usuario.uid, { papel });
       await bd.doc(`perfis/${usuario.uid}`).set({
         nome, email, papel,
-        setores: corpo.setores || [],
+        setores: setoresQueAtende({ papel, setores: corpo.setores || [] }),
         avisaNoWhats: false,
         ativo: true,
         criadoEm: new Date().toISOString(),
@@ -134,7 +135,7 @@ export async function POST(req: Request) {
     try {
       await auth.createUser({ uid: corpo.uid, email, password: senha, displayName: dados.nome || email });
       await auth.setCustomUserClaims(corpo.uid, { papel });
-      await ref.update({ email, papel, setores: corpo.setores ?? dados.setores ?? [], ativo: true });
+      await ref.update({ email, papel, setores: setoresQueAtende({ papel, setores: corpo.setores ?? dados.setores ?? [] }), ativo: true });
       return NextResponse.json({ ok: true, uid: corpo.uid, senha });
     } catch (e) {
       const codigo = (e as { code?: string }).code || '';
@@ -166,7 +167,9 @@ export async function POST(req: Request) {
     const papel = corpo.papel;
     if (!papel || !MODULOS_POR_PAPEL_OK.includes(papel)) return erro('Papel desconhecido.');
     try { await auth.setCustomUserClaims(corpo.uid, { papel }); } catch (e) { if (!semLogin(e)) return recusa(e, 'mudar o papel'); }
-    await bd.doc(`perfis/${corpo.uid}`).update({ papel, setores: papel === 'coordenacao' ? corpo.setores || [] : [] });
+    /* os setores que a pessoa atende valem em qualquer papel (03/12/2026): a Nadi é da
+       Recepção e atende o Suporte; o Jaziel é administrador e atende o Financeiro */
+    await bd.doc(`perfis/${corpo.uid}`).update({ papel, setores: setoresQueAtende({ papel, setores: corpo.setores || [] }) });
     return NextResponse.json({ ok: true });
   }
 

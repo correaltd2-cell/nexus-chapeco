@@ -22,7 +22,7 @@ service cloud.firestore {
     }
 
     /* Equipe: cada um lê o próprio perfil; a gestão lê e escreve todos.
-       Ninguém muda o próprio papel, setores ou ativo pela API. */
+       Ninguém muda o próprio papel, setores, ativo nem de onde vem o aviso pela API. */
     match /perfis/{uid} {
       allow read: if ativo() && (uid == request.auth.uid || equipe());
       allow create, delete: if gestao();
@@ -30,6 +30,7 @@ service cloud.firestore {
         || (uid == request.auth.uid
             && request.resource.data.papel == resource.data.papel
             && request.resource.data.setores == resource.data.setores
+            && request.resource.data.get('avisoDe', null) == resource.data.get('avisoDe', null)
             && request.resource.data.ativo == resource.data.ativo
             && request.resource.data.get('daAula', false) == resource.data.get('daAula', false));
     }

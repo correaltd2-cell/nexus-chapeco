@@ -14,8 +14,9 @@ export interface Perfil {
   nome: string;
   email: string;
   papel: Papel;
-  setores: Setor[];        // de quais setores vê as conversas
+  setores: Setor[];        // os setores que atende: a coordenação vê só as conversas deles; todos recebem deles o som e o aviso de mensagem nova
   telefone?: string;       // para receber o aviso no WhatsApp
+  avisoDe?: Setor[];       // de quais setores recebe o aviso no WhatsApp (setoresDoAviso; sem isso, a regra de 26/11)
   assinatura?: string;     // como o nome aparece nas mensagens que a pessoa manda
   avisaNoWhats: boolean;
   ativo: boolean;

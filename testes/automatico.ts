@@ -6,7 +6,7 @@ import {
   avisaNoWhatsDoSetor, BOTOES_DEPOIS_DA_DUVIDA, BOTOES_MAIS, depoisDaIa, entradaDoFinanceiro, setorNoAviso, vezDoAssistente,
   AUTOMATICO_PADRAO, acaoDoRelogio, avisaForaDoHorario, comNome, depoisDoMenuConfuso, destinoDoAssunto,
   deveVoltarParaRecepcao, escolhaDoMenu, leAutomatico, pareceDespedida, promptMensagem, recomecaAtendimento,
-  recebeOAviso, regrasDoAssistente, reservaDo, respostaDoAlgoMais, semAulaMarcada, situacaoDoHorario, sobreOQue, textoDaTransferencia, turnosDoAssistente,
+  recebeOAviso, regrasDoAssistente, reservaDo, respostaDoAlgoMais, semAulaMarcada, SETORES_COM_AVISO, setoresDoAviso, situacaoDoHorario, sobreOQue, textoDaTransferencia, turnosDoAssistente,
   type ConfigAutomatico,
 } from '../src/lib/dominio/automatico.ts';
 import { leAssunto } from '../src/lib/dominio/triagem.ts';
@@ -238,6 +238,26 @@ igual('sem o aviso marcado, sem telefone, sem acesso ou na Recepção, ninguém 
   [recebeOAviso(eq('coordenacao', ['kids'], { avisaNoWhats: false }), 'kids'), recebeOAviso(eq('coordenacao', ['kids'], { telefone: '' }), 'kids'),
     recebeOAviso(eq('coordenacao', ['kids'], { ativo: false }), 'kids'), recebeOAviso(eq('coordenacao', ['recepcao']), 'recepcao')],
   [false, false, false, false]);
+/* 03/12/2026: o aviso de cada setor é escolha na Equipe, em qualquer papel. A equipe:
+   Jaziel, administrador, recebe o do Financeiro; Nadi, da Recepção, o do Suporte;
+   Guilherme, administrador, nenhum; Nayuri, da Recepção, nenhum. */
+const pessoa = (papel: 'admin' | 'recepcao' | 'coordenacao', setores: ('financeiro' | 'coordenacao' | 'kids' | 'recepcao' | 'suporte')[], avisoDe?: ('financeiro' | 'suporte' | 'kids' | 'coordenacao' | 'recepcao')[]) =>
+  ({ ativo: true, papel, setores, avisoDe, avisaNoWhats: true, telefone: '5549999990000' });
+const jaziel = pessoa('admin', ['financeiro'], ['financeiro']);
+const nadi = pessoa('recepcao', ['recepcao', 'suporte'], ['suporte']);
+const guilherme = pessoa('admin', ['recepcao', 'financeiro', 'coordenacao', 'kids']);
+const nayuri = pessoa('recepcao', ['recepcao']);
+igual('Jaziel, administrador, recebe o do Financeiro e só ele',
+  [recebeOAviso(jaziel, 'financeiro'), recebeOAviso(jaziel, 'suporte'), recebeOAviso(jaziel, 'coordenacao')], [true, false, false]);
+igual('Nadi, da Recepção, recebe o do Suporte e só ele',
+  [recebeOAviso(nadi, 'suporte'), recebeOAviso(nadi, 'financeiro'), recebeOAviso(nadi, 'recepcao')], [true, false, false]);
+igual('Guilherme, administrador que nunca escolheu, segue sem aviso (26/11)',
+  SETORES_COM_AVISO.map((s) => recebeOAviso(guilherme, s)), [false, false, false, false]);
+igual('Nayuri, da Recepção, não recebe aviso', SETORES_COM_AVISO.map((s) => recebeOAviso(nayuri, s)), [false, false, false, false]);
+igual('Nadi sem escolher ainda: o Suporte marcado já vale (regra de 26/11)', recebeOAviso(pessoa('recepcao', ['recepcao', 'suporte']), 'suporte'), true);
+igual('quem escolheu nenhum setor deixa de receber, mesmo da coordenação',
+  recebeOAviso(pessoa('coordenacao', ['coordenacao'], []), 'coordenacao'), false);
+igual('Recepção no aviso não vale: é ela que passa', setoresDoAviso({ avisoDe: ['recepcao', 'suporte'] }), ['suporte']);
 
 if (falhas) {
   console.log(`atendimento automático: ${falhas} caso(s) falharam`);

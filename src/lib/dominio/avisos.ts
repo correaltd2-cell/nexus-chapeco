@@ -3,11 +3,22 @@
    Firebase quando a mensagem chega (src/lib/avisos.ts), e a notificação do computador
    com o sistema aberto (componentes/avisos.tsx).
    Prova: node --experimental-strip-types testes/avisos.ts */
-import type { Conversa, Setor } from './tipos';
+import type { Conversa, Papel, Setor } from './tipos';
 
-/** Recebe o aviso quem está ativo e é do setor da conversa (Configurações, Equipe). */
-export const recebeAviso = (p: { ativo?: boolean; setores?: Setor[] }, setor: Setor) =>
-  Boolean(p.ativo) && (p.setores || []).includes(setor);
+/** Os setores que a pessoa atende (Configurações, Equipe, Papel). A Recepção atende
+    sempre a Recepção, onde toda conversa cai, e mais o que estiver marcado (a Nadi, o
+    Suporte); quem é de outro papel, só o que estiver marcado (o Jaziel, administrador,
+    o Financeiro). O professor não atende conversa. 03/12/2026: antes disso a tela só
+    deixava marcar setor na Coordenação, e a Recepção ficava sem o aviso. */
+export function setoresQueAtende(p: { papel?: Papel; setores?: Setor[] }): Setor[] {
+  if (p.papel === 'professor') return [];
+  const marcados = p.setores || [];
+  return p.papel === 'recepcao' && !marcados.includes('recepcao') ? ['recepcao', ...marcados] : marcados;
+}
+
+/** Recebe o aviso quem está ativo e atende o setor da conversa. */
+export const recebeAviso = (p: { ativo?: boolean; papel?: Papel; setores?: Setor[] }, setor: Setor) =>
+  Boolean(p.ativo) && setoresQueAtende(p).includes(setor);
 
 /** A conversa está com gente? Enquanto a saudação, o assistente ou a próxima aula (o
     contato escolhendo Confirmar ou Remarcar) cuidam, ninguém é chamado: o aviso vem
