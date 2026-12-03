@@ -370,6 +370,145 @@ textarea.cx{display:block;resize:vertical;min-height:76px;line-height:1.45;font-
 .login-manter input{width:17px;height:17px;margin:0;accent-color:var(--solar);flex:none}
 .login-c .login-manter-obs{font-size:12px;margin:2px 0 0 26px}
 
+/* ================= entrar: a capa (03/12/2026) =================
+   Pedido do cliente: "faça uma capa mais bonita pra quando entra aqui". No computador,
+   a marca num cartão laranja grande à esquerda (desenhos de escola em branco, o anel da
+   marca da fachada e um pedacinho do sistema em uso) e o login à direita, sem cartão,
+   direto no fundo. No celular, a faixa laranja em cima e o login num cartão por cima
+   dela. O laranja da capa é o mesmo nos dois temas e é mais fundo que o da marca de
+   propósito: o branco em cima de #F6821F não lê (2,6:1). O brilho claro fica no canto
+   de cima à direita, longe do texto. Conferido no print com o texto escondido: o fundo
+   atrás de cada texto dá de 4,4:1 a 5,8:1 na média; o traço dos desenhos clareia um
+   pouco, por isso eles ficam em 10%. */
+.entra{
+  --capa-desenho:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260' viewBox='0 0 260 260' fill='none' stroke='%23FFFFFF' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d=%22M18 42c9-6 20-6 28 0v26c-8-6-19-6-28 0zM46 42c8-6 19-6 28 0v26c-9-6-20-6-28 0%22/%3E%3Cpath d=%22M112 70l28-28 9 9-28 28-11 2zM134 48l9 9%22/%3E%3Cpath d=%22M206 30l4 9 10 1-8 6 3 10-9-5-9 5 3-10-8-6 10-1z%22/%3E%3Cpath d=%22M24 118h40a8 8 0 0 1 8 8v14a8 8 0 0 1-8 8H42l-10 9v-9h-8a8 8 0 0 1-8-8v-14a8 8 0 0 1 8-8zM36 126v14M44 126v14M36 133h8M53 130v10M53 126v.5%22/%3E%3Cpath d=%22M104 128l28-11 28 11-28 11zM116 133v10c9 6 23 6 32 0v-10M160 128v13%22/%3E%3Cpath d=%22M214 124c-5-4-14-2-14 8 0 9 6 17 11 17 2 0 3-1 5-1s3 1 5 1c5 0 11-8 11-17 0-10-9-12-14-8zM216 124c0-4 2-7 5-8M216 120c3-3 7-3 9-1%22/%3E%3Cpath d=%22M18 208l44-18-14 40-9-13zM39 217l23-27%22/%3E%3Cpath d=%22M132 186a14 14 0 0 1 8 25v6h-16v-6a14 14 0 0 1 8-25zM126 222h12M128 227h8%22/%3E%3Cpath d=%22M226 214a16 16 0 1 1-32 0 16 16 0 0 1 32 0zM194 214h32M210 198c-6 5-6 27 0 32M210 198c6 5 6 27 0 32%22/%3E%3Cpath d=%22M86 92v-16l12-3v16M86 92a4 3 0 1 1-8 0 4 3 0 0 1 8 0zM98 89a4 3 0 1 1-8 0 4 3 0 0 1 8 0z%22/%3E%3Cpath d=%22M170 92c-5 0-5-9 0-9s5 9 0 9zM176 78v14M176 88c0-5 9-5 9 0s-9 5-9 0zM196 84c-2-2-8-2-8 3s6 5 8 3%22/%3E%3Cpath d=%22M88 160h.5M240 96h.5M8 170h.5M160 250h.5M96 236h.5M250 170h.5M60 12h.5M170 160h.5%22/%3E%3C/svg%3E");
+  min-height:100%;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(400px,1fr);
+  gap:14px;padding:14px;background:var(--canvas);
+}
+.entra-capa{
+  position:relative;isolation:isolate;overflow:hidden;color:#fff;border-radius:30px;
+  display:flex;flex-direction:column;gap:26px;min-height:calc(100vh - 28px);min-height:calc(100dvh - 28px);
+  padding:clamp(24px,3.2vw,48px) clamp(26px,4vw,64px);
+  background:
+    radial-gradient(46% 40% at 100% 0%,rgba(255,168,84,.42) 0%,rgba(255,168,84,0) 100%),
+    radial-gradient(60% 55% at 100% 100%,rgba(105,28,0,.5) 0%,rgba(105,28,0,0) 100%),
+    linear-gradient(158deg,#C64D0B 0%,#BE470A 46%,#A23A08 100%);
+  box-shadow:0 30px 60px -34px rgba(150,50,0,.6);
+}
+/* os desenhos de escola (os mesmos do papel de parede da conversa, em branco) */
+.entra-capa::before{
+  content:'';position:absolute;inset:-35%;z-index:-1;
+  background:var(--capa-desenho) 0 0/300px 300px;opacity:.1;transform:rotate(-9deg);
+}
+/* o anel laranja da marca da escola, em branco bem leve, saindo pelo canto */
+.entra-capa::after{
+  content:'';position:absolute;z-index:-1;width:min(64vw,780px);aspect-ratio:1;right:-26%;bottom:-36%;
+  border-radius:50%;border:clamp(44px,5.5vw,84px) solid rgba(255,255,255,.06);
+}
+.entra-topo{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.entra-escola{font-family:var(--fonte-display);font-weight:800;font-size:15px;letter-spacing:.01em}
+.entra-unidade{
+  font-size:12px;font-weight:600;padding:6px 13px;border-radius:999px;
+  background:rgba(20,20,20,.24);border:1px solid rgba(255,255,255,.22);
+}
+.entra-marca{margin-top:auto;max-width:600px}
+.entra-marca .logo{display:block;margin:0 0 16px -4px;filter:drop-shadow(0 16px 22px rgba(90,25,0,.38))}
+.entra-kicker{font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase}
+.entra-nome{
+  font-family:var(--fonte-display);font-weight:800;font-size:clamp(42px,5vw,78px);
+  line-height:.98;letter-spacing:-.045em;margin:10px 0 14px;text-wrap:balance;
+  text-shadow:0 2px 24px rgba(120,35,0,.25);
+}
+.entra-lema{font-size:clamp(15px,1.25vw,18px);font-weight:500;line-height:1.45;max-width:32ch}
+
+/* um pedacinho do sistema em uso: duas bolhas, a aula marcada e o setor */
+.entra-vitrine{position:relative;height:236px;width:100%;max-width:540px;margin-top:auto;flex:none}
+.entra-vitrine>*{
+  position:absolute;box-shadow:0 20px 40px -20px rgba(70,18,0,.6),0 2px 6px rgba(70,18,0,.16);
+  animation:ev-entra .7s cubic-bezier(.2,.8,.2,1) both,ev-boia 6.5s ease-in-out infinite;
+}
+.ev-bolha{width:max-content;max-width:340px;padding:9px 12px 8px;border-radius:17px;font-size:14px;line-height:1.4}
+.ev-chega{left:0;top:0;background:#fff;color:#141414;border-top-left-radius:5px;animation-delay:.15s,.9s}
+.ev-sai{left:64px;top:72px;background:#141414;color:#fff;border-top-right-radius:5px;animation-delay:.45s,-1.4s}
+.ev-hora{margin-left:10px;font-size:11px;color:#6B6B65;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ev-sai .ev-hora{color:#C7C7C1}
+.ev-visto{color:#53BDEB;letter-spacing:-.25em;margin-left:2px}
+.ev-aula{
+  right:0;top:124px;width:200px;display:flex;flex-direction:column;gap:2px;
+  background:linear-gradient(90deg,#2F7D4F 0 5px,#fff 5px);color:#141414;border-radius:16px;padding:11px 14px 11px 19px;
+  animation-delay:.75s,-3s;
+}
+.ev-aula-hora{font-family:var(--fonte-dados);font-variant-numeric:tabular-nums;font-size:11.5px;color:#6B6B65}
+.ev-aula strong{font-size:14px}
+.ev-aula-st{display:flex;align-items:center;gap:6px;font-size:12px;color:#55554F}
+.ev-aula-st i{width:8px;height:8px;border-radius:50%;background:#1E8A52;flex:none}
+.ev-setor{
+  left:20px;top:178px;display:flex;align-items:center;gap:7px;padding:8px 14px 8px 11px;border-radius:999px;
+  background:#141414;color:#fff;font-size:13px;font-weight:600;animation-delay:1s,-4.6s;
+}
+.ev-setor svg{width:16px;height:16px;fill:none;stroke:#FF9C42;stroke-width:1.9;stroke-linejoin:round}
+@keyframes ev-entra{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes ev-boia{0%,100%{translate:0 0}50%{translate:0 -6px}}
+
+/* o lado do login */
+.entra-lado{display:flex;flex-direction:column;align-items:center;padding:28px clamp(18px,4vw,56px) 12px;min-width:0}
+.entra-miolo{width:min(380px,100%);margin:auto 0;display:flex;flex-direction:column}
+.entra-pe{font-size:12px;color:var(--muted);margin-top:22px;text-align:center}
+.entra-ola{font-family:var(--fonte-display);font-size:36px;font-weight:800;letter-spacing:-.04em;line-height:1.05}
+.entra-sub{color:var(--muted);font-size:14.5px;margin:8px 0 14px}
+.entra-miolo>.obs.forte{margin-top:12px}
+.entra-form{display:flex;flex-direction:column}
+.entra-form .cmp-l{font-size:12px;font-weight:600;color:var(--muted);margin:14px 0 6px}
+.entra-campo{position:relative}
+.entra-campo>.ic{
+  position:absolute;left:15px;top:50%;transform:translateY(-50%);width:19px;height:19px;
+  color:var(--muted-2);pointer-events:none;transition:color .13s;
+}
+.entra-campo:has(.cx:focus)>.ic{color:var(--solar)}
+.entra-campo .cx{padding:14px 14px 14px 45px;font-size:15px;border-radius:14px}
+.entra-campo:has(.entra-olho) .cx{padding-right:52px}
+.entra-olho{
+  position:absolute;right:6px;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;
+  display:grid;place-items:center;color:var(--muted);transition:background .13s,color .13s;
+}
+.entra-olho:hover{background:var(--surface-3);color:var(--text)}
+.entra-olho .ic{width:19px;height:19px}
+.entra-form .login-manter{margin-top:18px}
+.entra-form .login-manter-obs{font-size:12px;margin:2px 0 0 26px}
+.entra-btn{margin-top:22px;padding:14px 18px;font-size:15px;gap:9px}
+.entra-btn .ic{width:18px;height:18px;transition:transform .15s}
+.entra-btn:hover .ic{transform:translateX(3px)}
+.entra-ajuda{font-size:12.5px;color:var(--muted);text-align:center;margin-top:18px;line-height:1.45;text-wrap:balance}
+
+/* tela baixa (notebook): a vitrine encolhe, e some quando não cabe */
+@media (min-width:901px) and (max-height:820px){
+  .entra-marca .logo{width:72px;height:72px;margin-bottom:10px}
+  .entra-nome{font-size:clamp(40px,4.2vw,62px)}
+  .entra-vitrine{transform:scale(.86);transform-origin:left bottom;margin-bottom:-32px}
+}
+@media (min-width:901px) and (max-height:680px){.entra-vitrine{display:none}}
+
+/* celular e tela estreita: a faixa laranja em cima e o login num cartão sobre ela */
+@media (max-width:900px){
+  .entra{grid-template-columns:minmax(0,1fr);gap:0;padding:0;align-content:start}
+  .entra-capa{
+    min-height:0;border-radius:0 0 30px 30px;gap:18px;text-align:center;align-items:center;
+    padding:calc(18px + env(safe-area-inset-top,0px)) 22px 70px;
+  }
+  .entra-topo{width:100%}
+  .entra-vitrine{display:none}
+  .entra-marca{margin:6px 0 0;display:flex;flex-direction:column;align-items:center}
+  .entra-marca .logo{width:70px;height:70px;margin:0 0 10px}
+  .entra-kicker{font-size:11px}
+  .entra-nome{font-size:clamp(34px,9vw,46px);margin:6px 0 8px}
+  .entra-lema{font-size:14.5px}
+  .entra-capa::after{width:420px;right:-180px;bottom:-200px;border-width:46px}
+  .entra-lado{position:relative;z-index:1;margin-top:-46px;padding:0 14px calc(16px + env(safe-area-inset-bottom,0px))}
+  .entra-miolo{background:var(--surface);border-radius:26px;padding:26px 22px 22px;box-shadow:var(--shadow-2);margin:0}
+  .entra-miolo .cx{background:var(--surface-2)}
+  .entra-ola{font-size:30px}
+}
+
 /* ================= conversas ================= */
 .wa{
   --gutter:clamp(16px,5%,56px);
