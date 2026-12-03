@@ -55,10 +55,14 @@ export default function Disparos() {
   const [modelo, setModelo] = useState<SituacaoDoModelo | null | undefined>(undefined);
   const [editando, setEditando] = useState<ListaDeDisparo | 'nova' | null>(null);
   const [rodando, setRodando] = useState<Record<string, boolean>>({});
+  /* o banco recusou a leitura: as regras do Firestore com os Disparos ainda não foram
+     publicadas (firebase deploy --only firestore:rules), ou a pessoa não tem o papel */
+  const [recusado, setRecusado] = useState(false);
+  const recusa = (codigo: string) => { if (codigo === 'permission-denied') setRecusado(true); };
 
   useEffect(() => assina('listas_disparo', (docs) => {
     setListas(docs.map(leLista).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')));
-  }), []);
+  }, recusa), []);
   useEffect(() => assina('alunos', (docs) => setAlunos(docs as unknown as AlunoDoDisparo[])), []);
   useEffect(() => assinaUm('templates', idDoModelo(MODELO_DO_MATERIAL), (d) => setModelo(d as SituacaoDoModelo | null)), []);
   useEffect(() => {
@@ -66,7 +70,7 @@ export default function Disparos() {
     const desde = new Date(Date.now() - 60 * 86_400_000).toISOString();
     return assinaFiltro('disparos', [{ campo: 'criadoEm', op: '>=', valor: desde }], (docs) => {
       setDisparos((docs as unknown as Disparo[]).sort((a, b) => b.criadoEm.localeCompare(a.criadoEm)));
-    });
+    }, recusa);
   }, []);
   useEffect(() => {
     /* o telefone da conversa ligada ao aluno vale quando o cadastro não tem número */
@@ -120,7 +124,12 @@ export default function Disparos() {
       </header>
 
       <div className="dsp-corpo">
-        {carregando ? <p className="vz">Carregando as listas e os alunos…</p> : (
+        {recusado ? (
+          <p className="bl dsp-recusado" role="alert">
+            O banco ainda não libera os Disparos para o seu login. Se você é da recepção ou da
+            gestão, falta publicar as regras novas do Firestore; avise a administração.
+          </p>
+        ) : carregando ? <p className="vz">Carregando as listas e os alunos…</p> : (
           <>
             <div className="dsp-duas">
               <NovoDisparo

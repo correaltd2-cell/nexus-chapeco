@@ -82,7 +82,7 @@ function avisaOuvintes(nome: string) {
 /* ================= a mesma porta para os dois ================= */
 
 /** Ouve uma colecao inteira. Devolve a funcao que desliga. */
-export function assina(nome: string, cb: (docs: Doc[]) => void): () => void {
+export function assina(nome: string, cb: (docs: Doc[]) => void, aoFalhar?: (codigo: string) => void): () => void {
   if (modoDemo) {
     if (!ouvintes.has(nome)) ouvintes.set(nome, new Set());
     const conjunto = ouvintes.get(nome) as Set<(docs: Doc[]) => void>;
@@ -92,7 +92,7 @@ export function assina(nome: string, cb: (docs: Doc[]) => void): () => void {
   }
   return onSnapshot(collection(bd(), nome), (s) => {
     cb(s.docs.map((d) => ({ id: d.id, ...d.data() }) as Doc));
-  });
+  }, aoFalhar ? (e) => aoFalhar(e.code) : undefined);
 }
 
 export async function cria(nome: string, dados: Campos): Promise<string> {
@@ -211,13 +211,13 @@ function restricoes(filtros: Filtro[], ordem?: string): QueryConstraint[] {
 }
 
 /** Ouve só o que passa nos filtros (a agenda ouve o período que está na tela). */
-export function assinaFiltro(nome: string, filtros: Filtro[], cb: (docs: Doc[]) => void): () => void {
+export function assinaFiltro(nome: string, filtros: Filtro[], cb: (docs: Doc[]) => void, aoFalhar?: (codigo: string) => void): () => void {
   if (modoDemo) {
     return assina(nome, (docs) => cb(docs.filter((d) => filtros.every((f) => passa(d, f)))));
   }
   return onSnapshot(query(collection(bd(), nome), ...restricoes(filtros)), (s) => {
     cb(s.docs.map((d) => ({ id: d.id, ...d.data() }) as Doc));
-  });
+  }, aoFalhar ? (e) => aoFalhar(e.code) : undefined);
 }
 
 /** Lê uma vez (conferir conflito numa série inteira, montar o relatório). */
