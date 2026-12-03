@@ -14,7 +14,7 @@
    - o contador, os nomes curtos e a tinta suave da cor do professor.
    As regras da agenda (conflito, recorrência, permissão) continuam em agenda.ts.
    Prova: node --experimental-strip-types testes/agenda-grade.ts */
-import { BLOQUEIOS, diaLocal, inicioDoDia, textoSobre, type Agendamento, type Bloqueio, type Professor } from './agenda.ts';
+import { BLOQUEIOS, diaLocal, inicioDoDia, type Agendamento, type Bloqueio, type Professor } from './agenda.ts';
 
 /* ================= a régua do dia: as faixas da escola ================= */
 
@@ -427,9 +427,18 @@ export function motivoCompleto(b: Pick<Bloqueio, 'tipo' | 'motivo'>): string {
 /* ================= a cor do professor, cheia ================= */
 
 /* 26/11/2026, pedido do cliente com a foto do ELLO: "quero copiar exatamente as mesmas
-   cores". O bloco é pintado com a cor CHEIA do professor, nos dois temas, e o texto sai
-   do textoSobre (branco no verde escuro do Natan, preto no verde claro da Bruna).
-   Substitui a cor suave no fundo de 24/11. misturaCor segue aqui para quem precisar. */
+   cores". O bloco é pintado com a cor CHEIA do professor, nos dois temas. Substitui a
+   cor suave no fundo de 24/11. misturaCor segue aqui para quem precisar.
+   03/12/2026, pedido do cliente: "às vezes a escrita fica preta, às vezes fica branca.
+   Deixa padronizado sempre preto". O texto do bloco é SEMPRE preto. A cor que já lê com
+   o preto (4,5:1) fica igual à do ELLO; a escura demais (o verde do Natan, o azul do
+   Felipe, o roxo da Mabel) clareia só o bastante, no mesmo tom e na mesma saturação, e a
+   cor original continua na faixa da esquerda do bloco. Substitui o textoSobre aqui. */
+
+/** O texto de todo bloco da agenda, em cima da cor do professor. */
+export const TEXTO_DO_BLOCO = '#141414';
+/** O contraste mínimo do texto preto em cima do bloco (WCAG, texto pequeno). */
+export const CONTRASTE_DO_BLOCO = 4.5;
 
 /** O fundo do cartão nos dois temas: o --surface de cada um (globals.css). */
 export const SUPERFICIE = { claro: '#FFFFFF', escuro: '#484844' } as const;
@@ -446,15 +455,58 @@ export function misturaCor(cor: string, fundo: string, peso: number): string {
   return `#${c.map((x, i) => Math.round(x * peso + f[i] * (1 - peso)).toString(16).padStart(2, '0')).join('').toUpperCase()}`;
 }
 
-/** As cores do cartão de um professor: a cor cheia no fundo, nos dois temas, com o
-    texto que lê melhor em cima dela (textoSobre). */
+const linear = (x: number) => { const c = x / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+const luminancia = (c: number[]) => 0.2126 * linear(c[0]) + 0.7152 * linear(c[1]) + 0.0722 * linear(c[2]);
+const hex = (c: number[]) => `#${c.map((x) => Math.round(Math.min(255, Math.max(0, x))).toString(16).padStart(2, '0')).join('').toUpperCase()}`;
+
+/** O contraste (WCAG) entre duas cores em #RRGGBB. */
+export function contrasteEntre(a: string, b: string): number {
+  const [x, y] = [luminancia(rgb(a) || [0, 0, 0]), luminancia(rgb(b) || [0, 0, 0])].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+}
+
+function paraHsl([r, g, b]: number[]): [number, number, number] {
+  const [R, G, B] = [r / 255, g / 255, b / 255];
+  const mx = Math.max(R, G, B); const mn = Math.min(R, G, B); const l = (mx + mn) / 2;
+  if (mx === mn) return [0, 0, l];
+  const d = mx - mn; const s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+  const h = mx === R ? (G - B) / d + (G < B ? 6 : 0) : mx === G ? (B - R) / d + 2 : (R - G) / d + 4;
+  return [h / 6, s, l];
+}
+function deHsl([h, s, l]: [number, number, number]): number[] {
+  if (s === 0) return [l, l, l].map((x) => x * 255);
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s; const p = 2 * l - q;
+  const canal = (t: number) => {
+    const u = t < 0 ? t + 1 : t > 1 ? t - 1 : t;
+    return u < 1 / 6 ? p + (q - p) * 6 * u : u < 1 / 2 ? q : u < 2 / 3 ? p + (q - p) * (2 / 3 - u) * 6 : p;
+  };
+  return [canal(h + 1 / 3), canal(h), canal(h - 1 / 3)].map((x) => x * 255);
+}
+
+/** A cor do professor do jeito que o texto preto lê em cima: igual, se já dá 4,5:1; se
+    não, a mesma cor (tom e saturação) clareada só até dar. */
+export function corQueLeComPreto(cor: string): string {
+  const c = rgb(cor) || [142, 142, 136];
+  const original = hex(c);
+  if (contrasteEntre(original, TEXTO_DO_BLOCO) >= CONTRASTE_DO_BLOCO) return original;
+  const [h, s, l] = paraHsl(c);
+  for (let luz = l; luz <= 1; luz += 0.005) {
+    const tentativa = hex(deHsl([h, s, Math.min(1, luz)]));
+    if (contrasteEntre(tentativa, TEXTO_DO_BLOCO) >= CONTRASTE_DO_BLOCO) return tentativa;
+  }
+  return '#FFFFFF';
+}
+
+/** As cores do cartão de um professor, nos dois temas: o fundo é a cor dele (clareada
+    quando o preto não leria), o texto é sempre preto, e a cor original (`cheia`) vai
+    na faixa da esquerda do bloco. */
 export function tintaDoProfessor(cor: string) {
   const cheia = rgb(cor) ? cor : '#8E8E88';
-  const sobre = textoSobre(cheia);
+  const fundo = corQueLeComPreto(cheia);
   return {
-    cheia, sobreACheia: sobre,
-    fundoClaro: cheia, textoClaro: sobre,
-    fundoEscuro: cheia, textoEscuro: sobre,
+    cheia, fundo, texto: TEXTO_DO_BLOCO,
+    fundoClaro: fundo, textoClaro: TEXTO_DO_BLOCO,
+    fundoEscuro: fundo, textoEscuro: TEXTO_DO_BLOCO,
   };
 }
 

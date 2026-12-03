@@ -1371,8 +1371,9 @@ textarea.cx.ms-descricao{min-height:170px;max-height:60vh;resize:vertical;line-h
 .ag-bl-b span,.ag-bl-b small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ag-bl-b small{font-weight:500;font-size:10px}
 
-/* a tinta do professor (Grade e calendário): a cor suave no fundo e o texto que lê
-   melhor em cima dela (textoSobre), com um par para cada tema */
+/* a tinta do professor (Semana, Grade e calendário): a cor dele no fundo, clareada só
+   quando o preto não leria, e o texto SEMPRE preto (03/12/2026, tintaDoProfessor em
+   dominio/agenda-grade.ts); a cor original fica na faixa da esquerda (--g-cor) */
 .ag-tinta{background:var(--g-fc);color:var(--g-tc)}
 body.t-escuro .ag-tinta{background:var(--g-fe);color:var(--g-te)}
 @media (prefers-color-scheme: dark){body:not(.t-claro) .ag-tinta{background:var(--g-fe);color:var(--g-te)}}
@@ -1426,7 +1427,7 @@ body.t-escuro .ag-tinta{background:var(--g-fe);color:var(--g-te)}
 .ag-g-canto{position:sticky;left:0;z-index:5;flex:0 0 56px;background:var(--surface)}
 .ag-g-cab{flex:1 0 150px;min-width:0;display:flex;align-items:baseline;gap:6px;padding:10px 10px 7px;border-left:1px solid var(--line);border-bottom:3px solid var(--g-cor);font-size:13px}
 .ag-g-cab b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
-.ag-g-cab small{margin-left:auto;font-size:11px;opacity:.78;flex:none}
+.ag-g-cab small{margin-left:auto;font-size:11px;flex:none}
 .ag-g-cab.fila{background:var(--solar-wash);color:var(--text);border-bottom-color:var(--solar)}
 .ag-g-cab.fila b{color:var(--solar-deep)}
 .ag-g-corpo{display:flex;position:relative}
@@ -1513,8 +1514,8 @@ body.t-escuro .ag-tinta{background:var(--g-fe);color:var(--g-te)}
 .ag-sem-l1{display:flex;align-items:center;gap:6px;min-width:0}
 .ag-sem-l1 b{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ag-sem-l1 .ag-st{width:9px;height:9px}
-.ag-sem-h{flex:none;font-size:11.5px;opacity:.8}
-.ag-sem-l2{font-size:11.5px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ag-sem-h{flex:none;font-size:11.5px}
+.ag-sem-l2{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ag-sem-aula.parado{opacity:.55}
 .ag-sem-aula.cancelada{opacity:.32}
 .ag-sem-aula.parado b{text-decoration:line-through}
@@ -1561,18 +1562,18 @@ body.t-escuro .ag-tinta{background:var(--g-fe);color:var(--g-te)}
 .ag-s-dia .ag-g-slot:disabled:hover{background:none}
 .ag-s-aula{
   position:absolute;z-index:2;display:flex;flex-direction:column;gap:1px;overflow:hidden;cursor:pointer;text-align:left;
-  border-radius:5px;padding:3px 5px 3px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.16);
+  border-radius:5px;padding:3px 5px 3px 7px;box-shadow:inset 3px 0 0 var(--g-cor),inset 0 0 0 1px rgba(0,0,0,.16);
   font-size:11.5px;line-height:1.22;overflow-wrap:anywhere;hyphens:auto;
 }
 .ag-s-aula[draggable="true"]{cursor:grab}
-.ag-s-aula:hover{box-shadow:inset 0 0 0 1px rgba(0,0,0,.16),0 2px 8px rgba(20,20,20,.25);z-index:3}
+.ag-s-aula:hover{box-shadow:inset 3px 0 0 var(--g-cor),inset 0 0 0 1px rgba(0,0,0,.16),0 2px 8px rgba(20,20,20,.25);z-index:3}
 .ag-s-aula:focus-visible{outline:2px solid var(--solar);outline-offset:1px;z-index:3}
 .ag-s-topo{display:flex;align-items:center;gap:4px;min-height:11px;flex:none}
 .ag-s-topo .ag-st{width:10px;height:10px;box-shadow:0 0 0 1.5px rgba(255,255,255,.75)}
 .ag-s-aula b{font-weight:800;letter-spacing:.01em}
-.ag-s-prof{font-weight:600;opacity:.9}
-.ag-s-aula.fino{padding:3px 3px;font-size:10.5px}
-.ag-s-aula.minimo{padding:2px 2px;font-size:10px;line-height:1.15;gap:0;overflow-wrap:normal;word-break:normal}
+.ag-s-prof{font-weight:600}
+.ag-s-aula.fino{padding:3px 3px 3px 6px;font-size:10.5px}
+.ag-s-aula.minimo{padding:2px 2px 2px 5px;font-size:10px;line-height:1.15;gap:0;overflow-wrap:normal;word-break:normal}
 .ag-s-aula.minimo .ag-s-topo{min-height:9px}
 .ag-s-aula.minimo .ag-s-topo .ag-st{width:8px;height:8px}
 .ag-s-aula.parado{opacity:.6}

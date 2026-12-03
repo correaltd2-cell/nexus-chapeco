@@ -143,10 +143,13 @@ recolhida no botão **Legenda**, para a agenda ter mais espaço.
 **Contador** no topo: "X aulas · Y alunos" do dia (Grade e Dia) ou do período (Semana e
 Mês), com os filtros. Y conta alunos diferentes.
 
-**Cores**: o texto em cima da cor do professor sai sempre do `textoSobre()`. O fundo do
-cartão é a cor misturada com o fundo do tema (16% no claro, 22% no escuro), então cor
-neon (#8cff00, #faa0eb) não cansa a vista; a prova confere contraste de 4,5:1 nos dois
-temas.
+**Cores** (03/12/2026): o texto do bloco é **sempre preto**, em todas as visões e nos dois
+temas (pedido do cliente: "às vezes a escrita fica preta, às vezes fica branca; deixa
+padronizado sempre preto"). O fundo é a cor do professor; a que é escura demais para o
+preto ler (o verde do Natan, o azul do Felipe, o roxo da Mabel) clareia só o bastante, no
+mesmo tom, até dar 4,5:1, e a cor original fica na faixa da esquerda do bloco
+(`tintaDoProfessor` e `corQueLeComPreto` em `dominio/agenda-grade.ts`; a prova confere o
+contraste em 26 cores, das neon ao preto). Cor que já lê fica igual à do ELLO.
 
 **Domingo fora** (`DIAS_FECHADOS = [0]`): Semana e Mês de segunda a sábado (6 colunas mais
 largas); as setas da Grade e do Dia pulam de sábado para segunda e voltam; Hoje num domingo

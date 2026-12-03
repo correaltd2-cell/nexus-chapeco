@@ -3,11 +3,11 @@
    Nomes e ids inventados.
    Rodar:  node --experimental-strip-types testes/agenda-grade.ts  */
 import {
-  DIAS_FECHADOS, diaAberto, diaAbertoDesde, diasAbertosDaSemana, passaDia, textoSobre,
+  DIAS_FECHADOS, diaAberto, diaAbertoDesde, diasAbertosDaSemana, passaDia,
   type Agendamento, type Bloqueio, type Professor,
 } from '../src/lib/dominio/agenda.ts';
 import {
-  alturaDoCartao, alturaPedida, alturasDasLinhas, arredonda, bloqueiosDaSemana, chaveDaCelula, colunasDaGrade, contaDoPeriodo, continuacoes, encaixa,
+  alturaDoCartao, alturaPedida, alturasDasLinhas, arredonda, bloqueiosDaSemana, chaveDaCelula, colunasDaGrade, contaDoPeriodo, continuacoes, contrasteEntre, corQueLeComPreto, encaixa,
   FAIXAS_DIA_UTIL, FAIXAS_SABADO, faixaDe, faixasCom, faixasDoDia, GRADE_FIM, GRADE_INICIO,
   encaixaSemana, hhmm, horarioDe, ID_SEM_PROFESSOR, larguraDoDia, largurasQueCabem, proximaFaixa, tamanhoDoBloco, isoNoDia, mantemOrdem, montaSemana, MEDIDAS, minutoDoY, minutosNoDia, misturaCor, motivoCompleto, motivoCurto, SEMANA_ELLO,
   nomeCurtoDaAula, nomesCurtosDosProfessores, nomesQueCabem, rotulosDasLinhas, tintaDoProfessor, topos, yDoMinuto,
@@ -212,9 +212,16 @@ igual('bloco inteiro, fino ou mínimo pela largura que sobrou', [tamanhoDoBloco(
 igual('mistura de cor', [misturaCor('#000000', '#FFFFFF', 0.5), misturaCor('#8CFF00', '#FFFFFF', 0)], ['#808080', '#FFFFFF']);
 const natan = tintaDoProfessor('#1F3D2B');
 const bruna = tintaDoProfessor('#8CD866');
-igual('o bloco é a cor cheia nos dois temas', [natan.fundoClaro, natan.fundoEscuro, bruna.fundoClaro], ['#1F3D2B', '#1F3D2B', '#8CD866']);
-igual('branco no verde escuro, preto no verde claro', [natan.textoClaro, natan.textoEscuro, bruna.textoClaro], ['#FFFFFF', '#FFFFFF', '#141414']);
-igual('texto sempre pelo textoSobre', [natan.sobreACheia, tintaDoProfessor('#2E67B1').sobreACheia], [textoSobre('#1F3D2B'), textoSobre('#2E67B1')]);
+/* 03/12/2026: o texto é sempre preto; a cor que já lê fica igual, a escura clareia */
+igual('a cor que já lê com o preto fica igual à do ELLO', ['#8CD866', '#E79BE3', '#F08A3E', '#2F9C8B', '#F2D33C', '#A8707A', '#8E8E88'].map((c) => tintaDoProfessor(c).fundo),
+  ['#8CD866', '#E79BE3', '#F08A3E', '#2F9C8B', '#F2D33C', '#A8707A', '#8E8E88']);
+igual('o texto é sempre preto, nos dois temas', [natan.textoClaro, natan.textoEscuro, bruna.textoClaro, bruna.textoEscuro, tintaDoProfessor('#2D5C9E').texto], Array(5).fill('#141414'));
+igual('o verde escuro do Natan clareia, e a faixa fica com a cor dele', [natan.fundo !== '#1F3D2B', natan.fundoClaro === natan.fundoEscuro, natan.cheia], [true, true, '#1F3D2B']);
+const tom = (c: string) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)); return r === Math.max(r, g, b) ? 'r' : g === Math.max(r, g, b) ? 'g' : 'b'; };
+igual('clarear não troca o tom (verde segue verde, azul segue azul, roxo segue roxo)', ['#1F3D2B', '#2D5C9E', '#8E5BC6'].map((c) => tom(corQueLeComPreto(c)) === tom(c)), [true, true, true]);
+igual('clareia só o bastante: um passo a menos já não lê', ['#1F3D2B', '#2D5C9E', '#8E5BC6'].map((c) => {
+  const f = corQueLeComPreto(c); return contrasteEntre(f, '#141414') < 4.75;
+}), [true, true, true]);
 igual('cor inválida vira cinza', tintaDoProfessor('verde').cheia, '#8E8E88');
 /* o texto em cima da cor cheia tem contraste de leitura (4,5:1), qualquer que seja a cor */
 const lum = (c: string) => {
@@ -224,7 +231,7 @@ const lum = (c: string) => {
 const contraste = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 const CORES = ['#8cff00', '#faa0eb', '#F6C28B', '#9FD3A8', '#A9C6EC', '#E7B3D8', '#F2DD8A', '#B9A7E8', '#8FD6D1', '#F4A9A0', '#2E67B1', '#141414', '#FFFFFF', '#FF0000', '#00FFFF', '#FFFF00',
   '#1F3D2B', '#8CD866', '#2D5C9E', '#E79BE3', '#F08A3E', '#8E5BC6', '#2F9C8B', '#F2D33C', '#A8707A', '#808080'];
-igual('contraste de 4,5:1 em cima da cor cheia', CORES.filter((c) => contraste(tintaDoProfessor(c).cheia, tintaDoProfessor(c).sobreACheia) < 4.5), []);
+igual('o preto lê em cima de qualquer cor (4,5:1)', CORES.filter((c) => contraste(tintaDoProfessor(c).fundo, tintaDoProfessor(c).texto) < 4.5), []);
 
 if (falhas) {
   console.log(`agenda (grade): ${falhas} falha(s)`);
