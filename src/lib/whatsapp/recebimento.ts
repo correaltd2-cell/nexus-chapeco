@@ -4,6 +4,7 @@ import 'server-only';
 import type { DocumentReference, Firestore } from 'firebase-admin/firestore';
 import { comEtiqueta, etiquetaDoAssunto, leAssunto, tarefaDoAssunto } from '@/lib/dominio/triagem';
 import { PASSO, novoId } from '@/lib/dominio/quadros';
+import { QUADROS_LIGADOS } from '@/lib/dominio/acessos';
 import type { Conversa, Lista, Quadro } from '@/lib/dominio/tipos';
 import { atendeAoVivo, camposDaFalaDaEscola, depoisDeConfirmar } from './automatico';
 import { variantesDoTelefone } from '@/lib/dominio/contato';
@@ -232,7 +233,7 @@ export async function recebeDoContato(
     const nome = (dados.nome as string) || waId;
     /* etiqueta e tarefa sao extras: se falharem, a mensagem ja esta gravada e o time atende */
     try { await marcaAssunto(ctx, ref, (dados.etiquetas as string[]) || [], texto); } catch { /* segue */ }
-    try { await abreTarefaPelaTriagem(ctx, ref, nome, texto); } catch { /* segue */ }
+    if (QUADROS_LIGADOS) try { await abreTarefaPelaTriagem(ctx, ref, nome, texto); } catch { /* segue */ }
   }
 
   /* o atendimento automático responde só a quem está escrevendo agora */

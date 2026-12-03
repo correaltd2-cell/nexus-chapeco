@@ -9,10 +9,13 @@ export type Modulo = (typeof MODULOS)[number];
    o sistema financeiro, ele achou melhor já vincular tudo: agenda, financeiro, contrato").
    Agenda, Alunos, Provas e Cadastros saem do menu e das rotas, com o código guardado: para
    voltar um módulo, basta tirá-lo desta lista. Os relógios e o atendimento automático que
-   dependem da agenda leem AGENDA_LIGADA. */
-export const MODULOS_DESLIGADOS: readonly Modulo[] = ['alunos', 'provas', 'aulas', 'cadastros'];
+   dependem da agenda leem AGENDA_LIGADA. No mesmo dia os Quadros saíram também ("esqueça
+   quadros também"): a triagem para de abrir cartão e o painel do contato não mostra
+   tarefas (QUADROS_LIGADOS); a etiqueta de assunto continua. */
+export const MODULOS_DESLIGADOS: readonly Modulo[] = ['quadros', 'alunos', 'provas', 'aulas', 'cadastros'];
 export const moduloLigado = (m: Modulo) => !MODULOS_DESLIGADOS.includes(m);
 export const AGENDA_LIGADA = moduloLigado('aulas');
+export const QUADROS_LIGADOS = moduloLigado('quadros');
 
 export const NOME_MODULO: Record<Modulo, string> = {
   conversas: 'Conversas',
@@ -38,8 +41,10 @@ export const NOME_PAPEL: Record<Papel, string> = {
 const PADRAO: Record<Papel, Modulo[]> = {
   admin: ['conversas', 'quadros', 'painel', 'alunos', 'provas', 'aulas', 'cadastros', 'ajustes'],
   gestor: ['conversas', 'quadros', 'painel', 'alunos', 'provas', 'aulas', 'cadastros', 'ajustes'],
-  recepcao: ['conversas', 'quadros', 'alunos', 'provas', 'aulas', 'cadastros'],
-  coordenacao: ['conversas', 'quadros', 'alunos', 'provas', 'aulas', 'cadastros'],
+  /* Configurações para todos (03/12/2026): é onde fica Sua conta, a assinatura, o
+     bonequinho e o Sair no celular; o que é da gestão ali só a gestão muda */
+  recepcao: ['conversas', 'quadros', 'alunos', 'provas', 'aulas', 'cadastros', 'ajustes'],
+  coordenacao: ['conversas', 'quadros', 'alunos', 'provas', 'aulas', 'cadastros', 'ajustes'],
   /* o professor só tem a agenda, e nela só as aulas dele (decisão de 26/11/2026); com a
      agenda desligada, fica sem tela nenhuma no sistema */
   professor: ['aulas'],

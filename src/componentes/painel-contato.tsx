@@ -8,7 +8,7 @@ import { APAGAR, assina, atualiza, cria, modoDemo } from '@/lib/dados/fonte';
 import { useSessao } from '@/componentes/sessao';
 import { Ic } from '@/componentes/icones';
 import { useAgora, horaConhecida } from '@/componentes/relogio';
-import { AGENDA_LIGADA, NOME_SETOR, SETORES, ehGestao, moduloLigado } from '@/lib/dominio/acessos';
+import { AGENDA_LIGADA, NOME_SETOR, QUADROS_LIGADOS, SETORES, ehGestao, moduloLigado } from '@/lib/dominio/acessos';
 import { NOME_DA_SITUACAO } from '@/lib/dominio/leitura';
 import { leAtendimento } from '@/lib/dominio/config';
 import { leAutomatico, situacaoDoHorario, textoDaTransferencia } from '@/lib/dominio/automatico';
@@ -66,9 +66,9 @@ export default function PainelContato({ conversa, mensagens, agendadas, aoFechar
   const alunosDaConversa = useMemo(() => alunosDoContato(cad.alunos, conversa), [cad.alunos, conversa]);
   const alunoEscolhido = alunosDaConversa.find((a) => a.id === alunoDaProva) || alunosDaConversa[0] || null;
 
-  useEffect(() => assina('quadros', (d) => setQuadros(d as unknown as Quadro[])), []);
-  useEffect(() => assina('listas', (d) => setListas(d as unknown as Lista[])), []);
-  useEffect(() => assina('cartoes', (d) => setCartoes(d as unknown as Cartao[])), []);
+  useEffect(() => (QUADROS_LIGADOS ? assina('quadros', (d) => setQuadros(d as unknown as Quadro[])) : undefined), []);
+  useEffect(() => (QUADROS_LIGADOS ? assina('listas', (d) => setListas(d as unknown as Lista[])) : undefined), []);
+  useEffect(() => (QUADROS_LIGADOS ? assina('cartoes', (d) => setCartoes(d as unknown as Cartao[])) : undefined), []);
   useEffect(() => assina('config', (d) => setConfigs(d as Record<string, unknown>[])), []);
 
   const nomeDoAutor = perfil?.nome || 'Equipe';
@@ -366,7 +366,7 @@ export default function PainelContato({ conversa, mensagens, agendadas, aoFechar
         </div>
       </div>
 
-      <div className="bl">
+      {QUADROS_LIGADOS && <div className="bl">
         <p className="bt">
           Tarefas no quadro
           <button className="tx-btn" onClick={() => {
@@ -423,7 +423,7 @@ export default function PainelContato({ conversa, mensagens, agendadas, aoFechar
             Abrir em {sugestao.quadroNome}, na lista {sugestao.listaNome}.
           </button>
         )}
-      </div>
+      </div>}
 
       {naFila.length > 0 && (
         <div className="bl">

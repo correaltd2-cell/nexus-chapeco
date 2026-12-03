@@ -8,7 +8,7 @@ import { entraNaSimulacao, saiDaSimulacao } from '@/lib/dados/simulacao';
 import { useSessao, useTema, type Tema } from '@/componentes/sessao';
 import { avisa } from '@/componentes/aviso';
 import { Ic } from '@/componentes/icones';
-import { ehGestao, NOME_PAPEL, NOME_SETOR, SETORES } from '@/lib/dominio/acessos';
+import { ehGestao, NOME_PAPEL, NOME_SETOR, QUADROS_LIGADOS, SETORES } from '@/lib/dominio/acessos';
 import { leAtendimento, type ConfigDoAtendimento } from '@/lib/dominio/config';
 import { ASSINATURA_MAXIMO, nomeDaAssinatura } from '@/lib/dominio/assinatura';
 import { leAutomatico, type ConfigAutomatico } from '@/lib/dominio/automatico';
@@ -192,7 +192,7 @@ function Atendimento({ valor, podeMexer, aoSalvar }: {
     <section className="bl">
       <p className="bt">Atendimento</p>
       <div className="frm">
-        <label className="lig">
+        {QUADROS_LIGADOS && <label className="lig">
           <input type="checkbox" checked={valor.abreTarefaNaTriagem} disabled={!podeMexer}
                  onChange={(e) => void aoSalvar({ abreTarefaNaTriagem: e.target.checked })} />
           <span>
@@ -202,7 +202,7 @@ function Atendimento({ valor, podeMexer, aoSalvar }: {
             Assunto duvidoso não abre nada, e cada conversa só tem uma tarefa aberta.
             A triagem nunca responde o contato.
           </span>
-        </label>
+        </label>}
         <label className="lig">
           <input type="checkbox" checked={valor.assinarMensagens} disabled={!podeMexer}
                  onChange={(e) => void aoSalvar({ assinarMensagens: e.target.checked })} />

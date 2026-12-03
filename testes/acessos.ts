@@ -14,13 +14,13 @@ function igual<T>(nome: string, veio: T, esperado: T) {
 
 /* desde 03/12/2026 o sistema é só do atendimento: agenda, alunos, provas e cadastros
    ficam desligados (MODULOS_DESLIGADOS), e o professor fica sem tela nenhuma */
-igual('a gestão abre conversas, quadros, painel e ajustes', modulosDoPapel('admin'), ['conversas', 'quadros', 'painel', 'ajustes']);
-igual('o gestor também', modulosDoPapel('gestor'), ['conversas', 'quadros', 'painel', 'ajustes']);
-igual('a recepção abre conversas e quadros', modulosDoPapel('recepcao'), ['conversas', 'quadros']);
-igual('a coordenação abre conversas e quadros', modulosDoPapel('coordenacao'), ['conversas', 'quadros']);
+igual('a gestão abre conversas, painel e configurações', modulosDoPapel('admin'), ['conversas', 'painel', 'ajustes']);
+igual('o gestor também', modulosDoPapel('gestor'), ['conversas', 'painel', 'ajustes']);
+igual('a recepção abre conversas e configurações', modulosDoPapel('recepcao'), ['conversas', 'ajustes']);
+igual('a coordenação abre conversas e configurações', modulosDoPapel('coordenacao'), ['conversas', 'ajustes']);
 igual('o professor fica sem tela', modulosDoPapel('professor'), []);
-igual('ninguém abre agenda, alunos, provas nem cadastros', (['admin', 'gestor', 'recepcao', 'coordenacao', 'professor'] as const)
-  .flatMap((p) => (['aulas', 'alunos', 'provas', 'cadastros'] as const).map((m) => podeAbrir(p, m))).some(Boolean), false);
+igual('ninguém abre quadros, agenda, alunos, provas nem cadastros', (['admin', 'gestor', 'recepcao', 'coordenacao', 'professor'] as const)
+  .flatMap((p) => (['quadros', 'aulas', 'alunos', 'provas', 'cadastros'] as const).map((m) => podeAbrir(p, m))).some(Boolean), false);
 igual('o painel é só da gestão', [podeAbrir('recepcao', 'painel'), podeAbrir('coordenacao', 'painel')], [false, false]);
 
 igual('gestão e recepção pedem todas as conversas', [conversasQueVe('admin', []), conversasQueVe('gestor', []), conversasQueVe('recepcao', [])], ['todas', 'todas', 'todas']);

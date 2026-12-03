@@ -33,13 +33,13 @@ const ICONE: Record<Modulo, string> = {
 
 /* os grupos do menu, na ordem em que a escola pensa */
 const GRUPOS: { titulo: string; modulos: Modulo[] }[] = [
-  { titulo: 'Atendimento', modulos: ['conversas', 'quadros'] },
+  { titulo: 'Atendimento', modulos: ['conversas', 'quadros', 'painel'] },
   { titulo: 'Escola', modulos: ['alunos', 'aulas', 'provas', 'cadastros'] },
-  { titulo: 'Gestão', modulos: ['painel', 'ajustes'] },
+  { titulo: 'Sistema', modulos: ['ajustes'] },
 ];
 
 /* no celular a barra de baixo cabe quatro */
-const NO_CELULAR: Modulo[] = ['conversas', 'quadros', 'painel', 'ajustes'];
+const NO_CELULAR: Modulo[] = ['conversas', 'painel', 'ajustes', 'quadros'];
 
 export default function CascaDoSistema({ children }: { children: React.ReactNode }) {
   const { estado, perfil, sair } = useSessao();
