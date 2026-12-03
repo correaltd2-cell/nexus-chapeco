@@ -19,7 +19,7 @@ igual('sem setor não recebe', recebeAviso({ ativo: true }, 'recepcao'), false);
 /* 03/12/2026: quem é da Recepção recebe sempre o da Recepção, mesmo sem setor marcado
    (a tela só deixava marcar setor na Coordenação); a Nadi, também o do Suporte; o Jaziel,
    administrador, o do Financeiro */
-igual('Nayuri, da Recepção sem setor marcado, recebe da Recepção', recebeAviso({ ativo: true, papel: 'recepcao', setores: [] }, 'recepcao'), true);
+igual('Naiuri, da Recepção sem setor marcado, recebe da Recepção', recebeAviso({ ativo: true, papel: 'recepcao', setores: [] }, 'recepcao'), true);
 igual('Nadi recebe da Recepção e do Suporte',
   [recebeAviso({ ativo: true, papel: 'recepcao', setores: ['suporte'] }, 'recepcao'), recebeAviso({ ativo: true, papel: 'recepcao', setores: ['suporte'] }, 'suporte')], [true, true]);
 igual('Jaziel, administrador do Financeiro, recebe só do Financeiro',

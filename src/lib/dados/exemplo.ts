@@ -40,11 +40,11 @@ export const PERFIS: Perfil[] = [
     setores: ['coordenacao'], telefone: '5549990000101', avisaNoWhats: true, ativo: true, criadoEm: diasAtras(90) },
   { id: 'u-karina', nome: 'Karina', email: 'karina@nexus.demo', papel: 'coordenacao',
     setores: ['kids'], telefone: '5549990000102', avisaNoWhats: true, ativo: true, criadoEm: diasAtras(90) },
-  /* a equipe de 03/12/2026: Nadi e Nayuri na Recepção (a Nadi atende também o Suporte e
+  /* a equipe de 03/12/2026: Nadi e Naiuri na Recepção (a Nadi atende também o Suporte e
      recebe o aviso dele); Jaziel administrador, com o aviso do Financeiro */
   { id: 'u-nadi', nome: 'Nadi', email: 'nadi@nexus.demo', papel: 'recepcao',
     setores: ['recepcao', 'suporte'], avisoDe: ['suporte'], telefone: '5549990000103', avisaNoWhats: true, ativo: true, criadoEm: diasAtras(90) },
-  { id: 'u-nayuri', nome: 'Nayuri', email: 'nayuri@nexus.demo', papel: 'recepcao',
+  { id: 'u-naiuri', nome: 'Naiuri', email: 'naiuri@nexus.demo', papel: 'recepcao',
     setores: ['recepcao'], avisaNoWhats: false, ativo: true, criadoEm: diasAtras(90) },
   { id: 'u-jaziel', nome: 'Jaziel', email: 'jaziel@nexus.demo', papel: 'admin',
     setores: ['financeiro'], avisoDe: ['financeiro'], telefone: '5549990000104', avisaNoWhats: true, ativo: true, criadoEm: diasAtras(90) },
