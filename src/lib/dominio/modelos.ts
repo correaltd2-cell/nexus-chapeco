@@ -15,8 +15,8 @@
 
 export type CategoriaModelo = 'UTILITY' | 'MARKETING' | 'AUTHENTICATION';
 
-export type GrupoModelo = 'Aulas' | 'Provas' | 'Financeiro' | 'Contrato' | 'Kids' | 'Contato' | 'Equipe';
-export const GRUPOS: GrupoModelo[] = ['Aulas', 'Provas', 'Financeiro', 'Contrato', 'Kids', 'Contato', 'Equipe'];
+export type GrupoModelo = 'Aulas' | 'Provas' | 'Financeiro' | 'Contrato' | 'Kids' | 'Professores' | 'Contato' | 'Equipe';
+export const GRUPOS: GrupoModelo[] = ['Aulas', 'Provas', 'Financeiro', 'Contrato', 'Kids', 'Professores', 'Contato', 'Equipe'];
 
 export interface CampoDoModelo {
   rotulo: string;          // o que a pessoa preenche: "dia da aula"
@@ -45,6 +45,8 @@ const NOME: CampoDoModelo = { rotulo: 'primeiro nome', exemplo: 'Ana', nome: tru
 const RESPONSAVEL: CampoDoModelo = { rotulo: 'nome do responsável', exemplo: 'Cláudia', nome: true };
 const DIA: CampoDoModelo = { rotulo: 'dia', exemplo: 'quinta-feira, 26/11' };
 const HORA: CampoDoModelo = { rotulo: 'horário', exemplo: '18h30' };
+const PROFESSOR: CampoDoModelo = { rotulo: 'primeiro nome', exemplo: 'Bruna', nome: true };
+const ALUNO_OU_TURMA: CampoDoModelo = { rotulo: 'aluno ou turma', exemplo: 'Ana Souza' };
 
 export const BIBLIOTECA: ModeloDaEscola[] = [
   /* ---------------- aulas ---------------- */
@@ -116,6 +118,16 @@ export const BIBLIOTECA: ModeloDaEscola[] = [
     quando: 'Feriado, recesso ou escola fechada.',
     corpo: 'Oi, {{1}}! Por causa de {{2}}, não teremos aula em {{3}}. As aulas seguem normalmente depois disso. Qualquer dúvida, é só responder por aqui.',
     campos: [NOME, { rotulo: 'motivo', exemplo: 'o feriado de Natal' }, { rotulo: 'dia', exemplo: '25/12' }],
+  },
+  {
+    /* 03/12/2026: o professor manda o link do Zoom para a recepção, que repassa ao aluno,
+       às vezes com a janela de 24 horas fechada. É Utilidade: Autenticação na Meta é só
+       para código de verificação e não aceita outro texto. */
+    nome: 'aula_online_link', titulo: 'Link da aula online', grupo: 'Aulas', categoria: 'UTILITY',
+    quando: 'Mandar o link do Zoom que o professor passou, mesmo com a janela de 24 horas fechada.',
+    corpo: 'Oi, {{1}}! Aqui está o link da sua aula online de {{2}}, às {{3}}:\n{{4}}\nÉ só entrar uns minutinhos antes. Até lá!',
+    campos: [NOME, DIA, HORA, { rotulo: 'link do Zoom', exemplo: 'https://us06web.zoom.us/j/81234567890?pwd=abc123' }],
+    respostas: ['Recebi', 'Não consigo entrar'],
   },
 
   {
@@ -235,6 +247,53 @@ export const BIBLIOTECA: ModeloDaEscola[] = [
     quando: 'A Coordenação Kids quer falar com o responsável.',
     corpo: 'Oi, {{1}}! Aqui é da Coordenação Kids da Nexus. Queremos conversar com você sobre {{2}}. Pode responder por aqui quando tiver um minutinho?',
     campos: [RESPONSAVEL, { rotulo: 'assunto', exemplo: 'o desenvolvimento do Pedro' }],
+    respostas: ['Pode falar'],
+  },
+
+  /* ---------------- professores (03/12/2026: a recepção fala com o professor) ---------------- */
+  {
+    nome: 'professor_aula_cancelada', titulo: 'Professor: aula cancelada', grupo: 'Professores', categoria: 'UTILITY',
+    quando: 'Avisar o professor que uma aula dele foi cancelada.',
+    corpo: 'Oi, teacher {{1}}! A aula de {{2}}, às {{3}}, com {{4}}, foi cancelada. Esse horário ficou livre na sua agenda.',
+    campos: [PROFESSOR, DIA, HORA, ALUNO_OU_TURMA],
+    respostas: ['Ciente', 'Preciso falar'],
+  },
+  {
+    nome: 'professor_aula_reagendada', titulo: 'Professor: aula reagendada', grupo: 'Professores', categoria: 'UTILITY',
+    quando: 'Avisar o professor que uma aula dele mudou de dia ou de horário.',
+    corpo: 'Oi, teacher {{1}}! A aula com {{2}} que estava marcada para {{3}} foi reagendada para {{4}}. Pode conferir se ficou tudo certo na sua agenda?',
+    campos: [
+      PROFESSOR, ALUNO_OU_TURMA,
+      { rotulo: 'dia e horário de antes', exemplo: 'terça-feira, 18h30' },
+      { rotulo: 'dia e horário novo', exemplo: 'quinta-feira, 19h30' },
+    ],
+    respostas: ['Tudo certo', 'Não consigo'],
+  },
+  {
+    nome: 'professor_aula_nova', titulo: 'Professor: aula nova', grupo: 'Professores', categoria: 'UTILITY',
+    quando: 'Avisar o professor que entrou uma aula nova na agenda dele.',
+    corpo: 'Oi, teacher {{1}}! Entrou uma aula nova na sua agenda: {{2}}, às {{3}}, com {{4}}. Pode confirmar se está tudo certo?',
+    campos: [PROFESSOR, DIA, HORA, ALUNO_OU_TURMA],
+    respostas: ['Confirmo', 'Não consigo'],
+  },
+  {
+    nome: 'professor_mudanca_agenda', titulo: 'Professor: mudanças na agenda', grupo: 'Professores', categoria: 'UTILITY',
+    quando: 'Chamar o professor para conversar sobre mudanças na agenda dele.',
+    corpo: 'Oi, teacher {{1}}! Aqui é da recepção da Nexus. Preciso falar com você sobre umas mudanças na sua agenda. Quando puder, responda por aqui, por favor.',
+    campos: [PROFESSOR],
+    respostas: ['Pode falar', 'Falo mais tarde'],
+  },
+  {
+    nome: 'professor_pede_link', titulo: 'Professor: pedir o link do Zoom', grupo: 'Professores', categoria: 'UTILITY',
+    quando: 'Pedir ao professor o link do Zoom de uma aula online, para repassar ao aluno.',
+    corpo: 'Oi, teacher {{1}}! Pode me mandar o link do Zoom da aula de {{2}}, às {{3}}, com {{4}}? Assim a gente já repassa para o aluno.',
+    campos: [PROFESSOR, DIA, HORA, ALUNO_OU_TURMA],
+  },
+  {
+    nome: 'professor_recado', titulo: 'Professor: recado', grupo: 'Professores', categoria: 'UTILITY',
+    quando: 'Qualquer outro assunto com o professor, com a janela de 24 horas fechada.',
+    corpo: 'Oi, teacher {{1}}! Aqui é da recepção da Nexus. Preciso falar com você sobre {{2}}. Quando puder, responda por aqui, por favor.',
+    campos: [PROFESSOR, { rotulo: 'assunto', exemplo: 'a sua agenda de dezembro' }],
     respostas: ['Pode falar'],
   },
 

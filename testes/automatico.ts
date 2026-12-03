@@ -48,6 +48,24 @@ igual('pergunta sem título sai', leAutomatico({ faq: [{ t: '  ', r: 'x' }, { t:
   igual('texto da escola fica, sem passar', [antiga[2].r, antiga[2].passa], ['Texto que a escola escreveu.', undefined]);
   igual('a marca de passar que a escola pôs fica', antiga[3].passa, true);
 }
+/* trancar, cancelar e renovar seguem o contrato padrão (03/12/2026) e passam para gente */
+{
+  const padrao = AUTOMATICO_PADRAO.faq;
+  const de = (t: string) => padrao.find((q) => q.t === t);
+  igual('trancar: 60 dias, 7 de aviso, 30% e passa', [/60 dias/.test(de('Trancar o curso')?.r || ''), /7 dias/.test(de('Trancar o curso')?.r || ''), /30%/.test(de('Trancar o curso')?.r || ''), de('Trancar o curso')?.passa], [true, true, true, true]);
+  igual('cancelar: 30 dias, fidelidade, 10% e passa', [/30 dias/.test(de('Cancelar o contrato')?.r || ''), /12 meses/.test(de('Cancelar o contrato')?.r || ''), /10%/.test(de('Cancelar o contrato')?.r || ''), de('Cancelar o contrato')?.passa], [true, true, true, true]);
+  igual('renovação passa para gente', de('Renovação do contrato')?.passa, true);
+  igual('multa por atraso não está no contrato: segue sem resposta, e passa para gente', de('Multa por atraso')?.r, '');
+  igual('nenhuma resposta passa do limite nem usa travessão', padrao.every((q) => q.r.length <= 1000 && !/[–—]/.test(q.r)), true);
+  const salva = leAutomatico({ faq: [
+    { t: 'Trancar o curso', r: '' },
+    { t: 'Renovação do contrato', r: 'Quando o teu curso está chegando no fim, a gente te chama pra conversar sobre o próximo nível. Quem fecha a renovação é uma pessoa do nosso time.' },
+    { t: 'Multa por atraso', r: '' },
+    { t: 'Trancamento', r: '' },
+  ] }).faq;
+  igual('padrão antigo salvo sem mexer vira o do contrato', [salva[0].r === de('Trancar o curso')?.r, salva[1].r === de('Renovação do contrato')?.r, salva[0].passa, salva[1].passa], [true, true, true, true]);
+  igual('o que a escola mudou fica como está', [salva[2].r, salva[3].t, salva[3].r], ['', 'Trancamento', '']);
+}
 igual('nome do modelo só com letras, números e _', leAutomatico({ avisoModelo: 'Aviso Demanda-Coord' }).avisoModelo, 'aviso_demanda_coord');
 
 /* ---------- menu ---------- */
@@ -217,8 +235,9 @@ igual('turnos terminam no contato', turnos[turnos.length - 1].role, 'user');
   igual('sem IA, escreveu depois da lista: o fluxo de botões (passa para gente)', v('', false, false), 'botoes');
   const comResposta = c.faq.findIndex((q) => q.r);
   const semResposta = c.faq.findIndex((q) => !q.r);
-  const soInforma = c.faq.findIndex((q) => q.r && !q.passa);
-  igual('tocou numa dúvida com resposta escrita: a resposta', vezDoAssistente({ cfg: c, id: `faq-${soInforma}`, entrando: false, iaLigada: true }), { tipo: 'resposta', pergunta: soInforma, passa: false });
+  const comInforma = leAutomatico({ ...c, faq: [...c.faq, { t: 'Material do módulo', r: 'Cada módulo tem um material próprio, comprado à parte.' }] });
+  const soInforma = comInforma.faq.length - 1;
+  igual('tocou numa dúvida com resposta escrita: a resposta', vezDoAssistente({ cfg: comInforma, id: `faq-${soInforma}`, entrando: false, iaLigada: true }), { tipo: 'resposta', pergunta: soInforma, passa: false });
   /* 03/12/2026: a 2ª via e o cancelamento respondem e passam para gente, sem "algo mais?" */
   const via = c.faq.findIndex((q) => q.t === '2ª via do boleto');
   const cancela = c.faq.findIndex((q) => q.t === 'Cancelar o contrato');

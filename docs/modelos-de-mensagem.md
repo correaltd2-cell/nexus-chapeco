@@ -76,7 +76,7 @@ pagamento na conta do WhatsApp, senão nenhum modelo sai (erro 131042).
 - `WHATSAPP_BUSINESS_ACCOUNT_ID` da conta do número novo (+55 49 98896-5170).
 - `CRON_SECRET`, como nos outros relógios.
 
-## A biblioteca (32 modelos)
+## A biblioteca (39 modelos)
 
 Entre colchetes, o que a pessoa preenche na hora de enviar. Os dois lembretes da agenda
 saem sozinhos na véspera (docs/agenda.md) e não aparecem na escolha da conversa.
@@ -157,6 +157,17 @@ Sai sozinho na véspera da aula marcada na agenda. Os botões mudam a aula na ag
 > Oi, [primeiro nome]! Passando para lembrar da sua aula de amanhã, [dia], às [horário] ([aula]). Podemos contar com você? Toque em um dos botões abaixo.
 >
 > Botões: Confirmar · Remarcar
+
+**Link da aula online** (`aula_online_link`, Utilidade)  
+Mandar o link do Zoom que o professor passou, mesmo com a janela de 24 horas fechada.
+É Utilidade, não Autenticação: na Meta, Autenticação só serve para código de
+verificação (texto fixo com o código e o botão de copiar) e não aceita link de aula.
+
+> Oi, [primeiro nome]! Aqui está o link da sua aula online de [dia], às [horário]:  
+> [link do Zoom]  
+> É só entrar uns minutinhos antes. Até lá!
+>
+> Botões: Recebi · Não consigo entrar
 
 ### Provas
 
@@ -262,6 +273,52 @@ Para o responsável, com a nota da prova.
 A Coordenação Kids quer falar com o responsável.
 
 > Oi, [nome do responsável]! Aqui é da Coordenação Kids da Nexus. Queremos conversar com você sobre [assunto]. Pode responder por aqui quando tiver um minutinho?
+>
+> Botões: Pode falar
+
+### Professores
+
+Para a recepção falar com o professor quando a janela de 24 horas com ele está fechada
+(03/12/2026). Saem da conversa do professor, como qualquer outro modelo; o primeiro
+nome vem do contato.
+
+**Professor: aula cancelada** (`professor_aula_cancelada`, Utilidade)  
+Avisar o professor que uma aula dele foi cancelada.
+
+> Oi, teacher [primeiro nome]! A aula de [dia], às [horário], com [aluno ou turma], foi cancelada. Esse horário ficou livre na sua agenda.
+>
+> Botões: Ciente · Preciso falar
+
+**Professor: aula reagendada** (`professor_aula_reagendada`, Utilidade)  
+Avisar o professor que uma aula dele mudou de dia ou de horário.
+
+> Oi, teacher [primeiro nome]! A aula com [aluno ou turma] que estava marcada para [dia e horário de antes] foi reagendada para [dia e horário novo]. Pode conferir se ficou tudo certo na sua agenda?
+>
+> Botões: Tudo certo · Não consigo
+
+**Professor: aula nova** (`professor_aula_nova`, Utilidade)  
+Avisar o professor que entrou uma aula nova na agenda dele.
+
+> Oi, teacher [primeiro nome]! Entrou uma aula nova na sua agenda: [dia], às [horário], com [aluno ou turma]. Pode confirmar se está tudo certo?
+>
+> Botões: Confirmo · Não consigo
+
+**Professor: mudanças na agenda** (`professor_mudanca_agenda`, Utilidade)  
+Chamar o professor para conversar sobre mudanças na agenda dele.
+
+> Oi, teacher [primeiro nome]! Aqui é da recepção da Nexus. Preciso falar com você sobre umas mudanças na sua agenda. Quando puder, responda por aqui, por favor.
+>
+> Botões: Pode falar · Falo mais tarde
+
+**Professor: pedir o link do Zoom** (`professor_pede_link`, Utilidade)  
+Pedir ao professor o link do Zoom de uma aula online, para repassar ao aluno.
+
+> Oi, teacher [primeiro nome]! Pode me mandar o link do Zoom da aula de [dia], às [horário], com [aluno ou turma]? Assim a gente já repassa para o aluno.
+
+**Professor: recado** (`professor_recado`, Utilidade)  
+Qualquer outro assunto com o professor, com a janela de 24 horas fechada.
+
+> Oi, teacher [primeiro nome]! Aqui é da recepção da Nexus. Preciso falar com você sobre [assunto]. Quando puder, responda por aqui, por favor.
 >
 > Botões: Pode falar
 

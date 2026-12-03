@@ -129,13 +129,15 @@ export const AUTOMATICO_PADRAO: ConfigAutomatico = {
   prompt: 'Tu é o assistente do financeiro e dos contratos da Nexus Chapecó. Tu atende, entende e qualifica: responde o que está nas perguntas e respostas e, quando precisar de alguém do time, primeiro pergunta o que falta para a pessoa resolver de primeira (de qual aluno se trata, qual parcela ou mês, o que aconteceu) e só então passa a conversa, com um resumo. Não inventa nada que não esteja escrito.',
   passaQuando: 'Quando o aluno pedir para falar com uma pessoa, quando a resposta não estiver nas perguntas e respostas, quando precisar do valor ou do boleto de um aluno específico, e em todo pedido de cancelamento.',
   /* pergunta sem resposta escrita faz o assistente passar para gente: a escola
-     escreve as regras de verdade, o sistema nao inventa */
+     escreve as regras de verdade, o sistema nao inventa. Trancar, cancelar e renovar
+     seguem o contrato padrão de 2026 (cláusulas 6, 8 e 10; pedido do cliente em
+     03/12/2026); o contrato não fala de multa por atraso nem de boleto. */
   faq: [
-    { t: 'Trancar o curso', r: '' },
+    { t: 'Trancar o curso', r: 'Pelo contrato, dá para trancar o curso por até 60 dias, avisando com 7 dias de antecedência. Durante o trancamento não tem aula, e é cobrado 30% da mensalidade para manter a tua vaga. Quando tu volta, o tempo trancado é somado no fim do teu contrato. Já passei tua conversa pro nosso time: me conta aqui a partir de quando tu quer trancar.', passa: true },
     { t: '2ª via do boleto', r: 'A 2ª via quem manda é o pessoal do financeiro, e eu já passei tua conversa pra eles. Me conta aqui de qual aluno e qual parcela, que assim eles já te mandam.', passa: true },
     { t: 'Multa por atraso', r: '' },
-    { t: 'Renovação do contrato', r: 'Quando o teu curso está chegando no fim, a gente te chama pra conversar sobre o próximo nível. Quem fecha a renovação é uma pessoa do nosso time.' },
-    { t: 'Cancelar o contrato', r: 'Cancelamento a gente sempre conversa com uma pessoa, porque depende do teu contrato. Já passei tua conversa pro nosso time, e é por aqui mesmo que alguém te responde.', passa: true },
+    { t: 'Renovação do contrato', r: 'O teu contrato vale pelo período contratado, e os recessos e o tempo de trancamento são somados no fim dele. Quem fecha a renovação é uma pessoa do nosso time, e eu já passei tua conversa pra ela: é por aqui mesmo que te respondem com as condições.', passa: true },
+    { t: 'Cancelar o contrato', r: 'Pelo contrato, o cancelamento é pedido com 30 dias de antecedência, com os pagamentos em dia, e a parcela do mês do pedido é devida. Dentro da fidelidade (12 meses, ou o período do contrato, se for menor) tem multa de 10% sobre o saldo em aberto; depois dela, não tem multa. Valor já pago não é devolvido, mas o que não foi usado pode virar crédito para outra pessoa, se a gente combinar. Já passei tua conversa pro nosso time, e é por aqui mesmo que alguém te responde.', passa: true },
   ],
   avisoLigado: false,
   avisoModelo: 'aviso_demanda_coordenacao',
@@ -166,17 +168,21 @@ const PADROES_ANTIGOS: Partial<Record<keyof ConfigAutomatico, string[]>> = {
   prompt: ['Tu é o assistente do financeiro e dos contratos da Nexus Chapecó. Responde só com o que está nas perguntas e respostas. Se a resposta não estiver lá, não inventa: avisa que vai chamar alguém do time e passa a conversa.'],
 };
 /* 03/12/2026: a 2ª via e o cancelamento prometiam chamar alguém e depois perguntavam
-   "algo mais?", e o "Era só isso" encerrava sem ninguém atender. Resposta que ainda é
-   o texto padrão antigo vira a nova, que passa para gente. */
-const FAQ_ANTIGAS: Record<string, string> = {
-  'A 2ª via quem manda é o pessoal do financeiro. Me confirma que é a parcela deste mês que eu já chamo alguém pra te mandar.': '2ª via do boleto',
-  'Cancelamento a gente sempre conversa com uma pessoa, porque depende do teu contrato. Já vou passar tua conversa pro nosso time.': 'Cancelar o contrato',
-};
+   "algo mais?", e o "Era só isso" encerrava sem ninguém atender; trancar, cancelar e
+   renovar passaram a seguir o contrato. Pergunta que ainda é exatamente o padrão antigo
+   (título e resposta, ninguém mexeu) vira a nova, que responde e passa para gente. */
+const FAQ_ANTIGAS: [string, string][] = [
+  ['2ª via do boleto', 'A 2ª via quem manda é o pessoal do financeiro. Me confirma que é a parcela deste mês que eu já chamo alguém pra te mandar.'],
+  ['Cancelar o contrato', 'Cancelamento a gente sempre conversa com uma pessoa, porque depende do teu contrato. Já vou passar tua conversa pro nosso time.'],
+  ['Renovação do contrato', 'Quando o teu curso está chegando no fim, a gente te chama pra conversar sobre o próximo nível. Quem fecha a renovação é uma pessoa do nosso time.'],
+  ['Trancar o curso', ''],
+];
 function perguntaAtual(q: { t: string; r?: unknown; passa?: unknown }): PerguntaResposta {
   const t = q.t.trim().slice(0, LIMITE.linha);
   const r = typeof q.r === 'string' ? q.r.trim().slice(0, 1000) : '';
-  const nova = FAQ_ANTIGAS[r] && AUTOMATICO_PADRAO.faq.find((x) => x.t === FAQ_ANTIGAS[r]);
-  if (nova) return { t, r: nova.r, passa: true };
+  const antiga = FAQ_ANTIGAS.some(([ta, ra]) => ta === t && ra === r);
+  const nova = antiga && AUTOMATICO_PADRAO.faq.find((x) => x.t === t);
+  if (nova) return { ...nova };
   return { t, r, ...(q.passa === true ? { passa: true } : {}) };
 }
 const atual = (k: keyof ConfigAutomatico, v: unknown, max = 4000) => {

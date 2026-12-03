@@ -42,7 +42,7 @@ contato escreve, sem atendimento aberto
           │                           └─ Falar com a recepção, ou sem aula marcada → Recepção
           ├─ Financeiro/contrato .. a lista das dúvidas, sempre, e o assistente atende
           │                           ├─ dúvida com resposta escrita → a resposta e "algo mais?"
-          │                           ├─ 2ª via, cancelamento (marcadas "passar") → a resposta e Financeiro
+          │                           ├─ 2ª via, cancelar, trancar, renovação (marcadas "passar") → a resposta e Financeiro
           │                           ├─ escreveu → a IA responde, ou pergunta o que falta (até 2 vezes)
           │                           └─ precisa de gente ou pediu pessoa → Financeiro, com resumo
           └─ Outro assunto ........ Recepção
@@ -56,6 +56,20 @@ contato escreve, sem atendimento aberto
   Financeiro, com o recado "Escolheu ... na lista do financeiro". A 2ª via e o
   cancelamento nascem marcados (texto padrão antigo salvo sem mexer vira o novo, que
   passa). Fora do horário, sai também o aviso de quando a equipe volta.
+- **As respostas do financeiro saem do contrato do aluno** (03/12/2026, pedido do
+  cliente com o contrato padrão de maior de idade). Trancar: até 60 dias, aviso de 7
+  dias, 30% da mensalidade no período e o tempo somado no fim (cláusula 8). Cancelar: 30
+  dias de aviso com os pagamentos em dia, parcela do mês devida, multa de 10% sobre o
+  saldo em aberto dentro da fidelidade de 12 meses (ou do período do contrato, se for
+  menor) e sem multa depois, sem devolução, com crédito que pode passar para outra pessoa
+  se combinado (cláusulas 6 e 10). Renovação: o contrato não fala de renovação, então a
+  resposta diz só que recessos e trancamento somam no fim (cláusulas 8 e 9) e passa para
+  gente. A 2ª via passa para o Financeiro, e **Multa por atraso fica sem resposta**: o
+  contrato não fala de atraso nem de boleto, e pergunta sem resposta vai direto para o
+  Financeiro. Todas as que respondem também passam para gente. Aluno com contrato antigo
+  pode ter outras condições: os textos se mudam em Configurações, Assistente. Texto
+  padrão antigo salvo sem mexer vira o novo (`FAQ_ANTIGAS` em `dominio/automatico.ts`);
+  texto que alguém escreveu fica como está.
 - **Quem recebe o aviso do setor fica sabendo também quando quem passa é o assistente**
   (03/12/2026). Antes, só a passagem feita por gente mandava o modelo
   `aviso_demanda_coordenacao` no WhatsApp de quem recebe (o Jaziel, no Financeiro); a do
