@@ -3,7 +3,7 @@
    a planilha do Google devolve o valor formatado: data em dd/mm/aaaa, caixa de seleção
    como TRUE ou FALSE, número sem ".0". Assim quem lê (dominio/planilha.ts) é um só.
    O .xlsx é um zip de XML: abrimos com o fflate e lemos só a aba escolhida. */
-import { strFromU8, unzipSync } from 'fflate';
+import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 
 export interface Pasta {
   abas: string[];
@@ -266,4 +266,65 @@ export function abreArquivo(nome: string, bytes: Uint8Array): Pasta {
     throw new ErroDoArquivo('Esse formato eu não leio. Salve como .xlsx (Excel) ou .csv e tente de novo. No Google Sheets: Arquivo, Fazer download, Microsoft Excel.');
   }
   return abreXlsx(bytes);
+}
+
+/* ---------- escrever (04/12/2026) ---------- */
+
+const escapaXml = (t: string) => t
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+  // caractere de controle não cabe em XML: some
+  .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+
+function letraDaColuna(i: number): string {
+  let n = i + 1;
+  let s = '';
+  while (n > 0) { const r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = Math.floor((n - 1) / 26); }
+  return s;
+}
+
+export interface AbaParaEscrever {
+  nome: string;
+  linhas: string[][];
+  /** largura de cada coluna, em caracteres */
+  larguras?: number[];
+  /** a primeira linha são os títulos: negrito e presa no alto */
+  titulos?: boolean;
+}
+
+/**
+ * Um .xlsx de verdade, com texto em todas as células (o celular não vira número nem
+ * perde o zero), que o Excel, o Google Sheets e o LibreOffice abrem. Só o necessário:
+ * as abas, os títulos em negrito e presos no alto, e a largura das colunas.
+ */
+export function escreveXlsx(abas: AbaParaEscrever[]): Uint8Array {
+  const nomeDaAba = (n: string, i: number) => (n.replace(/[\\/?*[\]:]/g, ' ').trim().slice(0, 31) || `Aba ${i + 1}`);
+  const planilhas = abas.map((aba, i) => {
+    const vista = aba.titulos
+      ? '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
+      : '';
+    const cols = aba.larguras?.length
+      ? `<cols>${aba.larguras.map((w, c) => `<col min="${c + 1}" max="${c + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>`
+      : '';
+    const linhas = aba.linhas.map((l, r) => {
+      const estilo = aba.titulos && r === 0 ? ' s="1"' : '';
+      const celulas = l.map((v, c) => (v
+        ? `<c r="${letraDaColuna(c)}${r + 1}" t="inlineStr"${estilo}><is><t xml:space="preserve">${escapaXml(v)}</t></is></c>`
+        : '')).join('');
+      return `<row r="${r + 1}">${celulas}</row>`;
+    }).join('');
+    return {
+      nome: nomeDaAba(aba.nome, i),
+      xml: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${vista}${cols}<sheetData>${linhas}</sheetData></worksheet>`,
+    };
+  });
+
+  const arquivos: Record<string, Uint8Array> = {
+    '[Content_Types].xml': strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${planilhas.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`),
+    '_rels/.rels': strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'),
+    'xl/workbook.xml': strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${planilhas.map((p, i) => `<sheet name="${escapaXml(p.nome)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`),
+    'xl/_rels/workbook.xml.rels': strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${planilhas.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${planilhas.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`),
+    'xl/styles.xml': strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'),
+  };
+  planilhas.forEach((p, i) => { arquivos[`xl/worksheets/sheet${i + 1}.xml`] = strToU8(p.xml); });
+  return zipSync(arquivos);
 }

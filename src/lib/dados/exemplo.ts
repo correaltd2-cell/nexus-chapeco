@@ -6,7 +6,10 @@ import type {
 } from '@/lib/dominio/tipos';
 import { BIBLIOTECA, situacaoDaBiblioteca, type SituacaoDoModelo } from '@/lib/dominio/modelos';
 import { semente } from '@/lib/dominio/agenda-exemplo';
-import { destinatariosDoDisparo, type AlunoDoDisparo, type Disparo, type ListaDeDisparo } from '@/lib/dominio/disparos';
+import {
+  ID_DO_SABADO, SABADO_PADRAO, destinatariosDoDisparo, proximosSabados, somaDias,
+  type Disparo, type EnvioDeSabado, type ListaDeDisparo,
+} from '@/lib/dominio/disparos';
 import type { Aluno } from '@/lib/dominio/tipos';
 
 const base = new Date();
@@ -296,18 +299,48 @@ export const CARTOES: Cartao[] = [
 ];
 
 /* Disparos (03/12/2026): as duas listas da conversation e o material da semana passada */
+/* as listas da demonstração: contatos inventados, com números que não existem */
+const ctt = (nome: string, n: number, responsavel?: string) =>
+  ({ nome, telefone: n ? `55499000${String(n).padStart(5, '0')}` : '', ...(responsavel ? { responsavel } : {}) });
 export const LISTAS_DISPARO: ListaDeDisparo[] = [
-  { id: 'ld-a2', nome: 'Conversation A2', niveis: ['A2'], incluidos: [], tirados: [], avulsos: [], criadaPor: 'Recepção', criadaEm: diasAtras(9), atualizadaEm: diasAtras(9) },
-  { id: 'ld-b1', nome: 'Conversation B1', niveis: ['B1'], incluidos: [], tirados: [], avulsos: [], criadaPor: 'Recepção', criadaEm: diasAtras(9), atualizadaEm: diasAtras(9) },
+  { id: 'ld-a2', nome: 'Conversation A2', criadaPor: 'Recepção', criadaEm: diasAtras(9), atualizadaEm: diasAtras(2), atualizadaPor: 'Recepção',
+    contatos: [ctt('Giovana Lazzari', 101), ctt('Rafael Tonello', 102), ctt('Bianca Fontana', 103), ctt('Diego Marcon', 104),
+      ctt('Larissa Pagliosa', 105), ctt('Mateus Cerutti', 0), ctt('Pedro Bortoli', 107, 'Cláudia Bortoli')] },
+  { id: 'ld-b1', nome: 'Conversation B1', criadaPor: 'Recepção', criadaEm: diasAtras(9), atualizadaEm: diasAtras(2), atualizadaPor: 'Recepção',
+    contatos: [ctt('Camila Rossetto', 201), ctt('Eduardo Pasqualotto', 202), ctt('Júlia Bonamigo', 203), ctt('Vinícius Lorenzon', 204), ctt('Natália Sperotto', 205)] },
 ];
-const fonesDemo: Record<string, string> = {};
-for (const c of CONVERSAS) if (c.alunoId && !fonesDemo[c.alunoId]) fonesDemo[c.alunoId] = c.waId;
-const doMaterial = destinatariosDoDisparo(LISTAS_DISPARO, ALUNOS as unknown as AlunoDoDisparo[], fonesDemo);
-export const DISPAROS: Disparo[] = [{
-  id: 'dp-semana', assunto: 'conversation', modelo: 'material_semana',
-  listas: LISTAS_DISPARO.map((l) => ({ id: l.id, nome: l.nome })),
-  arquivo: { caminho: '', nome: 'conversation-semana-48.pdf', tamanho: 412_000 },
-  envios: doMaterial.destinatarios.map((d) => ({ ...d, estado: 'enviado' as const, em: diasAtras(7, 9, 12) })),
-  fora: doMaterial.fora, estado: 'concluido', criadoPor: { uid: 'u-rec', nome: 'Recepção' },
-  criadoEm: diasAtras(7, 9, 10), terminadoEm: diasAtras(7, 9, 12), simulacao: true,
-}];
+const doMaterial = destinatariosDoDisparo(LISTAS_DISPARO);
+/* os dois últimos sábados: um que saiu inteiro e um com dois números que não foram */
+const sabadoPassado = somaDias(proximosSabados(base, 1)[0], -7);
+const sabadoRetrasado = somaDias(sabadoPassado, -7);
+const sabadoAs = (dia: string, h: number, m = 0) => new Date(`${dia}T${String(h + 3).padStart(2, '0')}:${String(m).padStart(2, '0')}:00Z`).toISOString();
+export const DISPAROS: Disparo[] = [
+  {
+    id: 'dp-sabado-1', assunto: 'conversation', modelo: 'material_semana', sabado: sabadoPassado,
+    listas: LISTAS_DISPARO.map((l) => ({ id: l.id, nome: l.nome })),
+    arquivo: { caminho: '', nome: 'Conversation semana 48.pdf', tamanho: 412_000 },
+    envios: doMaterial.destinatarios.map((d, i) => (i === 2 || i === 8
+      ? { ...d, estado: 'falhou' as const, erro: 'Esse número não tem WhatsApp.', em: sabadoAs(sabadoPassado, 9, 3) }
+      : { ...d, estado: 'enviado' as const, em: sabadoAs(sabadoPassado, 9, 3) })),
+    fora: doMaterial.fora, estado: 'concluido', criadoPor: { uid: 'sabado', nome: 'Envio de sábado' },
+    criadoEm: sabadoAs(sabadoPassado, 9, 2), terminadoEm: sabadoAs(sabadoPassado, 9, 4), simulacao: true,
+  },
+  {
+    id: 'dp-sabado-2', assunto: 'conversation', modelo: 'material_semana', sabado: sabadoRetrasado,
+    listas: LISTAS_DISPARO.map((l) => ({ id: l.id, nome: l.nome })),
+    arquivo: { caminho: '', nome: 'Conversation semana 47.pdf', tamanho: 388_000 },
+    envios: doMaterial.destinatarios.map((d) => ({ ...d, estado: 'enviado' as const, em: sabadoAs(sabadoRetrasado, 9, 3) })),
+    fora: doMaterial.fora, estado: 'concluido', criadoPor: { uid: 'sabado', nome: 'Envio de sábado' },
+    criadoEm: sabadoAs(sabadoRetrasado, 9, 2), terminadoEm: sabadoAs(sabadoRetrasado, 9, 4), simulacao: true,
+  },
+];
+const [esteSabado] = proximosSabados(base, 1);
+export const SABADO_DEMO: EnvioDeSabado & { id: string } = {
+  ...SABADO_PADRAO, id: ID_DO_SABADO, ligado: true, listaIds: ['ld-a2', 'ld-b1'],
+  atualizadoPor: 'Recepção', atualizadoEm: diasAtras(9),
+  semanas: {
+    [sabadoRetrasado]: { estado: 'enviado', disparoId: 'dp-sabado-2' },
+    [sabadoPassado]: { estado: 'enviado', disparoId: 'dp-sabado-1' },
+    [esteSabado]: { pdf: { caminho: '', nome: 'Conversation semana 49.pdf', tamanho: 401_000, por: 'Recepção', em: diasAtras(1) } },
+  },
+};

@@ -2477,7 +2477,8 @@ textarea.alu-g-ed{height:auto;min-height:110px;min-width:260px;padding:8px;resiz
 .dsp-mb-n{display:flex;align-items:baseline;gap:7px;min-width:0;flex:1;flex-wrap:wrap}
 .dsp-mb-n small{color:var(--muted-2);font-size:11.5px}
 .dsp-achados{margin:-6px 18px 12px}
-.dsp-av{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px;margin-top:8px}
+.dsp-av{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.dsp-av .btn{justify-self:start}
 @media (max-width:1000px){.dsp-duas{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:640px){
   .dsp-corpo{padding-left:0;padding-right:0}
@@ -2488,6 +2489,96 @@ textarea.alu-g-ed{height:auto;min-height:110px;min-width:260px;padding:8px;resiz
 .dsp-bt-n{font-size:11.5px;color:var(--muted-2);letter-spacing:0;text-transform:none;font-weight:500}
 .dsp .cmp-l small{margin-left:8px;font-weight:500}
 .dsp-recusado{padding:14px 18px;font-size:13.5px;line-height:1.5;color:var(--text)}
+
+/* ================= Disparos: listas do Excel, sábado e pastas (04/12/2026) ================= */
+.dsp-col{display:flex;flex-direction:column;min-width:0}
+.dsp-erro{margin:0 18px 10px}
+.dsp-bom,.dsp-bom b{color:var(--lb-vd-t)!important}
+.dsp-h-t b .dsp-nv,.dsp-ll-1 .dsp-nv,.dsp-plano-1 .dsp-nv{margin-left:8px;font-size:11px;vertical-align:1px}
+/* o envio de sábado */
+.dsp-sab-h{display:flex;align-items:center;gap:10px;padding-right:14px}
+.dsp-sab-h .bt{flex:1}
+.dsp-liga{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line-2);border-radius:999px;padding:4px 12px 4px 5px;font-size:12.5px;font-weight:600;color:var(--muted);background:var(--surface)}
+.dsp-liga-b{width:30px;height:18px;border-radius:999px;background:var(--surface-3);position:relative;transition:background .2s}
+.dsp-liga-b::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .2s}
+.dsp-liga.on{color:var(--text);border-color:var(--solar-line)}
+.dsp-liga.on .dsp-liga-b{background:var(--solar)}
+.dsp-liga.on .dsp-liga-b::after{transform:translateX(12px)}
+.dsp-sab-intro{padding:0 18px 8px}
+.dsp-sab-2{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1fr)}
+.dsp-sab-res{margin:0;padding:0 18px 10px;font-size:13.5px;line-height:1.5}
+.dsp-sab .dsp-alerta{margin-bottom:10px}
+.dsp-sabs{list-style:none;margin:0;padding:0 10px}
+.dsp-sab-l{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 8px}
+.dsp-sab-l+.dsp-sab-l{border-top:1px solid var(--line)}
+.dsp-sab-d{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:12px;background:var(--surface-2);padding:5px 0;line-height:1.15}
+.dsp-sab-d small{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.dsp-sab-d b{font-size:15px}
+.dsp-sab-m{display:flex;flex-direction:column;gap:4px;min-width:0}
+.dsp-sab-sit{align-self:flex-start;font-size:12px;font-weight:600;border-radius:999px;padding:2px 10px;background:var(--surface-3);color:var(--muted)}
+.tom-pronto .dsp-sab-sit{background:var(--solar-wash);color:var(--solar-deep)}
+.tom-falta .dsp-sab-sit{background:var(--lb-am);color:var(--lb-am-t)}
+.tom-feito .dsp-sab-sit{background:var(--lb-vd);color:var(--lb-vd-t)}
+.tom-ruim .dsp-sab-sit{background:var(--alert-wash);color:var(--alert)}
+.tom-feito .dsp-sab-d,.tom-neutro .dsp-sab-d{opacity:.7}
+.dsp-sab-m .dsp-arq-n{font-size:12.5px}
+.dsp-sab-a{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.dsp-sab-a .btn{padding:6px 12px;font-size:12.5px}
+.dsp-sab-a .lnk{font-size:12px}
+.dsp-sab-pe{padding:8px 18px 14px}
+/* as listas e o Excel */
+.dsp-listas{transition:box-shadow .15s}
+.dsp-listas.sobre{box-shadow:0 0 0 3px var(--solar),var(--shadow)}
+.dsp-solta{display:flex;align-items:center;gap:12px;margin:0 14px 10px;padding:14px 16px;border:2px dashed var(--line-2);border-radius:16px;background:var(--surface-2)}
+.dsp-listas.sobre .dsp-solta{border-color:var(--solar);background:var(--solar-wash)}
+.dsp-solta>.ic{width:30px;height:30px;flex:none;color:var(--solar-deep)}
+.dsp-solta-t{display:flex;flex-direction:column;gap:3px;min-width:0;font-size:13.5px}
+.dsp-solta-t small{color:var(--muted);font-size:12px;line-height:1.45}
+.dsp-ll-ant{font-size:12px;color:var(--lb-am-t);background:var(--lb-am);border-radius:10px;padding:6px 10px;line-height:1.4}
+.dsp-ll-pe{padding:0 14px 12px}
+/* conferir o Excel */
+.dsp-imp-intro{display:flex;gap:8px;align-items:flex-start;padding:0 18px 10px;line-height:1.45}
+.dsp-imp-intro .ic{width:18px;height:18px;flex:none;color:var(--solar-deep);margin-top:1px}
+.dsp-imp,.dsp-plano{list-style:none;margin:0;padding:2px 10px;border-radius:var(--r-sm);background:var(--surface)}
+.dsp-imp li{display:flex;align-items:center;gap:10px;padding:8px 0;flex-wrap:wrap}
+.dsp-imp li+li,.dsp-plano li+li{border-top:1px solid var(--line)}
+.dsp-imp-g{display:flex;flex-direction:column;gap:2px;flex:1 1 160px;min-width:0;font-size:13.5px}
+.dsp-imp-g small{color:var(--muted);font-size:12px}
+.dsp-imp-d{display:flex;gap:6px;flex:1 1 220px;flex-wrap:wrap}
+.dsp-imp-d .cx{flex:1 1 140px;padding-top:7px;padding-bottom:7px}
+.dsp-plano li{padding:2px 0}
+.dsp-plano-1{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 10px;width:100%;text-align:left;background:none;padding:8px 0;font-size:13.5px}
+.dsp-plano-n{margin-left:auto;display:flex;gap:10px;font-size:12px;color:var(--muted)}
+.dsp-plano-n b{color:var(--text);font-weight:600}
+.dsp-plano .dsp-det{margin:0 0 8px}
+.dsp-det li small{margin-left:8px}
+.dsp-movidos{padding-top:8px;line-height:1.5}
+/* a lista aberta */
+.dsp-procura{margin-bottom:8px}
+.dsp-mover{flex:none;max-width:150px;font:inherit;font-size:12px;color:var(--text);background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:4px 8px}
+.dsp-mb li.obs{display:block}
+.dsp-mod .dsp-campo>.obs{padding-top:6px}
+/* as pastas por semana */
+.dsp-pastas{list-style:none;margin:0;padding:0 8px 10px}
+.dsp-pasta+.dsp-pasta{border-top:1px solid var(--line)}
+.dsp-pasta-h{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;padding:12px 10px;border-radius:12px}
+.dsp-pasta-h:hover{background:var(--surface-2)}
+.dsp-pasta-h>.ic{width:22px;height:22px;flex:none;color:var(--solar-deep)}
+.dsp-pasta-t{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.dsp-pasta-t b{font-size:14px}
+.dsp-pasta-t small{color:var(--muted);font-size:12.5px}
+.dsp-pasta-t small b{font-size:12.5px;color:var(--text)}
+.dsp-pasta-s{width:16px;height:16px;flex:none;color:var(--muted);transition:transform .15s}
+.dsp-pasta.aberta .dsp-pasta-s{transform:rotate(90deg)}
+.dsp-pasta .dsp-hist{margin:0 0 8px 34px;padding:0;border-left:2px solid var(--line)}
+.dsp-det-b{display:block;background:none;padding:0;font-size:12.5px;cursor:pointer}
+@media (max-width:640px){
+  .dsp-sab-2{grid-template-columns:minmax(0,1fr)}
+  .dsp-sab-l{grid-template-columns:48px minmax(0,1fr)}
+  .dsp-sab-a{grid-column:1/-1;justify-content:flex-start}
+  .dsp-pasta .dsp-hist{margin-left:6px}
+  .dsp-plano-n{margin-left:0}
+}
 
 /* ================= a senha de cada um (04/12/2026) ================= */
 .senha-c{width:min(420px,100%)}

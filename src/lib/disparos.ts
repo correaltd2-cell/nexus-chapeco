@@ -7,7 +7,11 @@
    (/api/cron/agendadas) não mandarem o mesmo envio duas vezes. A tela chama lote atrás
    de lote enquanto está aberta; se fecharem a aba, o relógio termina.
    Cada envio que sai entra na conversa do contato (ou numa conversa nova, encerrada, na
-   Recepção), com o PDF, para a equipe ver o que foi quando o aluno responder. */
+   Recepção), com o PDF, para a equipe ver o que foi quando o aluno responder.
+   Desde 04/12/2026 quem recebe sai só das listas (os contatos que a recepção subiu pelo
+   Excel ou digitou), nunca da planilha de marcação; e o envio de sábado
+   (`disparaSabado`, chamado pelo relógio /api/cron/disparos) cria sozinho o disparo da
+   semana com o PDF que alguém deixou em config/disparo_sabado. */
 import 'server-only';
 import type { Firestore } from 'firebase-admin/firestore';
 import { adminArquivos } from '@/lib/firebase/admin';
@@ -16,9 +20,11 @@ import { leModelo } from '@/lib/whatsapp/modelos';
 import { IDIOMA, idDoModelo, limpaValor, modeloDaBiblioteca, preenche, NOME_DO_ESTADO } from '@/lib/dominio/modelos';
 import { variantesDoTelefone } from '@/lib/dominio/contato';
 import {
-  LOTE_DO_DISPARO, MODELO_DO_MATERIAL, TRAVA_DO_LOTE_MS, destinatariosDoDisparo, estadoDepoisDoLote, leLista,
-  podeComecarLote, primeiroNome, problemaDoArquivo, proximosDoLote, resumoDoDisparo,
-  type AlunoDoDisparo, type Disparo, type EnvioDoDisparo,
+  CRIANDO_VENCE_MS, ID_DO_SABADO, LOTE_DO_DISPARO, MODELO_DO_MATERIAL, TRAVA_DO_LOTE_MS, destinatariosDoDisparo, diaCurto,
+  diaEmChapeco, ehSabado, estadoDepoisDoLote, horaDoSabadoValida, leEnvioDeSabado, leLista, nomeDoArquivo, oQueFazNoSabado,
+  podeComecarLote, primeiroNome, problemaDoArquivo, proximosDoLote, resumoDoDisparo, semanaAberta, semanasParaGuardar,
+  vezDoSabado,
+  type Disparo, type EnvioDeSabado, type EnvioDoDisparo, type SemanaProgramada,
 } from '@/lib/dominio/disparos';
 import { descreveErro, falhou } from '@/lib/saude';
 
@@ -31,22 +37,13 @@ function textoDoMaterial(nome: string, assunto: string) {
   return m ? preenche(m.corpo, [primeiroNome(nome), assunto], m.campos) : `Material de ${assunto}`;
 }
 
-/** O telefone da conversa ligada a cada aluno: vale quando o cadastro não tem número. */
-async function fonesDasConversas(bd: Firestore) {
-  const snap = await bd.collection('conversas').where('alunoId', '!=', null).select('alunoId', 'waId').get();
-  const fones: Record<string, string> = {};
-  for (const d of snap.docs) {
-    const { alunoId, waId } = d.data() as { alunoId?: string; waId?: string };
-    if (alunoId && waId && !fones[alunoId]) fones[alunoId] = waId;
-  }
-  return fones;
-}
-
 export async function criaDisparo(bd: Firestore, p: {
   listaIds: string[];
   assunto: string;
   arquivo: { caminho: string; nome: string };
   quem: Quem;
+  /** o sábado (AAAA-MM-DD), quando é o envio de sábado */
+  sabado?: string;
 }): Promise<Resultado<{ id: string; total: number; fora: number }>> {
   if (!temConfig()) return { ok: false, erro: 'O WhatsApp ainda não está conectado.' };
 
@@ -69,11 +66,10 @@ export async function criaDisparo(bd: Firestore, p: {
   const listas = docs.filter((d) => d.exists).map((d) => leLista({ id: d.id, ...(d.data() as Record<string, unknown>) }));
   if (!listas.length) return { ok: false, erro: 'As listas escolhidas não existem mais.' };
 
-  const alunos = (await bd.collection('alunos').get()).docs
-    .map((d) => ({ ...(d.data() as AlunoDoDisparo), id: d.id }));
-  const membros = destinatariosDoDisparo(listas, alunos, await fonesDasConversas(bd));
+  /* só as listas: a planilha de marcação (alunos) não entra no disparo desde 04/12/2026 */
+  const membros = destinatariosDoDisparo(listas);
   if (!membros.destinatarios.length) {
-    return { ok: false, erro: 'Ninguém das listas escolhidas tem telefone para receber. Confira as listas.' };
+    return { ok: false, erro: 'Ninguém das listas escolhidas tem celular para receber. Confira as listas.' };
   }
 
   /* o PDF que a tela subiu: confere e manda para a Meta uma vez só */
@@ -100,6 +96,7 @@ export async function criaDisparo(bd: Firestore, p: {
     estado: 'enviando',
     criadoPor: p.quem,
     criadoEm: agora,
+    ...(p.sabado ? { sabado: p.sabado } : {}),
   };
   const ref = await bd.collection('disparos').add(semIndefinidos(disparo));
   return { ok: true, id: ref.id, total: envios.length, fora: membros.fora.length };
@@ -179,11 +176,11 @@ export interface ResultadoDoLote {
   pendentes: number;
 }
 
-/** Manda o próximo lote do disparo. Se outra chamada está com ele, só diz como está. */
-export async function mandaLote(bd: Firestore, id: string): Promise<Resultado<Omit<ResultadoDoLote, 'ok'>>> {
+/** Manda o próximo lote do disparo. Se outra chamada está com ele, só diz como está.
+    `ate` é a hora (em ms) em que o lote para de começar envios novos, para caber na rota. */
+export async function mandaLote(bd: Firestore, id: string, ate = Date.now() + 40_000): Promise<Resultado<Omit<ResultadoDoLote, 'ok'>>> {
   if (!/^[\w-]{1,128}$/.test(id)) return { ok: false, erro: 'Disparo inválido.' };
   const ref = bd.doc(`disparos/${id}`);
-  const inicio = Date.now();
 
   const pego = await bd.runTransaction(async (t) => {
     const s = await t.get(ref);
@@ -203,7 +200,7 @@ export async function mandaLote(bd: Firestore, id: string): Promise<Resultado<Om
      Só quem tem a trava escreve `envios`; Parar e Retomar só mexem no estado. */
   const envios = [...d.envios];
   for (const i of proximosDoLote(envios, LOTE_DO_DISPARO)) {
-    if (Date.now() - inicio > 40_000) break;     // folga para gravar antes dos 60 s da rota
+    if (Date.now() > ate) break;                 // folga para gravar antes dos 60 s da rota
     const agora = await ref.get();
     if ((agora.data() as Partial<Disparo> | undefined)?.estado !== 'enviando') break;
     envios[i] = await mandaUm(bd, d, envios[i]);
@@ -245,18 +242,159 @@ export async function mudaDisparo(bd: Firestore, id: string, para: 'parado' | 'e
   });
 }
 
-/** O relógio termina o que a tela deixou pela metade (aba fechada no meio do envio). */
-export async function continuaDisparos(bd: Firestore) {
+/** O relógio termina o que a tela deixou pela metade (aba fechada no meio do envio, ou
+    o envio de sábado, que ninguém está olhando). Para antes de `ate`. */
+export async function continuaDisparos(bd: Firestore, ate = Date.now() + 45_000) {
   const abertos = await bd.collection('disparos').where('estado', '==', 'enviando').limit(5).get();
   let lotes = 0;
   for (const doc of abertos.docs) {
-    if (lotes >= 2) break;
+    if (Date.now() > ate - 10_000) break;
     try {
-      const r = await mandaLote(bd, doc.id);
+      const r = await mandaLote(bd, doc.id, Math.min(ate, Date.now() + 40_000));
       if (r.ok && !r.ocupado) lotes += 1;
     } catch (e) {
       await falhou('disparo', descreveErro(e));
     }
   }
   return lotes;
+}
+
+/* ================= o envio de sábado (04/12/2026) ================= */
+
+const refDoSabado = (bd: Firestore) => bd.doc(`config/${ID_DO_SABADO}`);
+
+/** Muda a configuração dentro de uma transação, guardando só as semanas recentes. */
+async function mexeNoSabado<T>(
+  bd: Firestore,
+  muda: (cfg: EnvioDeSabado) => { cfg: EnvioDeSabado; volta: T } | { erro: string },
+): Promise<Resultado<{ volta: T }>> {
+  const ref = refDoSabado(bd);
+  return bd.runTransaction(async (t) => {
+    const cfg = leEnvioDeSabado((await t.get(ref)).data());
+    const r = muda(cfg);
+    if ('erro' in r) return { ok: false as const, erro: r.erro };
+    t.set(ref, semIndefinidos({ ...r.cfg, semanas: semanasParaGuardar(r.cfg.semanas, new Date()) }));
+    return { ok: true as const, volta: r.volta };
+  });
+}
+
+/** Liga, pausa e escolhe listas, hora e assunto do envio de sábado. */
+export async function programaSabado(bd: Firestore, p: {
+  ligado: boolean; hora: string; listaIds: string[]; assunto: string; quem: Quem;
+}): Promise<Resultado<{ volta: null }>> {
+  if (!horaDoSabadoValida(p.hora)) return { ok: false, erro: 'Escolha uma hora entre 7h e 20h.' };
+  const assunto = limpaValor(p.assunto).slice(0, 60);
+  if (!assunto) return { ok: false, erro: 'Escreva do que é o material, por exemplo conversation.' };
+  const ids = [...new Set(p.listaIds.filter((x) => /^[\w-]{1,128}$/.test(x)))];
+  if (p.ligado && !ids.length) return { ok: false, erro: 'Escolha pelo menos uma lista para o envio de sábado.' };
+  if (ids.length) {
+    const docs = await bd.getAll(...ids.map((id) => bd.doc(`listas_disparo/${id}`)));
+    if (docs.some((d) => !d.exists)) return { ok: false, erro: 'Uma das listas não existe mais. Escolha de novo.' };
+  }
+  return mexeNoSabado<null>(bd, (cfg) => ({
+    cfg: { ...cfg, ligado: p.ligado, hora: p.hora, listaIds: ids, assunto, atualizadoPor: p.quem.nome, atualizadoEm: new Date().toISOString() },
+    volta: null,
+  }));
+}
+
+/** O PDF da semana (ou tirar o PDF), e pular ou não aquele sábado. */
+export async function mudaSemana(bd: Firestore, p: {
+  semana: string; pdf?: { caminho: string; nome: string } | null; pular?: boolean; quem: Quem;
+}): Promise<Resultado<{ volta: null }>> {
+  if (!ehSabado(p.semana)) return { ok: false, erro: 'Esse dia não é sábado.' };
+  if (p.semana < diaEmChapeco(new Date())) return { ok: false, erro: 'Esse sábado já passou.' };
+
+  let pdf: SemanaProgramada['pdf'] | null | undefined;
+  if (p.pdf) {
+    const caminho = String(p.pdf.caminho || '');
+    if (!new RegExp(`^disparos/sabado-${p.semana}/[^/]{1,120}$`).test(caminho)) return { ok: false, erro: 'O PDF não subiu direito. Escolha o arquivo de novo.' };
+    const arquivo = adminArquivos().bucket().file(caminho);
+    const [existe] = await arquivo.exists();
+    if (!existe) return { ok: false, erro: 'O PDF não chegou ao sistema. Escolha o arquivo de novo.' };
+    const [meta] = await arquivo.getMetadata();
+    const tamanho = Number(meta.size) || 0;
+    const nome = nomeDoArquivo(p.pdf.nome);
+    const problema = problemaDoArquivo(nome, 'application/pdf', tamanho);
+    if (problema) return { ok: false, erro: problema };
+    const [comeco] = await arquivo.download({ start: 0, end: 4 });
+    if (new TextDecoder().decode(comeco.subarray(0, 5)) !== '%PDF-') return { ok: false, erro: 'O arquivo não é um PDF de verdade.' };
+    pdf = { caminho, nome, tamanho, por: p.quem.nome, em: new Date().toISOString() };
+  } else if (p.pdf === null) pdf = null;
+
+  return mexeNoSabado<null>(bd, (cfg) => {
+    const atual = cfg.semanas[p.semana] || {};
+    if (!semanaAberta(atual)) return { erro: 'O material deste sábado já saiu. Para mandar outro, use Enviar agora.' };
+    const nova: SemanaProgramada = { ...atual };
+    if (pdf) nova.pdf = pdf;
+    if (pdf === null) delete nova.pdf;
+    if (typeof p.pular === 'boolean') { if (p.pular) nova.pular = true; else delete nova.pular; }
+    /* o que não saiu por falta de PDF ou de lista tenta de novo no mesmo sábado */
+    if (nova.estado && nova.estado !== 'enviado') { delete nova.estado; delete nova.motivo; }
+    return { cfg: { ...cfg, semanas: { ...cfg.semanas, [p.semana]: nova } }, volta: null };
+  });
+}
+
+export type ResultadoDoSabado = { semana: string; estado: SemanaProgramada['estado']; disparoId?: string; motivo?: string };
+
+/**
+ * O envio de sábado. O relógio chama de 2 em 2 minutos: no sábado, da hora marcada às
+ * 21h, cria o disparo da semana com o PDF que deixaram. Com `semana`, é a pessoa pedindo
+ * na tela ("Enviar agora") num sábado que não saiu.
+ * Não manda em dobro: a semana fica "criando" numa transação antes, e o disparo leva a
+ * marca `sabado`; se a rodada cair no meio, a próxima acha o disparo pela marca.
+ */
+export async function disparaSabado(bd: Firestore, agora: Date, pedido?: { semana: string; quem: Quem }): Promise<ResultadoDoSabado | null> {
+  const ref = refDoSabado(bd);
+  const cfg = leEnvioDeSabado((await ref.get()).data());
+  const semana = pedido ? pedido.semana : vezDoSabado(cfg, agora);
+  if (!semana) return null;
+  if (pedido && (!ehSabado(semana) || semana > diaEmChapeco(agora))) {
+    return { semana, estado: undefined, motivo: 'Esse sábado ainda não chegou. Ele sai sozinho na hora marcada.' };
+  }
+
+  const anota = (s: SemanaProgramada) => mexeNoSabado<null>(bd, (c) => ({
+    cfg: { ...c, semanas: { ...c.semanas, [semana]: { ...(c.semanas[semana] || {}), ...s } } }, volta: null,
+  }));
+
+  const plano = oQueFazNoSabado(cfg, semana);
+  if (plano.faz !== 'enviar') {
+    const antes = cfg.semanas[semana]?.estado;
+    if (antes !== plano.faz) {
+      await anota({ estado: plano.faz, motivo: plano.motivo, em: agora.toISOString() });
+      if (plano.faz !== 'pulado') await falhou('disparo', `O envio de sábado ${diaCurto(semana)} não saiu: ${plano.motivo}`);
+    }
+    return { semana, estado: plano.faz, motivo: plano.motivo };
+  }
+
+  /* pega a semana: só uma rodada cria o disparo */
+  const pegou = await bd.runTransaction(async (t) => {
+    const c = leEnvioDeSabado((await t.get(ref)).data());
+    const s = c.semanas[semana] || {};
+    if (s.estado === 'enviado') return false;
+    if (s.estado === 'criando' && s.em && agora.getTime() - new Date(s.em).getTime() < CRIANDO_VENCE_MS) return false;
+    t.set(ref, semIndefinidos({ ...c, semanas: { ...c.semanas, [semana]: { ...s, estado: 'criando', em: agora.toISOString() } } }));
+    return true;
+  });
+  if (!pegou) return { semana, estado: 'criando' };
+
+  const ja = await bd.collection('disparos').where('sabado', '==', semana).limit(1).get();
+  if (!ja.empty) {
+    await anota({ estado: 'enviado', disparoId: ja.docs[0].id, em: agora.toISOString() });
+    return { semana, estado: 'enviado', disparoId: ja.docs[0].id };
+  }
+
+  const r = await criaDisparo(bd, {
+    listaIds: cfg.listaIds,
+    assunto: cfg.assunto,
+    arquivo: { caminho: plano.pdf.caminho, nome: plano.pdf.nome },
+    quem: pedido?.quem || { uid: 'sabado', nome: 'Envio de sábado' },
+    sabado: semana,
+  });
+  if (!r.ok) {
+    await anota({ estado: 'falhou', motivo: r.erro, em: agora.toISOString() });
+    await falhou('disparo', `O envio de sábado ${diaCurto(semana)} não saiu: ${r.erro}`);
+    return { semana, estado: 'falhou', motivo: r.erro };
+  }
+  await anota({ estado: 'enviado', disparoId: r.id, em: agora.toISOString() });
+  return { semana, estado: 'enviado', disparoId: r.id };
 }
