@@ -25,6 +25,7 @@ export interface Perfil {
   daAula?: boolean;        // papel professor já dá aula; coordenação marca se der
   cor?: string;            // #RRGGBB
   avatar?: Partial<Avatar>; // o bonequinho (lido por leAvatar)
+  trocarSenha?: boolean;   // login novo ou Senha nova: o sistema pede a senha da pessoa antes de abrir (04/12/2026)
   teste?: boolean;         // professor fictício da semente da agenda
 }
 

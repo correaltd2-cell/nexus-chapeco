@@ -4,7 +4,7 @@
    entra a barra de abas embaixo.
    A trava de rota vale aqui E nas regras do Firestore, porque esconder o item do
    menu não é acesso negado. */
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Ic, SpriteDeIcones } from '@/componentes/icones';
@@ -18,6 +18,7 @@ import { AvisoDeMensagem } from '@/componentes/avisos';
 import Logo from '@/componentes/logo';
 import { BonecoNoCirculo } from '@/componentes/avatar';
 import Tchau from '@/componentes/tchau';
+import { CriaSuaSenha } from '@/componentes/senha';
 import { leAvatar } from '@/lib/dominio/avatar';
 import { useCorDoMenu, useLarguraDoMenu } from '@/componentes/preferencias';
 
@@ -42,7 +43,9 @@ const GRUPOS: { titulo: string; modulos: Modulo[] }[] = [
 const NO_CELULAR: Modulo[] = ['conversas', 'disparos', 'painel', 'ajustes', 'quadros'];
 
 export default function CascaDoSistema({ children }: { children: React.ReactNode }) {
-  const { estado, perfil, sair } = useSessao();
+  const { estado, perfil, usuario, sair } = useSessao();
+  /* a senha nova já foi salva nesta aba, mesmo que a marca do perfil ainda não tenha saído */
+  const [senhaCriada, setSenhaCriada] = useState(false);
   const { escuro, setTema } = useTema();
   const [largura, setLargura] = useLarguraDoMenu();
   const [corDoMenu] = useCorDoMenu();
@@ -77,6 +80,13 @@ export default function CascaDoSistema({ children }: { children: React.ReactNode
 
   if (estado !== 'dentro' || !perfil) {
     return <div className="carregando" role="status">Carregando...</div>;
+  }
+
+  /* primeiro acesso (04/12/2026): o login criado em Configurações, Equipe (ou a Senha
+     nova de lá) nasce com a senha gerada pelo sistema; antes de abrir, a pessoa cria a
+     dela. Na demonstração e na simulação não há login, então não há senha a criar. */
+  if (perfil.trocarSenha && usuario && !modoDemo && !senhaCriada) {
+    return <CriaSuaSenha aoTrocar={() => setSenhaCriada(true)} />;
   }
 
   /* o professor só tinha a agenda, que saiu deste sistema em 03/12/2026 */

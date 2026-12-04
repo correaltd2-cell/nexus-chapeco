@@ -1,7 +1,9 @@
 /* Equipe: criar login, trocar papel, tirar e devolver acesso, dar senha nova.
    Tudo com a chave de servico, porque o navegador nao pode criar usuario. A senha
    provisoria aparece UMA vez na tela de quem criou: nao depende de SMTP configurado,
-   e nao fica guardada em lugar nenhum.
+   e nao fica guardada em lugar nenhum. Desde 04/12/2026 ela vale só até o primeiro
+   acesso: o perfil ganha trocarSenha e o sistema pede a senha da pessoa antes de abrir
+   (componentes/senha.tsx).
 
    Quem tem historico nao é apagado, é desativado: conversa, cartao e correcao de
    prova apontam para o uid, e apagar deixaria buraco no registro do aluno.
@@ -101,6 +103,8 @@ export async function POST(req: Request) {
         setores: setoresQueAtende({ papel, setores: corpo.setores || [] }),
         avisaNoWhats: false,
         ativo: true,
+        /* no primeiro acesso o sistema pede a senha da pessoa (04/12/2026) */
+        trocarSenha: true,
         criadoEm: new Date().toISOString(),
       });
       return NextResponse.json({ ok: true, uid: usuario.uid, senha });
@@ -135,7 +139,7 @@ export async function POST(req: Request) {
     try {
       await auth.createUser({ uid: corpo.uid, email, password: senha, displayName: dados.nome || email });
       await auth.setCustomUserClaims(corpo.uid, { papel });
-      await ref.update({ email, papel, setores: setoresQueAtende({ papel, setores: corpo.setores ?? dados.setores ?? [] }), ativo: true });
+      await ref.update({ email, papel, setores: setoresQueAtende({ papel, setores: corpo.setores ?? dados.setores ?? [] }), ativo: true, trocarSenha: true });
       return NextResponse.json({ ok: true, uid: corpo.uid, senha });
     } catch (e) {
       const codigo = (e as { code?: string }).code || '';
@@ -153,6 +157,8 @@ export async function POST(req: Request) {
       if (semLogin(e)) return erro('Essa pessoa ainda não tem login. Use Criar login na linha dela.');
       return recusa(e, 'gerar a senha');
     }
+    /* a senha gerada é provisória: no próximo acesso a pessoa cria a dela */
+    await bd.doc(`perfis/${corpo.uid}`).set({ trocarSenha: true }, { merge: true });
     return NextResponse.json({ ok: true, senha });
   }
 

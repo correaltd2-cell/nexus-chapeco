@@ -8,6 +8,7 @@ import { entraNaSimulacao, saiDaSimulacao } from '@/lib/dados/simulacao';
 import { useSessao, useTema, type Tema } from '@/componentes/sessao';
 import { avisa } from '@/componentes/aviso';
 import { Ic } from '@/componentes/icones';
+import { MudarSenha } from '@/componentes/senha';
 import { ehGestao, NOME_PAPEL, NOME_SETOR, QUADROS_LIGADOS, SETORES } from '@/lib/dominio/acessos';
 import { leAtendimento, type ConfigDoAtendimento } from '@/lib/dominio/config';
 import { ASSINATURA_MAXIMO, nomeDaAssinatura } from '@/lib/dominio/assinatura';
@@ -34,8 +35,8 @@ const PAPEIS: Papel[] = ['admin', 'gestor', 'recepcao', 'coordenacao', 'professo
 const OQUEVE: Record<Papel, string> = {
   admin: 'Vê e mexe em tudo, inclusive configurações e equipe.',
   gestor: 'Vê e mexe em tudo da operação, inclusive configurações e equipe.',
-  recepcao: 'Vê todas as conversas e atende a Recepção, onde toda conversa cai.',
-  coordenacao: 'Vê só as conversas dos setores marcados.',
+  recepcao: 'Vê todas as conversas e os Disparos e atende a Recepção, onde toda conversa cai. Nas configurações, só a conta, a senha e a assinatura dela.',
+  coordenacao: 'Vê só as conversas dos setores marcados. Nas configurações, só a conta, a senha e a assinatura dela.',
   professor: 'Não vê conversas. Com a agenda fora do sistema (03/12/2026), fica sem tela.',
 };
 
@@ -109,7 +110,7 @@ export default function Configuracoes() {
     <div className="cfg">
       <header className="cfg-h">
         <h1>Configurações</h1>
-        <p>O que a escola muda sozinha, sem precisar de mim.</p>
+        <p>{gestao ? 'O que a escola muda sozinha, sem precisar de mim.' : 'Sua conta, sua senha e o jeito do sistema neste aparelho.'}</p>
       </header>
 
       {perfil && (
@@ -118,11 +119,15 @@ export default function Configuracoes() {
       )}
 
       {perfil && !modoDemo && <SuaConta nome={perfil.nome} email={perfil.email} papel={NOME_PAPEL[perfil.papel]} aoSair={() => void sair()} />}
-      <Atendimento valor={atendimento} podeMexer={gestao} aoSalvar={salvaAtendimento} />
+      {/* 04/12/2026, pedido do cliente: "somente eu e o Jaziel podemos ter acesso a mudar as
+          questões administrativas". Quem não é da administração não vê nem a leitura do
+          atendimento, do automático e dos modelos: só o que é dela. As regras do Firestore
+          já não deixavam gravar (config e templates são da gestão). */}
+      {gestao && <Atendimento valor={atendimento} podeMexer={gestao} aoSalvar={salvaAtendimento} />}
       {perfil && <SuaAssinatura perfil={perfil} ligada={atendimento.assinarMensagens} />}
       {perfil && <SeuBoneco key={perfil.id} perfil={perfil} />}
-      <AtendimentoAutomatico salva={automatico} podeMexer={gestao} chama={chama} perfis={perfis} />
-      <ModelosDeMensagem gestao={gestao} chama={chama} />
+      {gestao && <AtendimentoAutomatico salva={automatico} podeMexer={gestao} chama={chama} perfis={perfis} />}
+      {gestao && <ModelosDeMensagem gestao={gestao} chama={chama} />}
       <Aparencia tema={tema} setTema={setTema} />
       <AvisosNoAparelho gestao={gestao} />
       {gestao && <Equipe perfis={perfis} eu={perfil} chama={chama} />}
@@ -130,8 +135,11 @@ export default function Configuracoes() {
       {gestao && <WhatsApp chama={chama} />}
       {!gestao && (
         <section className="bl">
-          <p className="bt">Equipe e WhatsApp</p>
-          <p className="vz">Quem monta a equipe e liga o WhatsApp é a administração.</p>
+          <p className="bt">O resto das configurações</p>
+          <p className="vz">
+            O atendimento automático, os modelos de mensagem, a equipe e o WhatsApp são da
+            administração. Se precisar mudar algo ali, fale com ela.
+          </p>
         </section>
       )}
     </div>
@@ -151,6 +159,7 @@ function SuaConta({ nome, email, papel, aoSair }: { nome: string; email: string;
         </span>
         <button type="button" className="btn" onClick={aoSair}><Ic n="sair" />Sair da conta</button>
       </div>
+      <MudarSenha />
       <p className="vz">
         O login vale só enquanto a aba está aberta. Quem marcou Continuar conectado na
         entrada fica entrando direto neste aparelho até tocar em Sair da conta.
@@ -497,7 +506,8 @@ function Equipe({ perfis, eu, chama }: {
           <p className="obs">{OQUEVE[papel]}</p>
           <EscolheSetores papel={papel} valor={setores} muda={setSetores} />
           <p className="obs">
-            A senha provisória aparece aqui uma vez, para você passar à pessoa. Ela não fica guardada.
+            A senha provisória aparece aqui uma vez, para você passar à pessoa. Ela não fica guardada,
+            e no primeiro acesso o sistema pede para a pessoa criar a senha dela.
             Quem já está na lista abaixo (como os professores que vieram do ELLO) ganha o login
             pela própria linha, para não ficar em dobro.
           </p>
@@ -514,7 +524,7 @@ function Equipe({ perfis, eu, chama }: {
         <div className="senha">
           <b>Senha provisória de {deQuem}</b>
           <code>{senha}</code>
-          <span>Passe para a pessoa e peça que troque no primeiro acesso. Esta tela não mostra de novo.</span>
+          <span>Passe para a pessoa. No primeiro acesso o sistema pede para ela criar a senha dela. Esta tela não mostra de novo.</span>
         </div>
       )}
       {erro && <p className="erro" style={{ padding: '0 18px 10px' }}>{erro}</p>}
@@ -530,6 +540,7 @@ function Equipe({ perfis, eu, chama }: {
               {NOME_PAPEL[p.papel]}
               {setoresQueAtende(p).length ? `, atende ${setoresQueAtende(p).map((s) => NOME_SETOR[s]).join(', ')}` : ''}
               {logins && !logins[p.id] ? ', sem login' : ''}
+              {p.trocarSenha && (!logins || logins[p.id]) ? ', ainda com a senha provisória' : ''}
               {p.ativo ? '' : ', sem acesso'}
               {p.criadoEm ? `, desde ${dataBR(p.criadoEm)}` : ''}
               {p.avisaNoWhats && p.telefone && setoresDoAviso(p).length
