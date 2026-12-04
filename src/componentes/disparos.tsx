@@ -16,7 +16,7 @@ import { dataHoraBR, telefoneLegivel } from '@/lib/dominio/formato';
 import { NOME_DO_ESTADO, idDoModelo, modeloDaBiblioteca, preenche, type SituacaoDoModelo } from '@/lib/dominio/modelos';
 import {
   ASSUNTO_PADRAO, MODELO_DO_MATERIAL, NOME_DO_ESTADO_DO_DISPARO, alunosDaLista, contaDoNivel, destinatariosDoDisparo,
-  destinoDoAluno, leAvulso, leLista, listaParaGravar, niveisDosAlunos, nomeDoArquivo, primeiroNome, problemaDoArquivo,
+  destinoDoAluno, leAvulso, leLista, listaParaGravar, niveisDosAlunos, nomeDoArquivo, oQueFaltaNoDisparo, primeiroNome, problemaDoArquivo,
   quantosPorNivel, resumoDoDisparo,
   type AlunoDoDisparo, type Disparo, type EnvioDoDisparo, type ListaDeDisparo,
 } from '@/lib/dominio/disparos';
@@ -217,6 +217,7 @@ function NovoDisparo({ listas, alunos, fones, modelo, usuario, nomeDeQuem, uid, 
   const exemplo = membros.destinatarios[0]?.nome || 'Ana';
   const corpo = modeloDaBiblioteca(MODELO_DO_MATERIAL)?.corpo || '';
   const pronto = aprovado && total > 0 && Boolean(arquivo) && assunto.trim().length > 0;
+  const falta = oQueFaltaNoDisparo({ modeloAprovado: aprovado, listas: daVez.length, numeros: total, temPdf: Boolean(arquivo), assunto });
 
   function escolhe(f: File | undefined) {
     setErro(''); setConfirma(false);
@@ -330,10 +331,10 @@ function NovoDisparo({ listas, alunos, fones, modelo, usuario, nomeDeQuem, uid, 
 
       {erro && <p className="erro" role="alert">{erro}</p>}
       <div className="dsp-acoes">
-        <p className="obs">
+        <p className={falta && !confirma ? 'obs dsp-falta' : 'obs'} aria-live="polite">
           {confirma
             ? `Confere: ${plural(total, 'número recebe', 'números recebem')} o PDF agora, pelo modelo aprovado. Não dá para desfazer.`
-            : 'Sai mesmo para quem está fora da janela de 24 horas. Cada envio aparece na conversa do aluno.'}
+            : falta || 'Sai mesmo para quem está fora da janela de 24 horas. Cada envio aparece na conversa do aluno.'}
         </p>
         {confirma && <button type="button" className="btn" onClick={() => setConfirma(false)} disabled={Boolean(indo)}>Voltar</button>}
         <button type="submit" className="btn p" disabled={!pronto || Boolean(indo)}>

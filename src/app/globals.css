@@ -2505,3 +2505,4 @@ textarea.alu-g-ed{height:auto;min-height:110px;min-width:260px;padding:8px;resiz
 .frm.senha-f{border-top:1px solid var(--line);padding-top:14px}
 .senha-lin .btn{flex:none}
 .frm .login-manter{display:flex;font-size:13.5px;color:var(--text);margin:2px 0 0}
+.dsp-falta{color:var(--text);font-weight:600}

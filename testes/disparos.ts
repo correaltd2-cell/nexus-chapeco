@@ -1,6 +1,7 @@
 /* Prova dos disparos: quem entra na lista, para que número vai e o andamento.
    Rodar:  node --experimental-strip-types testes/disparos.ts  */
 import {
+  oQueFaltaNoDisparo,
   alunosDaLista, destinatariosDoDisparo, destinoDoAluno, estadoDepoisDoLote, leAvulso, leLista, listaParaGravar,
   niveisDosAlunos, nomeDoArquivo, pdfDeExemplo, podeComecarLote, podeDisparar, primeiroNome, problemaDoArquivo, proximosDoLote,
   quantosPorNivel, contaDoNivel, resumoDoDisparo, telefoneDeEnvio,
@@ -160,6 +161,14 @@ const semArquivo = situacaoDaMeta({
   components: [{ type: 'HEADER', format: 'TEXT', text: 'Nexus' }, { type: 'BODY', text: 'Oi, {{1}}!' }],
 }, '2026-12-03T00:00:00Z');
 igual('cabeçalho de texto não é arquivo', semArquivo.temArquivo, false);
+
+const base = { modeloAprovado: true, listas: 1, numeros: 1, temPdf: true, assunto: 'conversation' };
+igual('falta: tudo pronto, nada falta', oQueFaltaNoDisparo(base), null);
+igual('falta: lista sem tocar e PDF sem escolher (o print de 04/12)', oQueFaltaNoDisparo({ ...base, listas: 0, numeros: 0, temPdf: false }),
+  'Para enviar, falta tocar numa lista (ela fica laranja) e escolher o PDF.');
+igual('falta: lista sem ninguém com celular', oQueFaltaNoDisparo({ ...base, numeros: 0 }), 'Para enviar, falta alguém com celular nas listas escolhidas.');
+igual('falta: modelo, PDF e assunto', oQueFaltaNoDisparo({ ...base, modeloAprovado: false, temPdf: false, assunto: ' ' }),
+  'Para enviar, falta a Meta aprovar o modelo, escolher o PDF e dizer do que é o material.');
 
 if (falhas) {
   console.log(`disparos: ${falhas} caso(s) falharam`);

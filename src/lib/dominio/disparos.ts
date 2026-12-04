@@ -250,6 +250,23 @@ export function problemaDoArquivo(nome: string, tipo: string, tamanho: number) {
 }
 
 /** O nome que o aluno vê no WhatsApp e que vai no caminho do Storage. */
+/** O que ainda falta para o Enviar funcionar, em português (04/12/2026: o botão ficava
+    apagado sem dizer por quê, e "não deixa enviar" era só a lista sem tocar e o PDF sem
+    escolher). Nulo quando já dá para enviar. */
+export function oQueFaltaNoDisparo(o: {
+  modeloAprovado: boolean; listas: number; numeros: number; temPdf: boolean; assunto: string;
+}): string | null {
+  const falta: string[] = [];
+  if (!o.modeloAprovado) falta.push('a Meta aprovar o modelo');
+  if (!o.listas) falta.push('tocar numa lista (ela fica laranja)');
+  else if (!o.numeros) falta.push('alguém com celular nas listas escolhidas');
+  if (!o.temPdf) falta.push('escolher o PDF');
+  if (!o.assunto.trim()) falta.push('dizer do que é o material');
+  if (!falta.length) return null;
+  const junta = falta.length === 1 ? falta[0] : `${falta.slice(0, -1).join(', ')} e ${falta[falta.length - 1]}`;
+  return `Para enviar, falta ${junta}.`;
+}
+
 export function nomeDoArquivo(nome: string) {
   const base = (nome || 'material')
     .normalize('NFD').replace(/[̀-ͯ]/g, '')
