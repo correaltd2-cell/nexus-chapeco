@@ -614,6 +614,31 @@ textarea.cx{display:block;resize:vertical;min-height:76px;line-height:1.45;font-
 .w.out.p .b::before{right:-8px;clip-path:polygon(0 0,100% 0,0 100%)}
 .b .nm{display:block;font-size:12.5px;font-weight:600;color:var(--balao-nome);margin-bottom:2px}
 .b .tx{white-space:pre-wrap}
+/* só emoji (até 3) sai grande, como no WhatsApp */
+.b .tx.emo-g{display:block;line-height:1.15;padding-top:2px}
+.b .tx.emo-g.n1{font-size:46px}
+.b .tx.emo-g.n2{font-size:38px}
+.b .tx.emo-g.n3{font-size:32px}
+/* figurinha: solta, sem balão nem pontinha; a hora vai numa pílula embaixo */
+.w.fig .b{background:none;box-shadow:none;padding:0}
+.w.fig.p .b::before{display:none}
+.w.fig .b .mt{
+  float:none;display:inline-flex;margin:2px 0 0;padding:1px 7px;border-radius:999px;
+  background:var(--balao-in);box-shadow:var(--balao-sombra);
+}
+.w.out.fig .b{display:flex;flex-direction:column;align-items:flex-end}
+.mid-fig{display:block;width:150px;height:150px}
+.mid-fig img{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.18))}
+.mid-espera.fig{width:150px;height:150px;border-radius:18px}
+.fig-salva{
+  align-self:flex-start;display:inline-flex;align-items:center;gap:5px;margin-top:3px;padding:3px 9px;border-radius:999px;
+  font-size:11.5px;font-weight:600;color:var(--balao-meta);background:var(--balao-in);box-shadow:var(--balao-sombra);
+  opacity:0;transition:opacity .12s;
+}
+.fig-salva .ic{width:13px;height:13px}
+.w.fig:hover .fig-salva,.fig-salva:focus-visible{opacity:1}
+.fig-salva:hover{color:var(--solar-deep)}
+@media (hover:none){.fig-salva{opacity:1}}
 .b .mt{
   float:right;margin:8px 0 -5px 12px;font-size:11px;line-height:15px;color:var(--balao-meta);
   display:inline-flex;align-items:center;gap:3px;font-variant-numeric:tabular-nums;
@@ -637,7 +662,12 @@ textarea.cx{display:block;resize:vertical;min-height:76px;line-height:1.45;font-
 .cmp .campo .ib{color:var(--balao-meta);width:38px;height:38px}
 .cmp .campo .ib:hover,.cmp .campo .ib[aria-expanded="true"]{background:var(--wa-sel);color:var(--text)}
 .cmp .campo .ib.tem{color:var(--wa-verde)}
-.cmp input{flex:1;min-width:0;border:0;background:none;padding:9px 4px;outline:0;font-size:15px}
+.cmp input,.cmp textarea{flex:1;min-width:0;border:0;background:none;padding:9px 4px;outline:0;font-size:15px}
+/* a caixa de várias linhas: cresce com o texto (até umas 6 linhas) e rola dali */
+.cmp textarea{resize:none;font:inherit;font-size:15px;line-height:20px;height:38px;max-height:150px;overflow-y:auto;align-self:center;color:inherit}
+.cmp .campo{align-items:flex-end}
+.cmp textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmp .campo .ib{flex:none}
 .cmp .envia{
   width:46px;height:46px;border-radius:50%;color:#fff;display:grid;place-items:center;flex:none;
   background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.35),transparent 45%),var(--wa-verde);
@@ -647,14 +677,122 @@ textarea.cx{display:block;resize:vertical;min-height:76px;line-height:1.45;font-
 .cmp .envia .ic{width:20px;height:20px;stroke-width:2}
 .cmp .envia:hover{filter:brightness(1.07)}
 .cmp .envia:disabled{opacity:.5;cursor:default}
-/* emojis: os de uso de toda hora numa grade só, sem biblioteca */
+/* emojis e figurinhas (04/12/2026): o painel do WhatsApp, por cima da conversa, com
+   abas, busca, categorias e a grade que rola. Fica aberto: cada toque põe um emoji. */
 .emo{
-  position:absolute;bottom:62px;left:max(12px,var(--gutter));z-index:40;
-  display:grid;grid-template-columns:repeat(8,38px);gap:2px;padding:8px;
-  background:var(--surface);border-radius:18px;box-shadow:var(--shadow-2);
+  position:absolute;bottom:calc(100% - 2px);left:max(12px,var(--gutter));z-index:40;
+  width:min(392px,calc(100% - 24px));height:min(420px,62vh);display:flex;flex-direction:column;
+  background:var(--surface);border-radius:18px;box-shadow:var(--shadow-2);overflow:hidden;
 }
-.emo button{width:38px;height:38px;border-radius:10px;font-size:22px;line-height:1}
-.emo button:hover{background:var(--surface-3)}
+.emo-abas{display:flex;align-items:center;gap:4px;padding:8px 8px 4px 10px;flex:none}
+.emo-abas [role="tab"]{
+  display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;
+  font-size:13px;font-weight:600;color:var(--muted);
+}
+.emo-abas [role="tab"] .ic{width:16px;height:16px}
+.emo-abas [role="tab"]:hover{background:var(--surface-3);color:var(--text)}
+.emo-abas [role="tab"][aria-selected="true"]{background:var(--solar-wash);color:var(--solar-deep)}
+.emo-abas .emo-x{margin-left:auto;width:34px;height:34px}
+.emo-busca{
+  display:flex;align-items:center;gap:8px;margin:4px 10px 6px;padding:0 12px;height:38px;flex:none;
+  background:var(--surface-2);border-radius:999px;color:var(--muted);
+}
+.emo-busca .ic{width:16px;height:16px;flex:none}
+.emo-busca input{flex:1;min-width:0;border:0;background:none;outline:0;font-size:14px;color:var(--text)}
+.emo-busca:focus-within{box-shadow:0 0 0 2px var(--solar-line)}
+.emo-cats{display:flex;justify-content:space-between;gap:2px;padding:0 8px 4px;flex:none;border-bottom:1px solid var(--line)}
+.emo-cats button{
+  flex:1;height:34px;border-radius:9px;font-size:18px;line-height:1;opacity:.55;
+  filter:grayscale(.7);transition:opacity .12s;box-shadow:inset 0 -2px 0 transparent;
+}
+.emo-cats button:hover{opacity:.9;filter:none;background:var(--surface-3)}
+.emo-cats button[aria-current="true"]{opacity:1;filter:none;box-shadow:inset 0 -2px 0 var(--solar)}
+.emo-rolo{flex:1;min-height:0;overflow-y:auto;padding:2px 8px 10px;overscroll-behavior:contain}
+.emo-t{
+  position:sticky;top:0;z-index:1;background:var(--surface);
+  font-size:11.5px;font-weight:600;color:var(--muted-2);padding:8px 4px 4px;
+}
+.emo-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:1px}
+.emo-e{height:40px;border-radius:10px;font-size:25px;line-height:1;display:grid;place-items:center}
+.emo-e:hover,.emo-e:focus-visible{background:var(--surface-3)}
+.emo-e:active{transform:scale(.88)}
+.emo-vz{color:var(--muted);font-size:13px;padding:18px 8px;text-align:center}
+
+/* figurinhas: a grade das que dá para mandar */
+.emo-rolo.fg{padding-top:0}
+.fg-t{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fg-t .tx-btn{font-size:12px;padding:3px 8px}
+.fg-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;padding:2px 0 6px}
+.fg-it{position:relative;display:block}
+.fg-b{display:block;width:100%;aspect-ratio:1;border-radius:12px;padding:6px}
+.fg-b:hover,.fg-b:focus-visible{background:var(--surface-3)}
+.fg-b:active{transform:scale(.94)}
+.fg-b img{width:100%;height:100%;object-fit:contain;display:block}
+.fg-espera{display:block;width:100%;height:100%;border-radius:10px;background:rgba(128,128,128,.13)}
+.fg-acao{
+  position:absolute;top:2px;right:2px;min-width:26px;height:26px;border-radius:999px;padding:0 6px;
+  display:grid;place-items:center;background:var(--surface);color:var(--muted);box-shadow:var(--shadow);
+  font-size:11.5px;font-weight:700;opacity:0;transition:opacity .12s;
+}
+.fg-acao .ic{width:14px;height:14px}
+.fg-it:hover .fg-acao,.fg-acao:focus-visible,.fg-acao.confirma{opacity:1}
+.fg-acao:not(.tira):hover{color:var(--solar-deep)}
+.fg-acao.tira:hover{color:var(--alert)}
+.fg-acao.confirma{background:var(--alert);color:#fff}
+@media (hover:none){.fg-acao{opacity:1}}
+.fg-erro{margin:4px 4px 8px}
+
+/* respostas rápidas: a lista do "/" em cima da caixa de escrever */
+.rr-menu{
+  position:absolute;bottom:calc(100% - 2px);left:max(12px,var(--gutter));right:max(12px,var(--gutter));z-index:40;
+  max-width:560px;background:var(--surface);border-radius:16px;box-shadow:var(--shadow-2);overflow:hidden;
+  display:flex;flex-direction:column;max-height:min(330px,52vh);
+}
+.rr-cab{display:flex;align-items:center;gap:10px;padding:9px 8px 7px 14px;border-bottom:1px solid var(--line);flex:none}
+.rr-cab b{font-size:13px;font-weight:700}
+.rr-cab small{color:var(--muted-2);font-size:11.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rr-cab .tx-btn{font-size:12.5px}
+.rr-lista{overflow-y:auto;padding:4px;overscroll-behavior:contain}
+.rr-it{display:grid;grid-template-columns:minmax(80px,auto) minmax(0,1fr);gap:12px;align-items:baseline;padding:8px 10px;border-radius:10px;cursor:pointer}
+.rr-it b{font-family:var(--fonte-dados);font-size:13px;font-weight:600;color:var(--solar-deep)}
+.rr-it span{color:var(--text);font-size:13.5px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:pre-line}
+.rr-it.at{background:var(--solar-wash)}
+.rr-vazio{padding:14px;color:var(--muted);font-size:13px}
+.rr-vazio .tx-btn{padding:3px 6px}
+
+/* o cadastro das respostas: na janela por cima da conversa e em Configurações */
+.rr-mod{width:min(640px,100%);overflow:hidden}
+.rr-mod-h{display:flex;align-items:flex-start;gap:12px;padding:18px 14px 6px 22px}
+.rr-mod-h>span{flex:1}
+.rr-mod-h b{display:block;font-family:var(--fonte-display);font-size:20px;font-weight:800;letter-spacing:-.02em}
+.rr-mod-h small{color:var(--muted);font-size:12.5px}
+.rr-mod .rr-cad{padding:8px 22px 22px}
+.rr-cad{display:flex;flex-direction:column;gap:10px}
+.rr-nova{align-self:flex-start}
+.rr-form{background:var(--surface);border-radius:16px;padding:14px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px}
+.rr-form-l{display:flex;flex-direction:column;gap:5px}
+.rr-form-l .cmp-l{font-size:12px;font-weight:600;color:var(--muted)}
+.rr-form textarea.cx{resize:vertical;min-height:90px;line-height:1.45}
+.rr-atalho-cx{display:flex;align-items:center;gap:4px;max-width:280px}
+.rr-atalho-cx>span{font-family:var(--fonte-dados);font-weight:700;color:var(--solar-deep);font-size:16px}
+.rr-atalho-cx .cx{font-family:var(--fonte-dados)}
+.rr-form .acoes{display:flex;gap:8px;justify-content:flex-end}
+.rr-form .erro{margin:0}
+.rr-busca{display:flex;align-items:center;gap:8px;padding:0 12px;height:38px;border-radius:999px;background:var(--surface-2);color:var(--muted)}
+.rr-busca .ic{width:16px;height:16px}
+.rr-busca input{flex:1;min-width:0;border:0;background:none;outline:0;font-size:14px;color:var(--text)}
+.rr-itens{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.rr-itens li{display:flex;gap:10px;align-items:flex-start;background:var(--surface);border-radius:14px;padding:10px 10px 10px 14px;box-shadow:var(--shadow)}
+.rr-itens li.at{box-shadow:0 0 0 2px var(--solar-line)}
+.rr-co{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rr-co b{font-family:var(--fonte-dados);font-size:13px;color:var(--solar-deep)}
+.rr-co span{font-size:13.5px;white-space:pre-wrap;overflow-wrap:anywhere}
+.rr-co small{color:var(--muted-2);font-size:11.5px}
+.rr-bts{display:flex;gap:6px;flex:none}
+.rr-bts .btn{padding:5px 11px;font-size:12.5px}
+.bl .rr-cad{padding:4px 18px 16px}
+.bl .rr-itens li{background:var(--surface-2);box-shadow:none}
+.bl .rr-form{background:var(--surface-2);box-shadow:none}
 .pe{
   display:flex;gap:8px 12px;align-items:center;justify-content:space-between;flex-wrap:wrap;flex:none;
   padding:12px 16px;background:var(--wa-barra);color:var(--muted);
@@ -1394,7 +1532,10 @@ textarea.cx.ms-descricao{min-height:170px;max-height:60vh;resize:vertical;line-h
   .busca{margin-left:max(16px,env(safe-area-inset-left,0px));margin-right:max(16px,env(safe-area-inset-right,0px));padding-left:13px;padding-right:13px}
   .ch,.cmp,.pe,.fx,.rolo{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
   .w{max-width:84%}
-  .emo{grid-template-columns:repeat(7,38px)}
+  .emo,.rr-menu{left:8px;right:8px;width:auto;max-width:none}
+  .emo{height:min(380px,56vh)}
+  .rr-it{grid-template-columns:minmax(0,1fr);gap:2px}
+  .rr-cab small{display:none}
   .so-largo{display:none}
   .bt-linha{grid-template-columns:18px minmax(0,1fr)}
   .bt-linha select{grid-column:2}

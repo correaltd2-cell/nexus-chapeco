@@ -2,7 +2,7 @@
 /* O atendimento. Arranjo de aplicativo de mensagens de proposito: o time ja sabe usar.
    Le do Firestore em tempo real; manda pela rota /api/whatsapp/enviar, que é quem
    tem o segredo. */
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { assina, assinaFiltro, atualiza, cria, modoDemo } from '@/lib/dados/fonte';
 import { assinaConversas } from '@/lib/dados/conversas';
@@ -21,6 +21,14 @@ import { leAtendimento } from '@/lib/dominio/config';
 import { nomeDaAssinatura } from '@/lib/dominio/assinatura';
 import { Cronometro, MidiaNaBolha, PreviaDoAnexo, useGravador } from '@/componentes/midia';
 import { marcaConversaNaTela } from '@/componentes/avisos';
+import { PainelDeEmojis, useColecaoDeFigurinhas } from '@/componentes/emojis';
+import { JanelaDeRespostas, MenuDeRespostas } from '@/componentes/respostas-rapidas';
+import {
+  ID_DAS_RESPOSTAS, aplicaResposta, consultaNoRascunho, filtraRespostas, leRespostas, podeCuidarDasRespostas,
+  preencheResposta, primeiroNomeDoContato, type RespostaRapida,
+} from '@/lib/dominio/respostas';
+import { insereNoCursor, soEmojis } from '@/lib/dominio/emojis';
+import { ID_DAS_FIGURINHAS, PREVIA_DA_FIGURINHA, leFigurinhas } from '@/lib/dominio/figurinhas';
 import { ref as refArquivo, uploadBytes } from 'firebase/storage';
 import { arquivos } from '@/lib/firebase/cliente';
 import { caminhoDaMidia, comoEnviar, previaDaMidia } from '@/lib/dominio/midia';
@@ -34,10 +42,6 @@ import {
   corta, diaPorExtenso, hora, iniciais, janelaAberta, mesmoDia, paraCampoDeHora, quando, tomDoNome,
 } from '@/lib/dominio/formato';
 import type { Conversa, Mensagem, MensagemAgendada, Setor } from '@/lib/dominio/tipos';
-
-/* os emojis de toda hora, numa grade só: sem biblioteca, sem rede */
-const EMOJIS = ['😊', '🙂', '😉', '😄', '😂', '🥰', '😍', '🤗', '🙏', '👍', '👏', '🙌', '💪', '👋', '✅', '🎉',
-  '❤️', '🧡', '⭐', '🔥', '💯', '🤔', '😅', '😢', '📚', '✏️', '📝', '📅', '⏰', '📍', '📞', '💬'];
 
 function Avatar({ nome, foto, c }: { nome: string; foto?: string; c?: string }) {
   const classe = ['av', c, !foto && tomDoNome(nome)].filter(Boolean).join(' ');
@@ -93,13 +97,25 @@ export default function Inbox() {
   const [modeloInicial, setModeloInicial] = useState<{ nome: string; valores: string[] } | null>(null);
   /* o atalho das aulas fica aberto só na conversa em que foi aberto */
   const [atalhoDe, setAtalhoDe] = useState<string | null>(null);
-  const campo = useRef<HTMLInputElement>(null);
+  const campo = useRef<HTMLTextAreaElement>(null);
+  /* o "/" das respostas rápidas: onde está o cursor, qual opção está acesa, se a pessoa
+     fechou a lista com Esc (ela volta quando o texto muda) e o cadastro aberto */
+  const [cursor, setCursor] = useState(0);
+  const [menuIdx, setMenuIdx] = useState(0);
+  const [fechouMenu, setFechouMenu] = useState(false);
+  const [gerindo, setGerindo] = useState<{ novo?: string } | null>(null);
   const cad = useCadastros();
   /* a assinatura: o campo mostra com que nome a mensagem vai sair */
   const [configs, setConfigs] = useState<Record<string, unknown>[]>([]);
   useEffect(() => assina('config', (d) => setConfigs(d as Record<string, unknown>[])), []);
   const assinarLigado = leAtendimento(configs.find((c) => c.id === 'atendimento') as Parameters<typeof leAtendimento>[0]).assinarMensagens;
   const assinadoComo = assinarLigado && perfil ? nomeDaAssinatura(perfil) : '';
+  const respostas = useMemo(
+    () => leRespostas(configs.find((c) => c.id === ID_DAS_RESPOSTAS) as { itens?: unknown } | undefined), [configs]);
+  const colecao = useMemo(
+    () => leFigurinhas(configs.find((c) => c.id === ID_DAS_FIGURINHAS) as { itens?: unknown } | undefined), [configs]);
+  const podeGuardar = podeCuidarDasRespostas(perfil?.papel);
+  const figurinhas = useColecaoDeFigurinhas(colecao);
   const [anexo, setAnexo] = useState<File | null>(null);
   const seletor = useRef<HTMLInputElement>(null);
   /* o áudio gravado sai sozinho quando a pessoa toca em enviar (quem envia é o
@@ -163,6 +179,20 @@ export default function Inbox() {
     if (r) r.scrollTop = r.scrollHeight;
   }, [mensagens]);
 
+  /* as figurinhas que já passaram nesta conversa, a mais nova primeiro */
+  const figurinhasDaConversa = useMemo(() => {
+    const vistas = mensagens.filter((m) => m.figurinha && m.midiaPath && !m.midiaFalhou).map((m) => m.midiaPath as string);
+    return [...new Set(vistas.reverse())].slice(0, 24);
+  }, [mensagens]);
+
+  /* a caixa de escrever cresce com o texto, até umas 6 linhas */
+  useLayoutEffect(() => {
+    const el = campo.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 150)}px`;
+  }, [rascunho, abertaId]);
+
   const visiveis = useMemo(() => {
     if (!perfil) return [];
     return conversas
@@ -199,6 +229,7 @@ export default function Inbox() {
 
   const abrir = useCallback(async (c: Conversa) => {
     setAbertaId(c.id); setNaConversa(true); setPainel(false); setRascunho(''); setEscolhendoModelo(false); setModeloInicial(null);
+    setCursor(0); setFechouMenu(false); setMenuIdx(0);
     setAnexo(null); cancelaGravacao();
     if (c.naoLidas > 0) {
       try { await atualiza('conversas', c.id, { naoLidas: 0 }); } catch { /* sem permissão, segue */ }
@@ -239,6 +270,87 @@ export default function Inbox() {
     }
   }
 
+  /* ---- respostas rápidas: o "/" antes do cursor abre a lista ---- */
+  const consulta = aberta && !anexo && !fechouMenu && !emojis ? consultaNoRascunho(rascunho, cursor) : null;
+  const opcoes = consulta ? filtraRespostas(respostas, consulta.termo).slice(0, 40) : [];
+  const acesa = Math.min(menuIdx, Math.max(0, opcoes.length - 1));
+
+  function poeNoCampo(texto: string, posicao: number, foca = true) {
+    setRascunho(texto); setCursor(posicao);
+    requestAnimationFrame(() => {
+      const el = campo.current;
+      if (!el) return;
+      /* com a busca de emoji em uso, o cursor fica guardado sem roubar o foco dela */
+      const naBusca = document.activeElement instanceof HTMLInputElement && document.activeElement.closest('.emo');
+      if (foca && !naBusca) el.focus();
+      el.setSelectionRange(posicao, posicao);
+    });
+  }
+
+  function escolheResposta(r: RespostaRapida) {
+    if (!consulta) return;
+    const texto = preencheResposta(r.texto, primeiroNomeDoContato(aberta?.nome));
+    const novo = aplicaResposta(rascunho, consulta, texto);
+    setMenuIdx(0);
+    poeNoCampo(novo.rascunho, novo.cursor);
+  }
+
+  function poeEmoji(e: string) {
+    const el = campo.current;
+    const inicio = el ? el.selectionStart : rascunho.length;
+    const fim = el ? el.selectionEnd : rascunho.length;
+    const novo = insereNoCursor(rascunho, inicio, fim, e);
+    poeNoCampo(novo.texto, novo.cursor);
+  }
+
+  /* Enter envia e Shift+Enter pula linha, como no WhatsApp Web; no celular o Enter pula
+     linha e quem envia é o botão. Com a lista do "/" aberta, as setas escolhem. */
+  function teclas(e: KeyboardEvent<HTMLTextAreaElement>) {
+    if (consulta && opcoes.length) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); setMenuIdx((acesa + 1) % opcoes.length); return; }
+      if (e.key === 'ArrowUp') { e.preventDefault(); setMenuIdx((acesa - 1 + opcoes.length) % opcoes.length); return; }
+      if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); escolheResposta(opcoes[acesa]); return; }
+    }
+    if (consulta && e.key === 'Escape') { e.preventDefault(); setFechouMenu(true); return; }
+    if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return;
+    if (window.matchMedia?.('(pointer: coarse)').matches) return;
+    e.preventDefault();
+    if ((rascunho.trim() || anexo) && !enviando) e.currentTarget.form?.requestSubmit();
+  }
+
+  /* figurinha sai na hora em que é tocada, como no WhatsApp */
+  async function enviaFigurinha(caminho: string) {
+    if (!aberta) return;
+    setAviso('');
+    if (modoDemo) {
+      const quando = new Date().toISOString();
+      await cria('mensagens', {
+        conversaId: aberta.id, direcao: 'saida', autor: 'humano', autorNome: perfil?.nome || 'Equipe',
+        texto: '', midiaPath: caminho, midiaMime: 'image/webp', figurinha: true, entregueEm: quando, criadaEm: quando,
+      });
+      await atualiza('conversas', aberta.id, { ultimaEm: quando, ultimaPreviaTexto: PREVIA_DA_FIGURINHA, agenteAtivo: false, naoLidas: 0 });
+      return;
+    }
+    if (!usuario) return;
+    try {
+      const token = await usuario.getIdToken();
+      const r = await fetch('/api/whatsapp/enviar', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+        body: JSON.stringify({ conversaId: aberta.id, figurinha: { caminho } }),
+      });
+      const resposta = (await r.json()) as { ok?: boolean; erro?: string };
+      if (!r.ok || !resposta.ok) setAviso(resposta.erro || 'Não consegui mandar a figurinha agora.');
+    } catch {
+      setAviso('Não consegui falar com o servidor. Tente de novo.');
+    }
+  }
+
+  async function salvaFigurinha(caminho: string) {
+    const falha = await figurinhas.salva(caminho);
+    avisa(falha || 'Figurinha salva na coleção da escola');
+  }
+
   async function enviar(e: FormEvent) {
     e.preventDefault();
     const texto = rascunho.trim();
@@ -259,7 +371,7 @@ export default function Inbox() {
       await atualiza('conversas', aberta.id, {
         ultimaEm: agora, ultimaPreviaTexto: texto, agenteAtivo: false, naoLidas: 0,
       });
-      setRascunho(''); setEnviando(false);
+      setRascunho(''); setCursor(0); setEnviando(false);
       return;
     }
 
@@ -569,11 +681,14 @@ export default function Inbox() {
                   );
                 }
                 const lado = m.direcao === 'entrada' ? 'in' : 'out';
+                const fig = Boolean(m.figurinha);
+                /* só emoji (até 3) aparece grande, como no WhatsApp */
+                const grande = !m.midiaPath && !m.midiaMime && !m.template ? soEmojis(m.texto) : 0;
                 return (
                   <Fragment key={m.id}>
                     {novoDia && <div className="cp">{diaPorExtenso(m.criadaEm)}</div>}
-                    <div className={`w ${lado}${primeira ? ' p' : ''}`}>
-                      <div className="b">
+                    <div className={`w ${lado}${primeira ? ' p' : ''}${fig ? ' fig' : ''}`}>
+                      <div className={fig ? 'b fig' : 'b'}>
                         {lado === 'out' && primeira && (
                           <span className="nm">
                             {m.autor === 'lumi' ? m.autorNome || 'Atendimento automático' : m.autorNome || 'Equipe'}
@@ -581,9 +696,15 @@ export default function Inbox() {
                           </span>
                         )}
                         {(m.midiaMime || m.midiaPath) && <MidiaNaBolha m={m} />}
-                        {m.texto && <span className="tx">{m.texto}</span>}
+                        {m.texto && <span className={grande ? `tx emo-g n${grande}` : 'tx'}>{m.texto}</span>}
                         <span className="mt">{hora(m.criadaEm)}<Ticks m={m} /></span>
                       </div>
+                      {fig && lado === 'in' && m.midiaPath && podeGuardar && (
+                        <button type="button" className="fig-salva" title="Salvar na coleção de figurinhas da escola"
+                                onClick={() => void salvaFigurinha(m.midiaPath as string)}>
+                          <Ic n="estrela" />Salvar figurinha
+                        </button>
+                      )}
                       {m.botoes?.length ? (
                         <div className="bts-msg" aria-label="Botões enviados com a mensagem">
                           {m.botoes.map((b) => <span key={b}>{b}</span>)}
@@ -640,12 +761,14 @@ export default function Inbox() {
               <form className={gravador.gravandoDesde ? 'cmp grava' : 'cmp'}
                     onSubmit={(e) => { setEmojis(false); void enviar(e); }}>
                 {emojis && (
-                  <div className="emo" role="group" aria-label="Emojis">
-                    {EMOJIS.map((e) => (
-                      <button key={e} type="button" aria-label={`Inserir ${e}`}
-                              onClick={() => setRascunho((r) => r + e)}>{e}</button>
-                    ))}
-                  </div>
+                  <PainelDeEmojis aoEmoji={poeEmoji} aoFigurinha={(c) => void enviaFigurinha(c)}
+                                  daConversa={figurinhasDaConversa} colecao={colecao} podeGuardar={podeGuardar}
+                                  aoFechar={() => setEmojis(false)} />
+                )}
+                {consulta && (
+                  <MenuDeRespostas itens={opcoes} termo={consulta.termo} ativo={acesa} aoMarcar={setMenuIdx}
+                                   primeiroNome={primeiroNomeDoContato(aberta.nome)}
+                                   aoEscolher={escolheResposta} aoGerenciar={(novo) => setGerindo({ novo })} />
                 )}
                 <input ref={seletor} type="file" hidden onChange={(e) => escolheArquivo(e.target.files)}
                        accept="image/jpeg,image/png,video/mp4,audio/*,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt" />
@@ -659,8 +782,8 @@ export default function Inbox() {
                   </div>
                 ) : (
                   <div className="campo">
-                    {/* no celular o teclado já tem emoji: o botão sai para sobrar lugar para escrever */}
-                    <button type="button" className="ib so-largo" aria-expanded={emojis} title="Emojis" aria-label="Emojis"
+                    {/* emojis e figurinhas; no celular também, por causa das figurinhas (04/12/2026) */}
+                    <button type="button" className="ib" aria-expanded={emojis} title="Emojis e figurinhas" aria-label="Emojis e figurinhas"
                             onClick={() => setEmojis(!emojis)}>
                       <Ic n="emoji" />
                     </button>
@@ -668,10 +791,14 @@ export default function Inbox() {
                             onClick={() => seletor.current?.click()}>
                       <Ic n="clipe" />
                     </button>
-                    <input ref={campo} type="text" value={rascunho} autoComplete="off" aria-label={anexo ? 'Legenda' : 'Mensagem'}
-                           title={assinadoComo ? `A mensagem sai assinada como ${assinadoComo}` : undefined}
-                           placeholder={anexo ? 'Legenda (opcional)' : assinadoComo ? `Mensagem, assinada como ${assinadoComo}` : 'Digite uma mensagem'}
-                           onChange={(e) => setRascunho(e.target.value)} />
+                    <textarea ref={campo} rows={1} value={rascunho} autoComplete="off" aria-label={anexo ? 'Legenda' : 'Mensagem'}
+                              aria-controls={consulta && opcoes.length ? 'rr-lista' : undefined}
+                              aria-activedescendant={consulta && opcoes.length ? `rr-op-${acesa}` : undefined}
+                              title={assinadoComo ? `A mensagem sai assinada como ${assinadoComo}. Digite / para as respostas rápidas.` : 'Digite / para as respostas rápidas.'}
+                              placeholder={anexo ? 'Legenda (opcional)' : assinadoComo ? `Mensagem, assinada como ${assinadoComo}` : 'Digite uma mensagem ou / para respostas rápidas'}
+                              onKeyDown={teclas}
+                              onSelect={(e) => setCursor(e.currentTarget.selectionStart)}
+                              onChange={(e) => { setRascunho(e.target.value); setCursor(e.target.selectionStart); setFechouMenu(false); setMenuIdx(0); }} />
                     <button type="button" className="ib" aria-expanded={escolhendoModelo} title="Enviar modelo"
                             aria-label="Enviar modelo"
                             onClick={() => { setEscolhendoModelo(!escolhendoModelo); setModeloInicial(null); setAtalhoDe(null); setProgramando(false); setEmojis(false); }}>
@@ -730,6 +857,11 @@ export default function Inbox() {
           </>
         )}
       </section>
+
+      {gerindo && (
+        <JanelaDeRespostas itens={respostas} novoAtalho={gerindo.novo} podeMexer={podeGuardar}
+                           aoFechar={() => { setGerindo(null); requestAnimationFrame(() => campo.current?.focus()); }} />
+      )}
 
       <aside className="pnl" aria-label="Dados do contato">
         {aberta && (

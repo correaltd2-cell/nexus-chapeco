@@ -11,6 +11,7 @@ import { variantesDoTelefone } from '@/lib/dominio/contato';
 import { baixaMidia } from './cloud';
 import { adminArquivos } from '@/lib/firebase/admin';
 import { caminhoDaMidia, mimeLimpo, previaDaMidia } from '@/lib/dominio/midia';
+import { PREVIA_DA_FIGURINHA } from '@/lib/dominio/figurinhas';
 import { descreveErro, falhou } from '@/lib/saude';
 import { avisaEquipe } from '@/lib/avisos';
 import { respondeLembrete } from '@/lib/agenda-servidor';
@@ -47,10 +48,12 @@ export function textoDaMensagem(m: Record<string, unknown>): string {
 /** A mídia que veio na mensagem: o id para baixar, o tipo e o nome do documento. */
 export function midiaDaMensagem(m: Record<string, unknown>) {
   const tipo = String(m.type || '');
-  if (!['image', 'video', 'audio', 'document'].includes(tipo)) return null;
+  if (!['image', 'video', 'audio', 'document', 'sticker'].includes(tipo)) return null;
   const o = m[tipo] as { id?: string; mime_type?: string; filename?: string } | undefined;
   if (!o?.id) return null;
-  return { id: o.id, mime: mimeLimpo(o.mime_type || 'application/octet-stream'), nome: o.filename || '' };
+  /* a figurinha é sempre WebP; ela aparece solta na conversa, sem balão (04/12/2026) */
+  if (tipo === 'sticker') return { id: o.id, mime: 'image/webp', nome: '', figurinha: true };
+  return { id: o.id, mime: mimeLimpo(o.mime_type || 'application/octet-stream'), nome: o.filename || '', figurinha: false };
 }
 
 /* Baixa da Meta e guarda no Storage, dentro da pasta da conversa. A mensagem já está
@@ -73,7 +76,11 @@ async function guardaMidia(conversaId: string, msg: DocumentReference, midia: { 
 
 /** Mensagem que a Meta avisa mas nao entrega o conteudo, ou que nao vira fala. */
 export const naoViraFala = (tipo: string) =>
-  ['reaction', 'sticker', 'unsupported', 'unknown', 'system'].includes(tipo);
+  ['reaction', 'unsupported', 'unknown', 'system'].includes(tipo);
+
+/* A figurinha é fala do contato (abre a janela, conta como não lida e avisa a equipe),
+   mas o atendimento automático não responde a ela: não tem o que ler (04/12/2026). */
+const soParaAEquipe = (tipo: string) => tipo === 'sticker';
 
 /** Acha a conversa do numero ou cria uma nova, sempre na Recepção. */
 export async function garanteConversa(ctx: Contexto, waId: string, nome: string) {
@@ -192,6 +199,7 @@ export async function recebeDoContato(
     texto,
     tipoBruto: tipo,
     ...(midia ? { midiaMime: midia.mime, ...(midia.nome ? { midiaNome: midia.nome } : {}) } : {}),
+    ...(midia?.figurinha ? { figurinha: true } : {}),
     waMessageId: String(m.id || ''),
     criadaEm: quando,
   });
@@ -200,7 +208,7 @@ export async function recebeDoContato(
   const naoLidas = Number((conversa.data()?.naoLidas as number) || 0);
   await ref.update({
     ultimaEm: quando,
-    ultimaPreviaTexto: midia ? previaDaMidia(midia.mime, midia.nome, texto) : texto || tipo,
+    ultimaPreviaTexto: midia?.figurinha ? PREVIA_DA_FIGURINHA : midia ? previaDaMidia(midia.mime, midia.nome, texto) : texto || tipo,
     janelaAte: janelaDe(quando),
     naoLidas: naoLidas + 1,
     /* mensagem nova reabre a conversa encerrada, na Recepção */
@@ -237,7 +245,7 @@ export async function recebeDoContato(
   }
 
   /* o atendimento automático responde só a quem está escrevendo agora */
-  if (origem === 'ao_vivo' && !naoViraFala(tipo)) {
+  if (origem === 'ao_vivo' && !naoViraFala(tipo) && !soParaAEquipe(tipo)) {
     try {
       await atendeAoVivo(ctx.bd, ref, (conversa.data() || {}) as Partial<Conversa>, m, texto, quando, janelaDe(quando));
     } catch (e) {

@@ -146,6 +146,7 @@ export interface Mensagem {
   midiaMime?: string;
   midiaNome?: string;
   midiaFalhou?: boolean;   // chegou mídia e o servidor não conseguiu baixar
+  figurinha?: boolean;     // a mídia é figurinha (WebP 512x512): aparece solta, sem balão
   botoes?: string[];       // reply buttons que foram enviados
   template?: string;       // nome do template, quando saiu por template
   disparoId?: string;      // saiu por um disparo (aba Disparos): não conta como resposta da equipe

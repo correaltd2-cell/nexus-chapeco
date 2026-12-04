@@ -14,7 +14,7 @@ export async function gravaSaidaDaEquipe(bd: Firestore, conversaId: string, conv
   resposta: RespostaEnvio;
   modelo?: { nome: string; respostas: string[] } | null;
   assinadaComo?: string;
-  anexo?: Record<string, string>;
+  anexo?: Record<string, string | boolean>;
   extras?: Record<string, unknown>;
 }): Promise<string> {
   const agora = new Date().toISOString();

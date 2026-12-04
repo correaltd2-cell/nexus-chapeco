@@ -10,7 +10,7 @@ import {
 import { bd, configurado } from '@/lib/firebase/cliente';
 import { simulacaoNoAparelho } from './simulacao';
 import {
-  AGENDADAS, AGENDAMENTOS, ALUNOS, ALUNOS_DAS_AULAS, AULAS_CURRICULO, BLOQUEIOS, CARTOES, CONVERSAS, DISPAROS, LISTAS, SABADO_DEMO,
+  AGENDADAS, AGENDAMENTOS, ALUNOS, ALUNOS_DAS_AULAS, AULAS_CURRICULO, BLOQUEIOS, CARTOES, CONVERSAS, DISPAROS, FIGURINHAS_DEMO, LISTAS, SABADO_DEMO,
   LISTAS_DISPARO, LOGS_AGENDA, MENSAGENS, MODULOS, PERFIS, QUADROS, RECORRENCIAS, TEMPLATES,
 } from './exemplo';
 
@@ -65,7 +65,7 @@ function semeia() {
   guarda('agendamentos', AGENDAMENTOS as unknown as Doc[]);
   guarda('listas_disparo', LISTAS_DISPARO as unknown as Doc[]);
   guarda('disparos', DISPAROS as unknown as Doc[]);
-  guarda('config', [SABADO_DEMO] as unknown as Doc[]);
+  guarda('config', [SABADO_DEMO, FIGURINHAS_DEMO] as unknown as Doc[]);
   for (const [id, alunos] of Object.entries(ALUNOS_DAS_AULAS)) guarda(`agendamentos/${id}/alunos`, alunos as unknown as Doc[]);
 }
 

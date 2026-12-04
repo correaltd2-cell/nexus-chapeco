@@ -90,8 +90,8 @@ export const CONVERSAS: Conversa[] = [
     setor: 'financeiro', estado: 'ia', agenteAtivo: true, naoLidas: 2, etiquetas: ['Financeiro'],
     ultimaEm: hm(10, 24), ultimaPreviaTexto: '🎤 Áudio', janelaAte: janela(), criadaEm: diasAtras(60) },
   { id: 'c-jonas', waId: '5549996671298', nome: 'Jonas Pereira', alunoId: 'a-jonas',
-    setor: 'coordenacao', estado: 'aberta', agenteAtivo: false, naoLidas: 1, etiquetas: ['Renovação'],
-    ultimaEm: hm(10, 12), ultimaPreviaTexto: 'Quero sim! Muda algo na mensalidade?', janelaAte: janela(), criadaEm: diasAtras(30),
+    setor: 'coordenacao', estado: 'aberta', agenteAtivo: false, naoLidas: 3, etiquetas: ['Renovação'],
+    ultimaEm: hm(10, 13), ultimaPreviaTexto: '🙏😄', janelaAte: janela(), criadaEm: diasAtras(30),
     analise: { assunto: 'Matrícula', situacao: 'sem_resposta', resumo: 'Quer mudar para a turma da manhã e perguntou se muda a mensalidade.', problema: 'Ficou sem resposta sobre a mensalidade.', nota: 3, avaliacao: 'O Natan ofereceu a vaga, mas a pergunta do valor ficou sem resposta.', sentimento: 'positivo', ate: hm(10, 12), em: hm(10, 12) }, },
   { id: 'c-eduardo', waId: '5549998124410', nome: 'Eduardo Lunardi', alunoId: 'a-eduardo',
     setor: 'recepcao', estado: 'aberta', agenteAtivo: true, naoLidas: 2, etiquetas: ['Cancelamento'],
@@ -151,6 +151,8 @@ export const MENSAGENS: Mensagem[] = [
   msg('c-jonas', { direcao: 'saida', autor: 'humano', autorNome: 'Natan', lidoEm: hm(10, 5), entregueEm: hm(10, 5),
     texto: 'Oi, Jonas, aqui é o Natan. Tenho vaga no B1 de terça e quinta às 8h00 a partir de 01/12. Quer que eu já reserve?', criadaEm: hm(10, 5) }),
   msg('c-jonas', { texto: 'Quero sim! Muda algo na mensalidade?', criadaEm: hm(10, 12) }),
+  msg('c-jonas', { texto: '', midiaMime: 'image/webp', midiaPath: 'demo/figurinha-hello.webp', figurinha: true, criadaEm: hm(10, 12) }),
+  msg('c-jonas', { texto: '🙏😄', criadaEm: hm(10, 13) }),
 
   msg('c-eduardo', { texto: 'Bom dia', criadaEm: hm(10, 5) }),
   msg('c-eduardo', { texto: 'Quero cancelar meu curso. Mudei de horário no trabalho e não consigo mais ir à noite', criadaEm: hm(10, 5) }),
@@ -343,4 +345,12 @@ export const SABADO_DEMO: EnvioDeSabado & { id: string } = {
     [sabadoPassado]: { estado: 'enviado', disparoId: 'dp-sabado-1' },
     [esteSabado]: { pdf: { caminho: '', nome: 'Conversation semana 49.pdf', tamanho: 401_000, por: 'Recepção', em: diasAtras(1) } },
   },
+};
+
+/* figurinhas da escola na demonstração (desenhos nossos, em public/demo) */
+export const FIGURINHAS_DEMO = {
+  id: 'figurinhas',
+  itens: ['good-job', 'study-time', 'see-you'].map((n, i) => ({
+    id: `demo-${n}`, caminho: `demo/figurinha-${n}.webp`, salvaPor: 'Recepção', salvaEm: diasAtras(3 + i),
+  })),
 };

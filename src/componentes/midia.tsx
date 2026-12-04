@@ -95,18 +95,28 @@ export function MidiaNaBolha({ m }: { m: Mensagem }) {
   const saida = m.direcao === 'saida';
 
   if (m.midiaFalhou || erro) {
+    const nome = m.figurinha ? 'A figurinha' : rotulo;
     return (
       <span className="mid-aviso">
-        {saida ? `${rotulo} não abriu aqui.` : `${rotulo} não chegou ao sistema. Peça para o contato mandar de novo.`}
+        {saida ? `${nome} não abriu aqui.` : `${nome} não chegou ao sistema. Peça para o contato mandar de novo.`}
       </span>
     );
   }
   if (!m.midiaPath) {
     if (tipo === 'document') return <span className="mid-doc"><Ic n="doc" /><span><b>{rotulo}</b></span></span>;
-    return <span className="mid-aviso">{rotulo} chegando...</span>;
+    return <span className="mid-aviso">{m.figurinha ? 'Figurinha' : rotulo} chegando...</span>;
   }
-  if (!url) return <span className={`mid-espera ${tipo}`} aria-label={`Carregando ${rotulo.toLowerCase()}`} />;
+  if (!url) return <span className={`mid-espera ${m.figurinha ? 'fig' : tipo}`} aria-label={`Carregando ${m.figurinha ? 'figurinha' : rotulo.toLowerCase()}`} />;
 
+  /* figurinha: solta, sem balão e sem link, como no WhatsApp (04/12/2026) */
+  if (m.figurinha) {
+    return (
+      <span className="mid-fig">
+        {/* eslint-disable-next-line @next/next/no-img-element -- link assinado do Storage, fora do otimizador */}
+        <img src={url} alt="Figurinha" loading="lazy" draggable={false} />
+      </span>
+    );
+  }
   if (tipo === 'image') {
     return (
       <a className="mid-img" href={url} target="_blank" rel="noopener noreferrer" title="Abrir a foto">

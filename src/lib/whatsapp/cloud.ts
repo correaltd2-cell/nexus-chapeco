@@ -150,6 +150,9 @@ export function mandaMidia(
   return manda({ to: para, type: tipo, [tipo]: midia });
 }
 
+/** Figurinha: o WebP já subiu para a Meta (sobeMidia); figurinha não leva legenda. */
+export const mandaFigurinha = (para: string, id: string) => manda({ to: para, type: 'sticker', sticker: { id } });
+
 /** Botões de resposta. O id volta no webhook quando o contato toca; sem ids, b1, b2, b3. */
 export const mandaBotoes = (para: string, texto: string, botoes: string[], ids?: string[]) =>
   manda({

@@ -101,13 +101,13 @@ async function processa(corpo: { entry?: { changes?: Mudanca[] }[] }) {
               ? await garanteConversa(ctx, String(m.from || ''), '')
               : await recebeDoContato(ctx, m, v.contacts || []);
             if (naoViraFala(tipo) && ref) {
-              /* reação, figurinha e formato não suportado entram no histórico sem virar fala */
+              /* reação e formato não suportado entram no histórico sem virar fala (a
+                 figurinha, desde 04/12/2026, entra como mídia, por recebeDoContato) */
               await ctx.bd.collection('mensagens').add({
                 conversaId: ref.id,
                 direcao: 'entrada',
                 autor: 'cliente',
                 texto: tipo === 'reaction' ? 'reagiu a uma mensagem'
-                  : tipo === 'sticker' ? 'figurinha'
                   : 'mensagem que o WhatsApp não mostra ao sistema',
                 tipoBruto: tipo,
                 waMessageId: String(m.id || ''),

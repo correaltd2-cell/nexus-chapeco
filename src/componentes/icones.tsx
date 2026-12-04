@@ -1,6 +1,6 @@
 /* Os desenhos de icone, num sprite so. Vieram da demonstracao aprovada.
    Use <Ic n="chat"/> onde precisar; o sprite entra uma vez na casca. */
-export const NOMES_ICONE = ["agenda", "ajuste", "baixar", "balao", "busca", "camera", "chat", "check", "clipe", "doc", "emoji", "envia", "expandir", "ficha", "filtro", "grade", "grafico", "info", "lista", "lixo", "lua", "mais", "megafone", "menu", "mic", "modelo", "moeda", "nota", "pasta", "pausa", "planilha", "pessoas", "play", "pontos", "quadro", "raio", "recolher", "relogio", "sair", "seta", "sol", "tag", "texto", "toca", "troca", "volta", "x"] as const;
+export const NOMES_ICONE = ["agenda", "ajuste", "baixar", "balao", "busca", "camera", "chat", "check", "clipe", "doc", "emoji", "envia", "estrela", "expandir", "ficha", "figurinha", "filtro", "grade", "grafico", "info", "lista", "lixo", "lua", "mais", "megafone", "menu", "mic", "modelo", "moeda", "nota", "pasta", "pausa", "planilha", "pessoas", "play", "pontos", "quadro", "raio", "resposta", "recolher", "relogio", "sair", "seta", "sol", "tag", "texto", "toca", "troca", "volta", "x"] as const;
 export type NomeIcone = (typeof NOMES_ICONE)[number];
 
 export function Ic({ n, c }: { n: NomeIcone | string; c?: string }) {
@@ -50,6 +50,9 @@ export function SpriteDeIcones() {
   <symbol id="i-sair" viewBox="0 0 24 24"><path d="M9 20H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h3m7 13 5-5-5-5m5 5H9"/></symbol>
   <symbol id="i-pasta" viewBox="0 0 24 24"><path d="M3.5 7.5V18a1.5 1.5 0 0 0 1.5 1.5h14a1.5 1.5 0 0 0 1.5-1.5V9.5A1.5 1.5 0 0 0 19 8h-7.2L9.6 5.5H5A1.5 1.5 0 0 0 3.5 7z"/></symbol>
   <symbol id="i-planilha" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.5h16M4 14.8h16M10 9.5V20"/></symbol>
+  <symbol id="i-figurinha" viewBox="0 0 24 24"><path d="M19.5 12.5V7A2.5 2.5 0 0 0 17 4.5H7A2.5 2.5 0 0 0 4.5 7v10A2.5 2.5 0 0 0 7 19.5h5.5zM19.5 12.5h-4.5a2.5 2.5 0 0 0-2.5 2.5v4.5M9 10v.6M14.5 10v.6M9 14c.6.8 1.4 1.3 2.4 1.4"/></symbol>
+  <symbol id="i-estrela" viewBox="0 0 24 24"><path d="m12 4.5 2.3 4.7 5.2.8-3.8 3.7.9 5.2L12 16.4l-4.6 2.5.9-5.2-3.8-3.7 5.2-.8z"/></symbol>
+  <symbol id="i-resposta" viewBox="0 0 24 24"><path d="M5 6.5A2 2 0 0 1 7 4.5h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-6l-4 3v-3H7a2 2 0 0 1-2-2zM13 8l-3 5"/></symbol>
   <symbol id="i-baixar" viewBox="0 0 24 24"><path d="M12 4.5v10m-4.5-4.5 4.5 4.5 4.5-4.5M5 19.5h14"/></symbol>
   <symbol id="i-cadeado" viewBox="0 0 24 24"><path d="M6.5 10.5h11v9h-11zM8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5M12 14v2"/></symbol>
   <symbol id="i-lua" viewBox="0 0 24 24"><path d="M19.5 14.2A7.8 7.8 0 0 1 9.8 4.5a7.8 7.8 0 1 0 9.7 9.7z"/></symbol>

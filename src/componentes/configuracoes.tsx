@@ -19,6 +19,8 @@ import { SaudeDoSistema } from '@/componentes/saude';
 import { ModelosDeMensagem } from '@/componentes/modelos';
 import { AvisosNoAparelho } from '@/componentes/avisos';
 import SeuBoneco from '@/componentes/seu-boneco';
+import { CadastroDeRespostas } from '@/componentes/respostas-rapidas';
+import { ID_DAS_RESPOSTAS, leRespostas, podeCuidarDasRespostas } from '@/lib/dominio/respostas';
 import {
   useAnimacao, useCorDoMenu, useLarguraDoMenu, type CorDoMenu, type LarguraDoMenu,
 } from '@/componentes/preferencias';
@@ -35,8 +37,8 @@ const PAPEIS: Papel[] = ['admin', 'gestor', 'recepcao', 'coordenacao', 'professo
 const OQUEVE: Record<Papel, string> = {
   admin: 'Vê e mexe em tudo, inclusive configurações e equipe.',
   gestor: 'Vê e mexe em tudo da operação, inclusive configurações e equipe.',
-  recepcao: 'Vê todas as conversas e os Disparos e atende a Recepção, onde toda conversa cai. Nas configurações, só a conta, a senha e a assinatura dela.',
-  coordenacao: 'Vê só as conversas dos setores marcados. Nas configurações, só a conta, a senha e a assinatura dela.',
+  recepcao: 'Vê todas as conversas e os Disparos e atende a Recepção, onde toda conversa cai. Nas configurações, só a conta, a senha, a assinatura dela e as respostas rápidas.',
+  coordenacao: 'Vê só as conversas dos setores marcados. Nas configurações, só a conta, a senha, a assinatura dela e as respostas rápidas.',
   professor: 'Não vê conversas. Com a agenda fora do sistema (03/12/2026), fica sem tela.',
 };
 
@@ -85,6 +87,9 @@ export default function Configuracoes() {
     return leAtendimento(doc as Parameters<typeof leAtendimento>[0]);
   }, [configs]);
 
+  const respostas = useMemo(
+    () => leRespostas(configs.find((c) => c.id === ID_DAS_RESPOSTAS) as { itens?: unknown } | undefined), [configs]);
+
   const automatico = useMemo(() => {
     const doc = configs.find((c) => c.id === 'automatico');
     return leAutomatico(doc as Partial<ConfigAutomatico> | undefined);
@@ -126,6 +131,14 @@ export default function Configuracoes() {
       {gestao && <Atendimento valor={atendimento} podeMexer={gestao} aoSalvar={salvaAtendimento} />}
       {perfil && <SuaAssinatura perfil={perfil} ligada={atendimento.assinarMensagens} />}
       {perfil && <SeuBoneco key={perfil.id} perfil={perfil} />}
+      {/* 04/12/2026: as respostas rápidas do "/" são da equipe toda, não só da gestão */}
+      {perfil && podeCuidarDasRespostas(perfil.papel) && (
+        <section className="bl">
+          <p className="bt">Respostas rápidas</p>
+          <p className="vz">Na conversa, digite / e o atalho, e o texto vai para a caixa de escrever. Valem para toda a equipe.</p>
+          <CadastroDeRespostas itens={respostas} podeMexer />
+        </section>
+      )}
       {gestao && <AtendimentoAutomatico salva={automatico} podeMexer={gestao} chama={chama} perfis={perfis} />}
       {gestao && <ModelosDeMensagem gestao={gestao} chama={chama} />}
       <Aparencia tema={tema} setTema={setTema} />

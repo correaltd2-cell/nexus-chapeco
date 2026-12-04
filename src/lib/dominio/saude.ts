@@ -7,7 +7,7 @@
    Prova: node --experimental-strip-types testes/saude.ts */
 import { duracao } from './formato.ts';
 
-export type OndeFalha = 'webhook' | 'assinatura' | 'envio' | 'modelo' | 'modelos' | 'midia' | 'agenda' | 'ia' | 'relogio' | 'agendadas' | 'planilha' | 'alunos' | 'iaConta' | 'portal' | 'equipe' | 'painel' | 'exclusao' | 'disparo';
+export type OndeFalha = 'webhook' | 'assinatura' | 'envio' | 'modelo' | 'modelos' | 'midia' | 'agenda' | 'ia' | 'relogio' | 'agendadas' | 'planilha' | 'alunos' | 'iaConta' | 'portal' | 'equipe' | 'painel' | 'exclusao' | 'disparo' | 'colecao';
 export type Batida = 'webhookEm' | 'entradaEm' | 'saidaEm' | 'relogioEm' | 'agendadasEm';
 
 export interface Falha { motivo: string; em: string; vezes: number }
@@ -61,6 +61,11 @@ const SOBRE_FALHA: Record<OndeFalha, { titulo: string; conserto: string; grave: 
   modelos: {
     titulo: 'Não consegui conferir os modelos de mensagem com a Meta',
     conserto: 'Os modelos já aprovados seguem saindo. O token do WhatsApp precisa da permissão de gerenciar a conta (whatsapp_business_management) e a WHATSAPP_BUSINESS_ACCOUNT_ID tem que ser a conta do número novo. Veja em Configurações, Modelos de mensagem.',
+    grave: false,
+  },
+  colecao: {
+    titulo: 'Não consegui salvar uma resposta rápida ou uma figurinha',
+    conserto: 'O que já estava salvo continua valendo. Tente de novo; se repetir, veja os registros da Vercel em /api/respostas e /api/figurinhas.',
     grave: false,
   },
   midia: {
