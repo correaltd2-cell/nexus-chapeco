@@ -23,7 +23,8 @@ import {
   BOTOES_DEPOIS_DA_DUVIDA, BOTOES_MAIS, ID_AJUDOU, ID_PESSOA, acaoDoRelogio, avisaForaDoHorario, avisaNoWhatsDoSetor, comNome, recebeOAviso,
   depoisDoMenuConfuso, destinoDoAssunto, deveVoltarParaRecepcao, escolhaDoMenu, idDaPergunta, idDoBotao, leAutomatico,
   menorEspera, pareceDespedida, primeiro, promptMensagem, recomecaAtendimento, reservaDo, respostaDoAlgoMais,
-  semAulaMarcada, setorDoPassa, setorNoAviso, situacaoDoHorario, sobreOQue, textoDaTransferencia, turnosDoAssistente,
+  semAulaMarcada, setorDoPassa, setorNoAviso, situacaoDoHorario, sobreOQue, textoDaTransferencia, textoDoFollowup, turnosDoAssistente,
+  ficaAberta,
   depoisDaIa, entradaDoFinanceiro, vezDoAssistente, IA_SO_LEITURA,
   type ConfigAutomatico, type ContextoDaConversa, type Destino, type Linha, type Momento, type PerguntaResposta, type SituacaoDoHorario,
 } from '@/lib/dominio/automatico';
@@ -62,7 +63,7 @@ export async function linhasDoAtendimento(bd: Firestore, conversaId: string, des
 }
 
 export const contextoDe = (c: Partial<Conversa>, linhas: Linha[], horario?: SituacaoDoHorario): ContextoDaConversa => ({
-  nome: c.nome || '', ehAluno: Boolean(c.alunoId), observacao: c.observacao, linhas, horario, etapa: c.etapa,
+  nome: c.nome || '', ehAluno: Boolean(c.alunoId), observacao: c.observacao, linhas, horario, etapa: c.etapa, setor: c.setor,
 });
 
 /** O texto de reserva de um momento, com o nome, a hora da volta e o assunto. */
@@ -505,6 +506,15 @@ async function trava(bd: Firestore, ref: DocumentReference, agora: Date): Promis
   });
 }
 
+/** Grava o que o relógio fez, só se ninguém falou nesse meio tempo (quem falou ligou um
+    relógio novo, que não pode ser apagado nem dado como já lembrado). */
+async function fechaORelogio(bd: Firestore, ref: DocumentReference, desde: string | undefined, campos: Record<string, unknown>) {
+  await bd.runTransaction(async (tx) => {
+    const s = await tx.get(ref);
+    if (s.exists && s.get('relogioDesde') === desde) tx.update(ref, campos);
+  });
+}
+
 export async function rodaRelogios(bd: Firestore, agora = new Date()) {
   const cfg = await leConfig(bd);
   const feito = { followups: 0, encerradas: 0, voltaram: 0 };
@@ -514,7 +524,14 @@ export async function rodaRelogios(bd: Firestore, agora = new Date()) {
   const vencidas = await bd.collection('conversas').where('relogioDesde', '<=', limite).limit(40).get();
 
   for (const doc of vencidas.docs) {
-    if (acaoDoRelogio(doc.data() as Conversa, cfg, agora) === 'nada') continue;
+    const d = doc.data() as Conversa;
+    /* Recepção com gente que já levou o lembrete (sobra de antes de 08/12/2026, quando ela
+       ainda encerrava): o relógio acabou, e sai da busca para não ocupar a vez das outras */
+    if (ficaAberta(d) && d.followUpEm && !d.relogioMotivo) {
+      await fechaORelogio(bd, doc.ref, d.relogioDesde, { relogioDesde: APAGA() }).catch(() => undefined);
+      continue;
+    }
+    if (acaoDoRelogio(d, cfg, agora) === 'nada') continue;
     const c = await trava(bd, doc.ref, agora);
     if (!c) continue;
     try {
@@ -551,16 +568,20 @@ export async function rodaRelogios(bd: Firestore, agora = new Date()) {
       }
 
       if (acao === 'followup') {
-        const texto = leitura?.mensagem || (c.etapa === 'menu' ? comNome(cfg.fuMenuReserva, c.nome || '') : reservaDe('followup', cfg, ctx));
+        const texto = leitura?.mensagem || textoDoFollowup(cfg, c, c.nome || '', sobre);
         /* no menu, os botões vão de novo: é só tocar */
         const botoes = c.etapa === 'menu' ? { titulos: cfg.botoes.map((b) => b.texto), ids: cfg.botoes.map((_, i) => idDoBotao(i)) } : undefined;
         await fala(bd, doc.ref, c, { texto, botoes, relogio: 'mantem' });
-        await doc.ref.update({ followUpEm: agora.toISOString() });
+        /* na Recepção, com gente, o lembrete é o fim do relógio: a conversa fica aberta
+           e sai da busca do cron até alguém falar de novo */
+        await fechaORelogio(bd, doc.ref, c.relogioDesde, ficaAberta(c)
+          ? { followUpEm: agora.toISOString(), relogioDesde: APAGA(), relogioMotivo: APAGA() }
+          : { followUpEm: agora.toISOString() });
         feito.followups += 1;
         continue;
       }
 
-      /* 30 minutos sem resposta: encerra com educação, dizendo do que se tratava */
+      /* fora da Recepção, 1 hora sem resposta: encerra com educação, dizendo do que se tratava */
       await fala(bd, doc.ref, c, { texto: leitura?.mensagem || reservaDe('encerramento', cfg, ctx), relogio: 'mantem' });
       await encerra(bd, doc.ref, 'silencio', 'Atendimento encerrado por falta de resposta.');
       feito.encerradas += 1;

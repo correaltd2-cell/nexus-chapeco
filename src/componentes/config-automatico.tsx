@@ -293,15 +293,23 @@ function Tempos({ rasc, muda }: { rasc: ConfigAutomatico; muda: Muda }) {
           O relógio só corre quando a última fala que espera resposta é da escola. Se quem
           espera é o contato, nada se encerra: quem avisa o time é o tempo de aguardo vermelho.
         </p>
+        <p className="obs forte">
+          Na Recepção, com alguém da equipe atendendo, a conversa não encerra sozinha: sai só o
+          1º follow-up, e os minutos contam só no horário de atendimento. Nos outros setores, e
+          com o robô (menu sem resposta, assistente do financeiro), o 1º follow-up avisa que vai
+          encerrar, e a conversa encerra no tempo de baixo.
+        </p>
         <Minutos id="au-fu1" antes="1º follow-up depois de" depois="minutos sem resposta do contato"
-                 valor={rasc.fu1Min} min={1} max={600} aoMudar={(n) => muda('fu1Min', n)} />
+                 valor={rasc.followupMin} min={1} max={600} aoMudar={(n) => muda('followupMin', n)} />
         <Texto id="au-fu1i" rotulo="O que o 1º follow-up precisa fazer (instrução para a IA)" linhas={3}
                valor={rasc.fu1Instrucao} aoMudar={(v) => muda('fu1Instrucao', v)} />
-        <Texto id="au-fu1r" rotulo="Texto de reserva do 1º follow-up" valor={rasc.fu1Reserva} aoMudar={(v) => muda('fu1Reserva', v)}
+        <Texto id="au-fu1r" rotulo="Texto de reserva do 1º follow-up na Recepção (a conversa fica aberta)" valor={rasc.fu1Reserva} aoMudar={(v) => muda('fu1Reserva', v)}
                ajuda="{primeiro_nome} vira o nome do contato; {sobre} vira o assunto da conversa (&quot; sobre o boleto&quot;), ou some quando não dá para saber." />
+        <Texto id="au-fusr" rotulo="Texto de reserva do 1º follow-up nos outros setores (avisa que vai encerrar)" valor={rasc.fuSetorReserva} aoMudar={(v) => muda('fuSetorReserva', v)}
+               ajuda="{prazo} vira o tempo que falta para encerrar (30 minutos, 1 hora); {primeiro_nome} e {sobre}, como acima." />
         <Texto id="au-fumr" rotulo="Texto de reserva do follow-up de quem não tocou em nenhum botão do menu (os botões vão de novo)" valor={rasc.fuMenuReserva} aoMudar={(v) => muda('fuMenuReserva', v)} />
-        <Minutos id="au-encm" antes="Encerra depois de" depois="minutos sem resposta, com o 2º follow-up"
-                 valor={rasc.encMin} min={2} max={1440} aoMudar={(n) => muda('encMin', n)} />
+        <Minutos id="au-encm" antes="Fora da Recepção, encerra depois de" depois="minutos sem resposta, com a mensagem de encerramento"
+                 valor={rasc.encerraMin} min={2} max={1440} aoMudar={(n) => muda('encerraMin', n)} />
         <Texto id="au-enci" rotulo="O que a despedida por falta de resposta precisa fazer (instrução para a IA)" linhas={3}
                valor={rasc.encInstrucao} aoMudar={(v) => muda('encInstrucao', v)} />
         <Texto id="au-encr" rotulo="Texto de reserva do encerramento" valor={rasc.encReserva} aoMudar={(v) => muda('encReserva', v)} />

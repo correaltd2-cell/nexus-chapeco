@@ -45,10 +45,16 @@ export interface ConfigAutomatico {
   tom: string;
   exemplos: string;
   nunca: string;
-  fu1Min: number;
+  /** 08/12/2026: 30 minutos (eram 15, no campo fu1Min). Na Recepção, com gente
+      atendendo, é o único lembrete: a conversa fica aberta. */
+  followupMin: number;
   fu1Instrucao: string;
+  /** O 1º follow-up na Recepção: só lembra, a conversa fica aberta. */
   fu1Reserva: string;
-  encMin: number;
+  /** O 1º follow-up nos outros setores: lembra e avisa que vai encerrar em {prazo}. */
+  fuSetorReserva: string;
+  /** 08/12/2026: 1 hora (eram 30 minutos, no campo encMin). Não vale para a Recepção com gente. */
+  encerraMin: number;
   encInstrucao: string;
   encReserva: string;
   /** Follow-up de quem recebeu o menu e não tocou em nada: os botões vão de novo. */
@@ -111,11 +117,12 @@ export const AUTOMATICO_PADRAO: ConfigAutomatico = {
   tom: 'A gente é parceiro do aluno, não central de atendimento. Chama pelo primeiro nome, usa "tu", frase curta, do jeito que se fala aqui em Chapecó. Emoji com moderação, no máximo um por mensagem. Nada de "prezado", "informamos" ou "estamos à disposição".',
   exemplos: '"Oi, Larissa! Tem sim, tenho reposição na sexta, 20/11, às 18h. Fica bom?"\n"Combinado! Te chamo na terça pra confirmar."\n"Bah, que bom que deu certo! Qualquer coisa é só chamar 😊"',
   nunca: 'Prometer horário, valor ou desconto que não esteja na conversa. Falar de matrícula nova ou tentar vender. Pedir desculpa demais. Usar "prezado(a)".',
-  fu1Min: 15,
+  followupMin: 30,
   fu1Instrucao: 'Retoma exatamente o que ficou pendente na conversa, pelo nome e citando o assunto em poucas palavras. Se ficou uma pergunta nossa sem resposta, refaz de um jeito leve, sem cobrar. Educado e rápido: uma mensagem, até duas frases curtas.',
   fu1Reserva: 'Oi, {primeiro_nome}! Conseguiu ver a mensagem{sobre}? Fico no aguardo por aqui 😊',
+  fuSetorReserva: 'Oi, {primeiro_nome}! Conseguiu ver a mensagem{sobre}? Se não tiver retorno em {prazo}, vou encerrar o atendimento por aqui, tá? 😊',
   fuMenuReserva: '{primeiro_nome}, ainda está por aí? É só tocar numa das opções aqui embaixo 👇',
-  encMin: 30,
+  encerraMin: 60,
   encInstrucao: 'Avisa com educação que vai encerrar o atendimento por falta de resposta, dizendo em poucas palavras do que se tratava, e que é só mandar mensagem para retomar. Rápido: uma ou duas frases curtas.',
   encReserva: '{primeiro_nome}, como não tive retorno, vou encerrar por aqui o atendimento{sobre}. Quando quiser retomar, é só mandar uma mensagem 😊',
   maisReserva: 'Que bom que deu certo, {primeiro_nome}! Posso te ajudar em mais alguma coisa?',
@@ -209,7 +216,10 @@ export function leAutomatico(bruto?: Partial<ConfigAutomatico> | null): ConfigAu
     .filter((q) => q && typeof q.t === 'string' && q.t.trim())
     .slice(0, LIMITE.perguntas)
     .map(perguntaAtual);
-  const fu1Min = inteiro(b.fu1Min, P.fu1Min, 1, 24 * 60);
+  /* 08/12/2026, pedido do cliente: os tempos passaram a 30 minutos e 1 hora e mudaram de
+     nome (eram fu1Min e encMin, com 15 e 30 minutos). O que ficou salvo nos nomes antigos
+     não vale mais; quem quiser outro tempo muda em Configurações. */
+  const followupMin = inteiro(b.followupMin, P.followupMin, 1, 24 * 60);
   return {
     ligado: b.ligado === true,
     botoes,
@@ -221,12 +231,13 @@ export function leAutomatico(bruto?: Partial<ConfigAutomatico> | null): ConfigAu
     tom: texto(b.tom, P.tom),
     exemplos: texto(b.exemplos, P.exemplos),
     nunca: texto(b.nunca, P.nunca),
-    fu1Min,
+    followupMin,
     fu1Instrucao: atual('fu1Instrucao', b.fu1Instrucao),
     fu1Reserva: atual('fu1Reserva', b.fu1Reserva, 1000),
+    fuSetorReserva: texto(b.fuSetorReserva, P.fuSetorReserva, 1000),
     fuMenuReserva: texto(b.fuMenuReserva, P.fuMenuReserva, 1000),
     /* o encerramento vem sempre depois do 1º follow-up */
-    encMin: Math.max(fu1Min + 1, inteiro(b.encMin, P.encMin, 2, 24 * 60)),
+    encerraMin: Math.max(followupMin + 1, inteiro(b.encerraMin, P.encerraMin, 2, 24 * 60)),
     encInstrucao: atual('encInstrucao', b.encInstrucao),
     encReserva: atual('encReserva', b.encReserva, 1000),
     maisReserva: texto(b.maisReserva, P.maisReserva, 1000),
@@ -500,6 +511,7 @@ export function pareceDespedida(bruto: string): boolean {
 
 export interface EstadoDoRelogio {
   estado: string;
+  setor?: string;
   etapa?: string | null;
   relogioDesde?: string | null;
   relogioMotivo?: string | null;
@@ -513,19 +525,62 @@ export type AcaoDoRelogio = 'nada' | 'followup' | 'encerra' | 'avalia_despedida'
 export const DESPEDIDA_MIN = 2;
 
 /** O menor tempo que o relógio olha: a busca do cron começa daqui. */
-export const menorEspera = (cfg: ConfigAutomatico) => Math.min(DESPEDIDA_MIN, cfg.fu1Min);
+export const menorEspera = (cfg: ConfigAutomatico) => Math.min(DESPEDIDA_MIN, cfg.followupMin);
+
+/* 08/12/2026, pedido do cliente: "quando o contato está com a recepção, eu não quero ter
+   aquela regra de 15 minutos do follow-up e 30 minutos encerra... na recepção, dentro do
+   horário comercial, dá para deixar sem um encerramento automático. Faz só o follow-up
+   ali em 30 minutos e deixa aberto, porque daí dá continuidade na conversa". Nos outros
+   setores o follow-up avisa que vai encerrar, e encerra com 1 hora. As etapas do robô
+   (menu sem resposta, assistente do financeiro, "algo mais?") seguem encerrando: ali
+   ninguém da equipe está na conversa. */
+
+/** A conversa está com gente na Recepção: não encerra sozinha, só leva o 1º follow-up. */
+export function ficaAberta(c: { setor?: string | null; etapa?: string | null }): boolean {
+  return c.setor === 'recepcao' && (!c.etapa || c.etapa === 'gente');
+}
+
+/** "30 minutos", "1 hora", "1 hora e 30 minutos": o {prazo} do follow-up. */
+export function prazoEmTexto(min: number): string {
+  const m = Math.max(1, Math.round(min));
+  const h = Math.floor(m / 60);
+  const resto = m % 60;
+  const minutos = (n: number) => `${n} ${n === 1 ? 'minuto' : 'minutos'}`;
+  if (!h) return minutos(resto);
+  const horas = `${h} ${h === 1 ? 'hora' : 'horas'}`;
+  return resto ? `${horas} e ${minutos(resto)}` : horas;
+}
+
+/** O texto de reserva do 1º follow-up: no menu, os botões vão de novo; na Recepção com
+    gente, só lembra; nos outros setores, lembra e avisa quando encerra. */
+export function textoDoFollowup(
+  cfg: ConfigAutomatico, c: { setor?: string | null; etapa?: string | null }, nome: string, sobre = '',
+): string {
+  if (c.etapa === 'menu') return comNome(cfg.fuMenuReserva, nome);
+  if (ficaAberta(c)) return comNome(cfg.fu1Reserva, nome, '', sobre);
+  const prazo = prazoEmTexto(cfg.encerraMin - cfg.followupMin);
+  return comNome(cfg.fuSetorReserva.split('{prazo}').join(prazo), nome, '', sobre);
+}
 
 /** O que o cron faz com a conversa agora. Os minutos contam da última fala da escola
     que espera resposta: o 1º follow-up não zera o relógio. Quem já resolveu e não
-    respondeu ao "algo mais?" é encerrado no tempo do 1º follow-up, sem follow-up. */
+    respondeu ao "algo mais?" é encerrado no tempo do 1º follow-up, sem follow-up. Na
+    Recepção, com gente, os minutos contam só no horário de atendimento (o lembrete não
+    sai com a escola fechada), e depois do follow-up nada mais acontece. */
 export function acaoDoRelogio(c: EstadoDoRelogio, cfg: ConfigAutomatico, agora: Date): AcaoDoRelogio {
   if (c.estado === 'encerrada' || !c.relogioDesde) return 'nada';
-  const min = (agora.getTime() - new Date(c.relogioDesde).getTime()) / 60_000;
+  const desde = new Date(c.relogioDesde);
+  const min = (agora.getTime() - desde.getTime()) / 60_000;
   if (!Number.isFinite(min)) return 'nada';
   if (c.relogioMotivo === 'despedida') return min >= DESPEDIDA_MIN ? 'avalia_despedida' : 'nada';
-  if (min < cfg.fu1Min) return 'nada';
+  if (ficaAberta(c)) {
+    if (c.followUpEm) return 'nada';
+    const noHorario = cfg.horarioLigado && cfg.faixas.length ? minutosUteis(cfg.faixas, desde, agora) : min;
+    return noHorario >= cfg.followupMin ? 'followup' : 'nada';
+  }
+  if (min < cfg.followupMin) return 'nada';
   if (c.etapa === 'mais') return 'fecha_resolvido';
-  if (min >= cfg.encMin) return 'encerra';
+  if (min >= cfg.encerraMin) return 'encerra';
   return c.followUpEm ? 'nada' : 'followup';
 }
 
@@ -559,6 +614,8 @@ export interface ContextoDaConversa {
   horario?: SituacaoDoHorario;
   /** em que etapa está: no menu, o follow-up vai com os botões de novo */
   etapa?: string;
+  /** com quem está: na Recepção com gente, o follow-up não fala em encerrar */
+  setor?: string;
   /** este atendimento já avisou que a equipe está fora do horário (não repete) */
   jaAvisouFora?: boolean;
 }
@@ -674,10 +731,13 @@ export function promptMensagem(cfg: ConfigAutomatico, momento: Momento, ctx: Con
 
   if (momento === 'followup') {
     const noMenu = ctx.etapa === 'menu' ? ' A pessoa recebeu os botões do menu e não tocou em nenhum: os mesmos botões vão de novo junto desta mensagem; não repita os botões no texto.' : '';
-    return `${cab}\nMOMENTO: 1º follow-up. Passaram ${cfg.fu1Min} minutos sem resposta do contato.${noMenu}\nO QUE ESTA MENSAGEM PRECISA FAZER: ${cfg.fu1Instrucao}\n${leitura}`;
+    const depois = ctx.etapa === 'menu' ? ''
+      : ficaAberta(ctx) ? ' A conversa continua aberta com a Recepção depois desta mensagem: não diga que vai encerrar.'
+        : ` Se o contato não responder em ${prazoEmTexto(cfg.encerraMin - cfg.followupMin)}, o atendimento vai ser encerrado: diga isso no fim, com educação e sem rodeio.`;
+    return `${cab}\nMOMENTO: 1º follow-up. Passaram ${cfg.followupMin} minutos sem resposta do contato.${noMenu}${depois}\nO QUE ESTA MENSAGEM PRECISA FAZER: ${cfg.fu1Instrucao}\n${leitura}`;
   }
   if (momento === 'encerramento') {
-    return `${cab}\nMOMENTO: encerramento. Passaram ${cfg.encMin} minutos sem resposta do contato, e depois desta mensagem o atendimento fecha.\nO QUE ESTA MENSAGEM PRECISA FAZER: ${cfg.encInstrucao}\n${leitura}`;
+    return `${cab}\nMOMENTO: encerramento. Passaram ${prazoEmTexto(cfg.encerraMin)} sem resposta do contato, e depois desta mensagem o atendimento fecha.\nO QUE ESTA MENSAGEM PRECISA FAZER: ${cfg.encInstrucao}\n${leitura}`;
   }
   if (momento === 'mais') {
     return `${cab}\nMOMENTO: o assunto deste atendimento acabou de se resolver. ${fechaAssunto}\n\nResponda com situacao "resolvida", pendencia vazia e a frase em mensagem.`;

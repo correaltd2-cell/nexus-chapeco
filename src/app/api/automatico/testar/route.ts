@@ -7,7 +7,7 @@ import { adminBd, quemChamou } from '@/lib/firebase/admin';
 import { escreveMensagem, iaLigada, respondeComoAssistente } from '@/lib/ia/claude';
 import { contextoDe, linhasDoAtendimento } from '@/lib/whatsapp/automatico';
 import {
-  leAutomatico, promptMensagem, reservaDo, situacaoDoHorario, sobreOQue, turnosDoAssistente,
+  leAutomatico, promptMensagem, reservaDo, situacaoDoHorario, sobreOQue, textoDoFollowup, turnosDoAssistente,
   type ConfigAutomatico, type Linha, type Momento,
 } from '@/lib/dominio/automatico';
 import type { Conversa } from '@/lib/dominio/tipos';
@@ -60,5 +60,8 @@ export async function POST(req: Request) {
   const ctx = contextoDe(conversa, await linhasDoAtendimento(bd, snap.id), horario);
   const leitura = await escreveMensagem(promptMensagem(cfg, momento, ctx));
   if (!leitura) return erro('A IA não respondeu agora. Tente de novo daqui a pouco.', 200);
-  return NextResponse.json({ ok: true, leitura, reserva: reservaDo(momento, cfg, conversa.nome || '', horario, sobreOQue(ctx.linhas)) });
+  const reserva = momento === 'followup'
+    ? textoDoFollowup(cfg, conversa, conversa.nome || '', sobreOQue(ctx.linhas))
+    : reservaDo(momento, cfg, conversa.nome || '', horario, sobreOQue(ctx.linhas));
+  return NextResponse.json({ ok: true, leitura, reserva });
 }

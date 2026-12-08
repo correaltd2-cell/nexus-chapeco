@@ -102,14 +102,30 @@ contato escreve, sem atendimento aberto
   pelo painel do contato. Quem escolheu receber o aviso daquele setor (Configurações, Equipe, Aviso no
   WhatsApp, em qualquer papel) recebe o aviso no celular pessoal: Natan, Coordenação;
   Karina, Coordenação Kids; Jaziel, Financeiro; Nadi, Suporte.
-- **Relógio do follow-up**: só corre quando a escola falou por último. Aos 15 minutos sem
-  resposta, a IA retoma o que ficou pendente, citando o assunto (no menu, os botões vão de
-  novo); aos 30, avisa com educação que vai encerrar, dizendo do que se tratava, e encerra.
-  Se quem espera é o aluno, nada se encerra: o tempo de aguardo fica vermelho para o time.
+- **Relógio do follow-up**: só corre quando a escola falou por último. Se quem espera é o
+  aluno, nada se encerra: o tempo de aguardo fica vermelho para o time. Desde 08/12/2026
+  (pedido do cliente: "na recepção... faz só o follow-up ali em 30 minutos e deixa aberto,
+  porque daí dá continuidade na conversa"), depende de com quem a conversa está:
+  - **Na Recepção, com alguém da equipe atendendo:** aos 30 minutos sem resposta sai um
+    lembrete leve, citando o assunto ("Conseguiu ver a mensagem sobre o boleto? Fico no
+    aguardo por aqui"), e a conversa **fica aberta**, sem encerramento automático. Os 30
+    minutos contam só no horário de atendimento: quem respondeu às 21h20 leva o lembrete
+    às 8h20 do dia seguinte, nunca de noite. Depois do lembrete, nada mais sai até alguém
+    falar de novo.
+  - **Nos outros setores** (Financeiro, Coordenação, Coordenação Kids, Suporte): aos 30
+    minutos o lembrete já avisa que vai encerrar ("Se não tiver retorno em 30 minutos, vou
+    encerrar o atendimento por aqui, tá?"), e com 1 hora sem resposta encerra com educação,
+    dizendo do que se tratava.
+  - **Com o robô** (menu sem toque, assistente do financeiro): como nos outros setores, 30
+    minutos e 1 hora; no menu, os botões vão de novo no lembrete.
+  Os dois tempos e os textos mudam em Configurações, Atendimento automático, Tempos e
+  follow-ups (`followupMin`, `encerraMin`, `fu1Reserva`, `fuSetorReserva`; os campos
+  antigos `fu1Min` e `encMin`, de 15 e 30 minutos, não valem mais). Regra em
+  `ficaAberta`, `acaoDoRelogio` e `textoDoFollowup` (`dominio/automatico.ts`).
 - **Assunto resolvido** (21/11/2026): sai "posso te ajudar em mais alguma coisa?" com os
   botões **Não, era só isso** e **Sim, outra coisa**. Não encerra na hora, com uma frase
   rápida; Sim volta para o menu; outro assunto escrito segue para o lugar certo; sem
-  resposta, encerra aos 15 minutos, sem follow-up. Vale quando o contato agradece (a IA
+  resposta, encerra no tempo do 1º follow-up (30 minutos), sem follow-up, também na Recepção, porque ali o assunto já se resolveu. Vale quando o contato agradece (a IA
   lê a conversa 2 minutos depois, se ninguém do time respondeu antes), quando a dúvida do
   financeiro é respondida (botões Era só isso, valeu, Outra dúvida e Falar com uma pessoa)
   e quando ele confirma a aula pelo Minhas aulas.

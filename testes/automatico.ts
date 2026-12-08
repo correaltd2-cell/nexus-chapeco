@@ -7,6 +7,7 @@ import {
   AUTOMATICO_PADRAO, acaoDoRelogio, avisaForaDoHorario, comNome, depoisDoMenuConfuso, destinoDoAssunto,
   deveVoltarParaRecepcao, escolhaDoMenu, leAutomatico, pareceDespedida, promptMensagem, recomecaAtendimento,
   recebeOAviso, regrasDoAssistente, reservaDo, respostaDoAlgoMais, semAulaMarcada, SETORES_COM_AVISO, setoresDoAviso, situacaoDoHorario, sobreOQue, textoDaTransferencia, turnosDoAssistente,
+  ficaAberta, prazoEmTexto, textoDoFollowup,
   type ConfigAutomatico,
 } from '../src/lib/dominio/automatico.ts';
 import { leAssunto } from '../src/lib/dominio/triagem.ts';
@@ -32,7 +33,7 @@ igual('destino estranho volta ao padrão', leAutomatico({ botoes: [{ texto: 'X',
 igual('Minhas aulas nasce mostrando a próxima aula da agenda', AUTOMATICO_PADRAO.botoes.map((b) => b.destino), ['aulas', 'assistente', 'recepcao']);
 igual('a escola pode mandar Minhas aulas direto para a Recepção', leAutomatico({ botoes: [{ texto: 'Minhas aulas', destino: 'recepcao' }] }).botoes[0].destino, 'recepcao');
 igual('o destino das aulas é guardado', leAutomatico({ botoes: [{ texto: 'X', destino: 'recepcao' }, { texto: 'Y', destino: 'aulas' }] }).botoes[1].destino, 'aulas');
-igual('encerramento sempre depois do follow-up', leAutomatico({ fu1Min: 40, encMin: 20 }).encMin, 41);
+igual('encerramento sempre depois do follow-up', leAutomatico({ followupMin: 40, encerraMin: 20 }).encerraMin, 41);
 igual('no máximo 9 perguntas', leAutomatico({ faq: Array.from({ length: 15 }, (_, i) => ({ t: `p${i}`, r: '' })) }).faq.length, 9);
 igual('pergunta sem título sai', leAutomatico({ faq: [{ t: '  ', r: 'x' }, { t: 'ok', r: 'y' }] }).faq.length, 1);
 /* a resposta padrão antiga da 2ª via e do cancelamento (salva sem ninguém mexer) vira a nova, que passa */
@@ -93,19 +94,50 @@ igual('pergunta não é', pareceDespedida('obrigado! e o material?'), false);
 igual('texto comum não é', pareceDespedida('não vou conseguir ir na quinta'), false);
 
 /* ---------- relógio ---------- */
-const c = (o: Record<string, unknown>) => ({ estado: 'aberta', ...o });
+/* 08/12/2026: fora da Recepção (aqui, o Financeiro), follow-up aos 30 min avisando que vai
+   encerrar, e encerra com 1 hora */
+const c = (o: Record<string, unknown>) => ({ estado: 'aberta', setor: 'financeiro', etapa: 'gente', ...o });
 igual('sem relógio, nada', acaoDoRelogio(c({}), cfg, AGORA), 'nada');
-igual('antes dos 15 min, nada', acaoDoRelogio(c({ relogioDesde: antes(14) }), cfg, AGORA), 'nada');
-igual('aos 15 min, follow-up', acaoDoRelogio(c({ relogioDesde: antes(15) }), cfg, AGORA), 'followup');
-igual('follow-up já mandado, espera', acaoDoRelogio(c({ relogioDesde: antes(20), followUpEm: antes(5) }), cfg, AGORA), 'nada');
-igual('aos 30 min, encerra', acaoDoRelogio(c({ relogioDesde: antes(30), followUpEm: antes(15) }), cfg, AGORA), 'encerra');
-igual('passou dos 30 sem follow-up, encerra direto', acaoDoRelogio(c({ relogioDesde: antes(45) }), cfg, AGORA), 'encerra');
+igual('antes dos 30 min, nada', acaoDoRelogio(c({ relogioDesde: antes(29) }), cfg, AGORA), 'nada');
+igual('aos 30 min, follow-up', acaoDoRelogio(c({ relogioDesde: antes(30) }), cfg, AGORA), 'followup');
+igual('follow-up já mandado, espera', acaoDoRelogio(c({ relogioDesde: antes(45), followUpEm: antes(15) }), cfg, AGORA), 'nada');
+igual('com 1 hora, encerra', acaoDoRelogio(c({ relogioDesde: antes(60), followUpEm: antes(30) }), cfg, AGORA), 'encerra');
+igual('passou de 1 hora sem follow-up, encerra direto', acaoDoRelogio(c({ relogioDesde: antes(75) }), cfg, AGORA), 'encerra');
 igual('agradeceu: espera 2 min para quem atende responder', acaoDoRelogio(c({ relogioDesde: antes(1), relogioMotivo: 'despedida' }), cfg, AGORA), 'nada');
 igual('agradeceu há 2 min: a IA lê e pergunta se precisa de algo mais', acaoDoRelogio(c({ relogioDesde: antes(2), relogioMotivo: 'despedida' }), cfg, AGORA), 'avalia_despedida');
-igual('no menu, aos 15 min, follow-up', acaoDoRelogio(c({ etapa: 'menu', relogioDesde: antes(15) }), cfg, AGORA), 'followup');
-igual('"algo mais?" sem resposta: antes dos 15 min espera', acaoDoRelogio(c({ etapa: 'mais', relogioDesde: antes(10) }), cfg, AGORA), 'nada');
-igual('"algo mais?" sem resposta aos 15 min: encerra, sem follow-up', acaoDoRelogio(c({ etapa: 'mais', relogioDesde: antes(15) }), cfg, AGORA), 'fecha_resolvido');
-igual('encerrada não faz nada', acaoDoRelogio(c({ estado: 'encerrada', relogioDesde: antes(60) }), cfg, AGORA), 'nada');
+igual('encerrada não faz nada', acaoDoRelogio(c({ estado: 'encerrada', relogioDesde: antes(90) }), cfg, AGORA), 'nada');
+/* as etapas do robô seguem encerrando, também na Recepção: ali ninguém da equipe está */
+const robo = (etapa: string, o: Record<string, unknown>) => c({ setor: 'recepcao', etapa, ...o });
+igual('no menu, aos 30 min, follow-up', acaoDoRelogio(robo('menu', { relogioDesde: antes(30) }), cfg, AGORA), 'followup');
+igual('no menu sem resposta, com 1 hora encerra', acaoDoRelogio(robo('menu', { relogioDesde: antes(60), followUpEm: antes(30) }), cfg, AGORA), 'encerra');
+igual('"algo mais?" sem resposta: antes dos 30 min espera', acaoDoRelogio(robo('mais', { relogioDesde: antes(20) }), cfg, AGORA), 'nada');
+igual('"algo mais?" sem resposta aos 30 min: encerra, sem follow-up', acaoDoRelogio(robo('mais', { relogioDesde: antes(30) }), cfg, AGORA), 'fecha_resolvido');
+
+/* na Recepção, com gente: só o follow-up, e a conversa fica aberta */
+const rec = (o: Record<string, unknown>) => c({ setor: 'recepcao', ...o });
+igual('com gente na Recepção, fica aberta', [ficaAberta({ setor: 'recepcao', etapa: 'gente' }), ficaAberta({ setor: 'recepcao', etapa: 'menu' }), ficaAberta({ setor: 'financeiro', etapa: 'gente' })], [true, false, false]);
+igual('Recepção: antes dos 30 min, nada', acaoDoRelogio(rec({ relogioDesde: antes(29) }), cfg, AGORA), 'nada');
+igual('Recepção: aos 30 min, follow-up', acaoDoRelogio(rec({ relogioDesde: antes(30) }), cfg, AGORA), 'followup');
+igual('Recepção: depois do follow-up, nunca encerra', acaoDoRelogio(rec({ relogioDesde: antes(600), followUpEm: antes(570) }), cfg, AGORA), 'nada');
+igual('Recepção: horas depois e sem follow-up, só o follow-up', acaoDoRelogio(rec({ relogioDesde: antes(180) }), cfg, AGORA), 'followup');
+igual('Recepção sem etapa (conversa antiga) também fica aberta', acaoDoRelogio(rec({ etapa: undefined, relogioDesde: antes(90), followUpEm: antes(60) }), cfg, AGORA), 'nada');
+igual('Recepção: agradeceu, ainda pergunta se precisa de algo mais', acaoDoRelogio(rec({ relogioDesde: antes(2), relogioMotivo: 'despedida' }), cfg, AGORA), 'avalia_despedida');
+/* os minutos da Recepção contam só no horário de atendimento: o lembrete não sai de noite */
+const FALOU = '2026-11-18T21:20:00-03:00';
+igual('Recepção: falou às 21h20, às 23h ainda não sai nada', acaoDoRelogio(rec({ relogioDesde: FALOU }), cfg, new Date('2026-11-18T23:00:00-03:00')), 'nada');
+igual('Recepção: às 8h19 do dia seguinte ainda não', acaoDoRelogio(rec({ relogioDesde: FALOU }), cfg, new Date('2026-11-19T08:19:00-03:00')), 'nada');
+igual('Recepção: às 8h20 sai o follow-up (10 min da noite e 20 da manhã)', acaoDoRelogio(rec({ relogioDesde: FALOU }), cfg, new Date('2026-11-19T08:20:00-03:00')), 'followup');
+igual('Recepção sem horário de atendimento: relógio corrido', acaoDoRelogio(rec({ relogioDesde: FALOU }), leAutomatico({ ...cfg, horarioLigado: false }), new Date('2026-11-18T21:50:00-03:00')), 'followup');
+igual('fora da Recepção o relógio é corrido', acaoDoRelogio(c({ relogioDesde: FALOU }), cfg, new Date('2026-11-18T22:20:00-03:00')), 'encerra');
+
+/* o texto do follow-up */
+igual('prazo escrito', [1, 30, 60, 90, 120, 150].map(prazoEmTexto), ['1 minuto', '30 minutos', '1 hora', '1 hora e 30 minutos', '2 horas', '2 horas e 30 minutos']);
+igual('Recepção: só lembra', textoDoFollowup(cfg, { setor: 'recepcao', etapa: 'gente' }, 'Larissa Souza', ' sobre o boleto'),
+  'Oi, Larissa! Conseguiu ver a mensagem sobre o boleto? Fico no aguardo por aqui 😊');
+igual('Financeiro: avisa que encerra em 30 minutos', textoDoFollowup(cfg, { setor: 'financeiro', etapa: 'gente' }, 'Larissa Souza', ' sobre o boleto'),
+  'Oi, Larissa! Conseguiu ver a mensagem sobre o boleto? Se não tiver retorno em 30 minutos, vou encerrar o atendimento por aqui, tá? 😊');
+igual('o prazo segue os tempos das Configurações', textoDoFollowup(leAutomatico({ ...cfg, followupMin: 30, encerraMin: 120 }), { setor: 'coordenacao', etapa: 'gente' }, 'Ana').includes('em 1 hora e 30 minutos'), true);
+igual('no menu: os botões de novo', textoDoFollowup(cfg, { setor: 'recepcao', etapa: 'menu' }, 'Ana'), 'Ana, ainda está por aí? É só tocar numa das opções aqui embaixo 👇');
 
 /* ---------- volta para a Recepção ---------- */
 const TARDE = new Date('2026-11-18T16:30:00-03:00');
@@ -200,12 +232,17 @@ const ctxBoleto = { nome: 'Guilherme', ehAluno: true, linhas: lin('quero ver sob
 igual('a IA, ao encerrar na mão, diz do que se tratou', promptMensagem(cfg, 'fechamento', ctxBoleto).includes('dizendo em poucas palavras do que se tratou'), true);
 igual('a IA, ao resolver, pergunta se precisa de algo mais com os botões', promptMensagem(cfg, 'despedida', ctxBoleto).includes('"Não, era só isso" e "Sim, outra coisa"'), true);
 igual('no menu, o follow-up sabe que os botões vão de novo', promptMensagem(cfg, 'followup', { ...ctxBoleto, etapa: 'menu' }).includes('os mesmos botões vão de novo'), true);
+igual('Recepção: a IA não fala em encerrar', promptMensagem(cfg, 'followup', { ...ctxBoleto, setor: 'recepcao', etapa: 'gente' }).includes('não diga que vai encerrar'), true);
+igual('Financeiro: a IA avisa quando encerra', promptMensagem(cfg, 'followup', { ...ctxBoleto, setor: 'financeiro', etapa: 'gente' }).includes('Se o contato não responder em 30 minutos, o atendimento vai ser encerrado'), true);
+igual('o encerramento diz o tempo certo', promptMensagem(cfg, 'encerramento', { ...ctxBoleto, setor: 'financeiro', etapa: 'gente' }).includes('Passaram 1 hora sem resposta'), true);
 
 /* textos antigos que ninguém editou seguem o padrão novo; o que a escola escreveu fica */
 const salvo = leAutomatico({ ligado: true, encReserva: '{primeiro_nome}, vou encerrar o atendimento por aqui. Quando quiser retomar, é só mandar uma mensagem 😊', fu1Reserva: 'Oi, {primeiro_nome}! Tudo certo por aí?' });
 igual('o encerramento antigo vira o novo', salvo.encReserva, AUTOMATICO_PADRAO.encReserva);
 igual('o follow-up escrito pela escola fica', salvo.fu1Reserva, 'Oi, {primeiro_nome}! Tudo certo por aí?');
-igual('15 e 30 minutos por padrão', [leAutomatico(null).fu1Min, leAutomatico(null).encMin], [15, 30]);
+igual('30 minutos e 1 hora por padrão', [leAutomatico(null).followupMin, leAutomatico(null).encerraMin], [30, 60]);
+igual('os tempos antigos salvos (15 e 30 min) não valem mais', [leAutomatico({ fu1Min: 15, encMin: 30 } as never).followupMin, leAutomatico({ fu1Min: 15, encMin: 30 } as never).encerraMin], [30, 60]);
+igual('o tempo escolhido em Configurações fica', [leAutomatico({ followupMin: 20, encerraMin: 45 }).followupMin, leAutomatico({ followupMin: 20, encerraMin: 45 }).encerraMin], [20, 45]);
 
 /* ---------- aviso ao passar a conversa ---------- */
 const PASSA = '{primeiro_nome}, tua conversa foi encaminhada para {setor}. Logo alguém te responde por aqui.';
