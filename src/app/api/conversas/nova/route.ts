@@ -10,6 +10,7 @@ import { NextResponse } from 'next/server';
 import { adminBd, quemChamou } from '@/lib/firebase/admin';
 import { mandaTemplate } from '@/lib/whatsapp/cloud';
 import { gravaSaidaDaEquipe } from '@/lib/whatsapp/envio';
+import { nomeDaBase } from '@/lib/whatsapp/recebimento';
 import { leModelo } from '@/lib/whatsapp/modelos';
 import { limpaValor, preenche, quantasVariaveis } from '@/lib/dominio/modelos';
 import { celularParaChamar, variantesDoTelefone } from '@/lib/dominio/contato';
@@ -74,7 +75,8 @@ export async function POST(req: Request) {
       const waId = resposta.waId || telefone;
       const dados = {
         waId,
-        nome: nome || celularDaPlanilha(waId),
+        /* sem nome digitado, vale o da base de alunos (com ou sem o 9) */
+        nome: nome || (await nomeDaBase(bd, waId)) || celularDaPlanilha(waId),
         alunoId: null,
         setor,
         estado: 'aberta',

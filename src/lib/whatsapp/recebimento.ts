@@ -13,6 +13,7 @@ import { adminArquivos } from '@/lib/firebase/admin';
 import { caminhoDaMidia, mimeLimpo, previaDaMidia } from '@/lib/dominio/midia';
 import { PREVIA_DA_FIGURINHA } from '@/lib/dominio/figurinhas';
 import { leReacaoDoWebhook, textoDaReacaoSemAlvo } from '@/lib/dominio/reacoes';
+import { chaveDoCelular } from '@/lib/dominio/nomes-dos-contatos';
 import { descreveErro, falhou } from '@/lib/saude';
 import { avisaEquipe } from '@/lib/avisos';
 import { respondeLembrete } from '@/lib/agenda-servidor';
@@ -84,6 +85,19 @@ export const naoViraFala = (tipo: string) =>
 const soParaAEquipe = (tipo: string) => tipo === 'sticker';
 
 /** Acha a conversa do numero ou cria uma nova, sempre na Recepção. */
+/** O nome do número na base de alunos (`contatos`, pela chave com o 9). Vazio quando o
+    número não está lá ou a leitura falha: a conversa nasce com o nome de sempre. */
+export async function nomeDaBase(bd: Firestore, waId: string): Promise<string> {
+  const chave = chaveDoCelular(waId);
+  if (!chave) return '';
+  try {
+    const doc = await bd.doc(`contatos/${chave}`).get();
+    return String(doc.get('nome') || '');
+  } catch {
+    return '';
+  }
+}
+
 export async function garanteConversa(ctx: Contexto, waId: string, nome: string) {
   const achadas = await ctx.bd.collection('conversas').where('waId', '==', waId).limit(1).get();
   if (!achadas.empty) return achadas.docs[0].ref;
@@ -99,9 +113,12 @@ export async function garanteConversa(ctx: Contexto, waId: string, nome: string)
   const nomeCadastrado = !proprio.empty
     ? (aluno?.data().nome as string)
     : (aluno?.data().responsavelNome as string | undefined);
+  /* o nome da base de alunos que a gestão subiu (08/12/2026) vale antes de tudo, achado
+     pelo número com ou sem o 9; depois o cadastro antigo e o nome do perfil do WhatsApp */
+  const daBase = await nomeDaBase(ctx.bd, waId);
   return ctx.bd.collection('conversas').add({
     waId,
-    nome: nomeCadastrado || nome || waId,
+    nome: daBase || nomeCadastrado || nome || waId,
     alunoId: aluno ? aluno.id : null,
     setor: 'recepcao',
     estado: 'aberta',

@@ -16,6 +16,7 @@ import { leAutomatico, SETORES_COM_AVISO, setoresDoAviso, type ConfigAutomatico 
 import { setoresQueAtende } from '@/lib/dominio/avisos';
 import AtendimentoAutomatico from '@/componentes/config-automatico';
 import { SaudeDoSistema } from '@/componentes/saude';
+import { BaseDeNomes } from '@/componentes/base-de-nomes';
 import { ModelosDeMensagem } from '@/componentes/modelos';
 import { AvisosNoAparelho } from '@/componentes/avisos';
 import SeuBoneco from '@/componentes/seu-boneco';
@@ -143,6 +144,9 @@ export default function Configuracoes() {
       {gestao && <ModelosDeMensagem gestao={gestao} chama={chama} />}
       <Aparencia tema={tema} setTema={setTema} />
       <AvisosNoAparelho gestao={gestao} />
+      {/* 08/12/2026: a base de alunos dá o nome das conversas, achando o número com ou sem o 9 */}
+      {gestao && <BaseDeNomes chama={chama}
+                              resumo={configs.find((c) => c.id === 'base_de_nomes') as { contatos?: number; em?: string; por?: string } | undefined} />}
       {gestao && <Equipe perfis={perfis} eu={perfil} chama={chama} />}
       {gestao && <SaudeDoSistema />}
       {gestao && <WhatsApp chama={chama} />}
