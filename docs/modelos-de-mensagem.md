@@ -76,7 +76,7 @@ pagamento na conta do WhatsApp, senão nenhum modelo sai (erro 131042).
 - `WHATSAPP_BUSINESS_ACCOUNT_ID` da conta do número novo (+55 49 98896-5170).
 - `CRON_SECRET`, como nos outros relógios.
 
-## A biblioteca (40 modelos)
+## A biblioteca (61 modelos)
 
 Entre colchetes, o que a pessoa preenche na hora de enviar. Os dois lembretes da agenda
 saem sozinhos na véspera (docs/agenda.md) e o material da semana sai pelo Disparos
@@ -366,6 +366,168 @@ Ex-aluno ou interessado que sumiu. Quem conversa depois é o vendedor.
 No aniversário do aluno.
 
 > Feliz aniversário, [primeiro nome]! Toda a equipe da Nexus English Center Chapecó deseja um ano incrível para você. Happy birthday! 🎉
+
+### Pacote de 08/12/2026: renovação, trancamento, reposição, aulas particulares, contato
+
+Utilidade só informa o que o aluno já tem (contrato, aula, trancamento); convite e
+condição são Marketing, senão a Meta reclassifica sozinha. A condição de renovação vai
+sempre escrita pela equipe no campo, do jeito que foi combinada, nunca no texto fixo.
+
+#### Contrato
+
+**Renovação: conversa de fim de contrato** (`renovacao_conversa`, Utilidade)  
+Uns 30 dias antes do fim do contrato, para marcar uma conversa sobre como foi o curso e como funciona a continuação.
+
+> Oi, [primeiro nome]! O seu contrato com a Nexus English Center Chapecó termina em [data do fim]. Queremos marcar uma conversa rápida com você para falar sobre como foi o curso até aqui e explicar como funciona a continuação. Qual o melhor horário para você?
+>
+> Botões: Quero conversar · Me chame depois · Não vou continuar
+
+**Renovação: últimos dias** (`renovacao_ultimos_dias`, Utilidade)  
+Faltando poucos dias para o fim do contrato, para o aluno não perder o horário.
+
+> Oi, [primeiro nome]! Faltam [quantos dias faltam] dias para o fim do seu contrato com a Nexus. Para seguir com as aulas no mesmo horário a partir de [a partir de], a renovação precisa ser feita antes disso. Quer que a gente te explique como funciona?
+>
+> Botões: Quero renovar · Tenho dúvidas · Não vou continuar
+
+**Renovação: próximo nível** (`renovacao_proximo_nivel`, Marketing)  
+Quem está terminando o nível: comemora o que aprendeu e convida para o próximo.
+
+> Parabéns, [primeiro nome]! Você está concluindo o [nível que termina] na Nexus English Center Chapecó, e a sua evolução no inglês aparece em cada aula. O próximo passo é o [próximo nível]. Quer saber como garantir a sua vaga e o seu horário?
+>
+> Botões: Quero continuar · Tenho dúvidas · Agora não
+
+**Renovação: condição até uma data** (`renovacao_condicao`, Marketing)  
+Para apresentar a condição de renovação que a escola tiver no momento. Escreva a condição no campo, do jeito que foi combinada.
+
+> Oi, [primeiro nome]! Para quem renova o contrato com a Nexus até [renovando até], temos esta condição: [condição]. Assim você continua evoluindo no inglês sem pausa. Quer que a gente te explique os detalhes?
+>
+> Botões: Quero saber · Agora não
+
+**Contrato encerrado: convite para voltar** (`renovacao_encerrado`, Marketing)  
+Quem terminou o contrato e não renovou. Quem conversa depois é o vendedor.
+
+> Oi, [primeiro nome]! O seu contrato com a Nexus English Center Chapecó terminou em [data do fim], e a gente sente a sua falta por aqui. Se quiser voltar a estudar, você segue do nível em que parou, no horário que for melhor para você. Vamos conversar?
+>
+> Botões: Quero voltar · Agora não
+
+**Trancamento: pedido recebido** (`trancamento_pedido`, Utilidade)  
+O aluno pediu para trancar e falta combinar o período e os detalhes.
+
+> Oi, [primeiro nome]! Recebemos o seu pedido de trancamento do curso. Para concluir, precisamos combinar com você o período e alguns detalhes do contrato. Pode responder por aqui quando tiver um minutinho?
+>
+> Botões: Pode falar
+
+**Trancamento confirmado** (`trancamento_confirmado`, Utilidade)  
+O trancamento ficou registrado.
+
+> Oi, [primeiro nome]! O trancamento do seu curso está registrado de [início] até [fim]. Nesse período as suas aulas ficam pausadas. Antes da volta, a gente te chama para marcar os horários.
+>
+> Botões: Entendi
+
+**Trancamento: hora de voltar** (`trancamento_volta`, Utilidade)  
+O trancamento está terminando e é hora de marcar a volta.
+
+> Oi, [primeiro nome]! O trancamento do seu curso termina em [fim do trancamento]. Vamos combinar os seus horários para a volta às aulas?
+>
+> Botões: Quero marcar · Preciso de mais tempo
+
+#### Kids
+
+**Kids: fim do contrato** (`kids_renovacao`, Utilidade)  
+Para o responsável, uns 30 dias antes do fim do contrato do aluno Kids.
+
+> Oi, [nome do responsável]! O contrato de [nome do aluno] com a Nexus termina em [data do fim]. Queremos conversar com você sobre a evolução no inglês e explicar como funciona a continuação. Qual o melhor horário para falarmos?
+>
+> Botões: Quero conversar · Me chame depois
+
+#### Aulas
+
+**Reposição pendente** (`reposicao_pendente`, Utilidade)  
+O aluno tem reposição para fazer e ainda não marcou.
+
+> Oi, [primeiro nome]! Você ainda tem a reposição da aula de [dia da aula perdida] para fazer. Temos horários livres nesta semana. Quer escolher o seu?
+>
+> Botões: Quero repor · Vejo depois
+
+**Reposição: prazo** (`reposicao_prazo`, Utilidade)  
+A reposição tem data limite.
+
+> Oi, [primeiro nome]! A reposição da aula de [dia da aula perdida] precisa ser feita até [prazo]. Responda por aqui com o melhor dia e horário para você que a gente encaixa na grade.
+>
+> Botões: Quero marcar
+
+**Reposição: horários livres** (`reposicao_horarios`, Utilidade)  
+Para mandar as opções de horário da reposição.
+
+> Oi, [primeiro nome]! Estes são os horários livres para a sua reposição: [horários]. Qual fica melhor para você?
+>
+> Botões: Nenhum serve
+
+**Aula particular marcada** (`aula_particular_marcada`, Utilidade)  
+A aula particular ficou marcada.
+
+> Oi, [primeiro nome]! A sua aula particular está marcada para [dia], às [horário], com [professor]. Se precisar mudar, é só responder por aqui.
+>
+> Botões: Confirmo · Preciso remarcar
+
+**Aulas particulares: convite** (`aulas_particulares_convite`, Marketing)  
+Para apresentar as aulas particulares a aluno ou interessado.
+
+> Oi, [primeiro nome]! Sabia que a Nexus English Center Chapecó também tem aulas particulares? É uma aula só sua, no seu ritmo, com foco no que você precisa: conversação, viagem, trabalho ou entrevista. Quer saber os horários e os valores?
+>
+> Botões: Quero saber · Agora não
+
+**Aulas particulares: reforço** (`aulas_particulares_reforco`, Marketing)  
+Quem tem um objetivo com data (viagem, entrevista, prova) e pode querer reforço.
+
+> Oi, [primeiro nome]! Que tal reforçar o seu inglês para [objetivo]? Com aulas particulares na Nexus, você treina o que mais precisa com um professor só para você. Posso te mandar os horários disponíveis?
+>
+> Botões: Quero os horários · Agora não
+
+**Recesso da escola** (`recesso_escola`, Utilidade)  
+Aviso de recesso (fim de ano, feriado prolongado) para quem estuda na escola.
+
+> Oi, [primeiro nome]! A Nexus English Center Chapecó fica em recesso de [início do recesso] a [fim do recesso], e as aulas voltam em [volta das aulas]. Se precisar de algo nesse período, é só deixar a mensagem por aqui que a gente responde na volta.
+>
+> Botões: Entendi
+
+**Volta às aulas** (`volta_as_aulas`, Utilidade)  
+Depois do recesso, para marcar o horário da primeira semana.
+
+> Oi, [primeiro nome]! As aulas na Nexus English Center Chapecó voltam em [data da volta]. Vamos marcar o seu horário da primeira semana?
+>
+> Botões: Quero marcar · Já marquei
+
+#### Contato
+
+**Contato da equipe sobre um assunto** (`contato_equipe_assunto`, Utilidade)  
+Para alguém da equipe chamar pelo próprio nome sobre um assunto que o contato já tem com a escola.
+
+> Oi, [primeiro nome]! Aqui é [seu nome], da equipe da Nexus English Center Chapecó. Estou entrando em contato sobre [assunto]. Quando puder, responda por aqui que eu te explico tudo.
+>
+> Botões: Pode falar · Mais tarde
+
+**Retomar interesse** (`retorno_interesse`, Marketing)  
+Quem perguntou sobre o curso e parou de responder. Quem conversa depois é o vendedor.
+
+> Oi, [primeiro nome]! Aqui é da Nexus English Center Chapecó. Há um tempo você falou com a gente sobre [assunto]. Ainda tem interesse? A gente tira as suas dúvidas por aqui, sem compromisso.
+>
+> Botões: Tenho interesse · Agora não
+
+**Primeiro contato** (`primeiro_contato`, Marketing)  
+Quem deixou o contato (indicação, evento, site) e ainda não falou com a escola. Quem conversa depois é o vendedor.
+
+> Oi, [primeiro nome]! Aqui é da Nexus English Center Chapecó, escola de inglês com aulas presenciais e online para adultos e crianças. Recebemos o seu contato e queremos te ajudar a escolher o melhor caminho para o seu inglês. Podemos conversar?
+>
+> Botões: Quero conhecer · É para uma criança · Agora não
+
+**Indique um amigo** (`indicacao_amigo`, Marketing)  
+Para aluno ativo indicar alguém que quer aprender inglês.
+
+> Oi, [primeiro nome]! Que bom ter você estudando na Nexus English Center Chapecó. Tem alguém que também quer aprender inglês? Responda esta mensagem com o nome e o telefone de quem você quer indicar que a gente faz o convite.
+>
+> Botões: Quero indicar · Agora não
+
 
 ### Equipe
 
