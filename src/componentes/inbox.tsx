@@ -257,6 +257,22 @@ export default function Inbox() {
     }
   }, [cancelaGravacao, perfil]);
 
+  /* Marcar como não lida (08/12/2026, como no WhatsApp): a conversa volta a ter o número
+     na lista e fecha, senão abrir de novo já tiraria a marca. Quem atende o setor vê a
+     conversa como não lida até alguém dele abrir (abrirMarcaLida). */
+  async function marcaNaoLida() {
+    if (!aberta) return;
+    const id = aberta.id;
+    const naoLidas = Math.max(1, aberta.naoLidas || 0);
+    setAbertaId(null); setNaConversa(false); setPainel(false);
+    try {
+      await atualiza('conversas', id, { naoLidas });
+      avisa('Conversa marcada como não lida');
+    } catch {
+      avisa('Não consegui marcar como não lida. Tente de novo.');
+    }
+  }
+
   /* Encerrar na mão pede dois toques: o primeiro arma, o segundo encerra. Com a chave
      do atendimento automático ligada, o servidor manda antes uma despedida curta. */
   async function encerrar() {
@@ -689,6 +705,10 @@ export default function Inbox() {
                     {detalheDaSituacao(aberta) && <span>{detalheDaSituacao(aberta)}</span>}
                   </small>
                 </span>
+              </button>
+              <button className="btn enc" title="Marcar como não lida e voltar para a lista"
+                      aria-label="Marcar como não lida" onClick={() => void marcaNaoLida()}>
+                Não lida
               </button>
               {aberta.estado !== 'encerrada' && (
                 <button className={confirmaEncerrar === aberta.id ? 'btn enc confirma' : 'btn enc'}
