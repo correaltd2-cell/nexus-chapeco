@@ -28,7 +28,7 @@ export const LOTE_DO_DISPARO = 15;
 /** quanto tempo um lote segura o disparo, para a tela e o relógio não mandarem em dobro */
 export const TRAVA_DO_LOTE_MS = 90_000;
 
-/** Quem monta e manda disparo: a gestão e a recepção, que já veem todas as conversas. */
+/** Quem monta e manda disparo: a gestão e a recepção. */
 export const podeDisparar = (p: Papel) => p === 'admin' || p === 'gestor' || p === 'recepcao';
 
 /** Uma linha da lista: o aluno, o celular que recebe e, no Kids, quem é cumprimentado. */

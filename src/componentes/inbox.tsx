@@ -33,7 +33,7 @@ import { ref as refArquivo, uploadBytes } from 'firebase/storage';
 import { arquivos } from '@/lib/firebase/cliente';
 import { caminhoDaMidia, comoEnviar, previaDaMidia } from '@/lib/dominio/midia';
 import { preenche, type ModeloParaEnviar } from '@/lib/dominio/modelos';
-import { AGENDA_LIGADA, NOME_CURTO_SETOR, SETORES, veSetor } from '@/lib/dominio/acessos';
+import { abrirMarcaLida, AGENDA_LIGADA, NOME_CURTO_SETOR, SETORES, veSetor } from '@/lib/dominio/acessos';
 import {
   buscaCasou, detalheDaSituacao, etiquetasEmUso, passaNaEtiqueta, passaNoFiltro, passaNoSetor, type Filtro,
 } from '@/lib/dominio/conversas';
@@ -142,24 +142,41 @@ export default function Inbox() {
     if (pedida) { setAbertaId(pedida); setNaConversa(true); setPainel(false); }
   }
 
-  /* lista de conversas, em tempo real: gestão e recepção pedem todas; a coordenação,
-     só as dos setores dela (o banco recusa a consulta que poderia trazer as outras) */
+  /* lista de conversas, em tempo real: a gestão pede todas; a Recepção e a coordenação,
+     só as dos setores que atendem (o banco recusa a consulta que poderia trazer as outras).
+     A conversa aberta que passa para outro setor sai da lista e fecha (08/12/2026): a
+     Recepção não fica olhando a conversa que já está com o Financeiro. */
   const papel = perfil?.papel;
   const setoresDoPerfil = (perfil?.setores || []).join();
+  const abertaAgora = useRef<string | null>(null);
+  useEffect(() => { abertaAgora.current = abertaId; }, [abertaId]);
   useEffect(() => {
     const setores = setoresDoPerfil ? (setoresDoPerfil.split(',') as Setor[]) : [];
+    const veTodas = papel === 'admin' || papel === 'gestor';
+    let antes = new Set<string>();
     return assinaConversas(papel ? { papel, setores } : null, (docs) => {
-      setConversas((docs as unknown as Conversa[]).slice()
-        .sort((a, b) => (b.ultimaEm || '').localeCompare(a.ultimaEm || '')));
+      const lista = (docs as unknown as Conversa[]).slice()
+        .sort((a, b) => (b.ultimaEm || '').localeCompare(a.ultimaEm || ''));
+      setConversas(lista);
+      const agora = new Set(lista.map((c) => c.id));
+      const id = abertaAgora.current;
+      /* estava na lista e saiu; a que ainda não chegou (o link do aviso) não fecha */
+      if (id && antes.has(id) && !agora.has(id)) {
+        setAbertaId(null); setNaConversa(false); setPainel(false);
+        avisa(veTodas ? 'Essa conversa foi excluída' : 'A conversa foi para outro setor e saiu da sua lista');
+      }
+      antes = agora;
     });
   }, [papel, setoresDoPerfil]);
 
   /* só as mensagens da conversa aberta (antes vinham as de todas, de todos os setores) */
   useEffect(() => {
     if (!abertaId) return;
+    /* a conversa que acabou de ir para outro setor deixa de ser lida: sem barulho, a
+       lista fecha ela logo em seguida */
     return assinaFiltro('mensagens', [{ campo: 'conversaId', op: '==', valor: abertaId }], (docs) => {
       setDaConversa({ conversa: abertaId, itens: docs as unknown as Mensagem[] });
-    });
+    }, () => {});
   }, [abertaId]);
 
   /* o que foi escrito agora para sair depois */
@@ -231,10 +248,12 @@ export default function Inbox() {
     setAbertaId(c.id); setNaConversa(true); setPainel(false); setRascunho(''); setEscolhendoModelo(false); setModeloInicial(null);
     setCursor(0); setFechouMenu(false); setMenuIdx(0);
     setAnexo(null); cancelaGravacao();
-    if (c.naoLidas > 0) {
+    /* só quem atende o setor tira o "não lida": a gestão olhando não faz o setor achar
+       a conversa lida (abrirMarcaLida, em dominio/acessos.ts) */
+    if (c.naoLidas > 0 && perfil && abrirMarcaLida(perfil.papel, perfil.setores, c.setor)) {
       try { await atualiza('conversas', c.id, { naoLidas: 0 }); } catch { /* sem permissão, segue */ }
     }
-  }, [cancelaGravacao]);
+  }, [cancelaGravacao, perfil]);
 
   /* Encerrar na mão pede dois toques: o primeiro arma, o segundo encerra. Com a chave
      do atendimento automático ligada, o servidor manda antes uma despedida curta. */
@@ -520,7 +539,7 @@ export default function Inbox() {
 
   return (
     <div className={[
-      'wa', !aberta && 'vazia', recolhido && 'recolhido', naConversa && 'c-open', painel && 'p-open',
+      'wa', !aberta && 'vazia', recolhido && 'recolhido', naConversa && aberta && 'c-open', painel && aberta && 'p-open',
     ].filter(Boolean).join(' ')}>
       <section className="lst" aria-label="Conversas">
         <div className="lst-topo">

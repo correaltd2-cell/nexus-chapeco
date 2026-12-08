@@ -37,23 +37,23 @@ const PAPEIS: Papel[] = ['admin', 'gestor', 'recepcao', 'coordenacao', 'professo
 const OQUEVE: Record<Papel, string> = {
   admin: 'Vê e mexe em tudo, inclusive configurações e equipe.',
   gestor: 'Vê e mexe em tudo da operação, inclusive configurações e equipe.',
-  recepcao: 'Vê todas as conversas e os Disparos e atende a Recepção, onde toda conversa cai. Nas configurações, só a conta, a senha, a assinatura dela e as respostas rápidas.',
+  recepcao: 'Vê as conversas da Recepção, onde toda conversa cai, e dos setores marcados, e os Disparos. A conversa passada para outro setor sai da lista dela e volta quando voltar para a Recepção. Nas configurações, só a conta, a senha, a assinatura dela e as respostas rápidas.',
   coordenacao: 'Vê só as conversas dos setores marcados. Nas configurações, só a conta, a senha, a assinatura dela e as respostas rápidas.',
   professor: 'Não vê conversas. Com a agenda fora do sistema (03/12/2026), fica sem tela.',
 };
 
 /* Os setores que a pessoa atende, em qualquer papel menos o de professor (03/12/2026).
-   Na coordenação eles dizem o que ela vê; nos outros papéis, que já veem todas as
-   conversas, dizem de onde vêm o som e o aviso de mensagem nova. A Recepção atende
-   sempre a Recepção. */
+   Na Recepção e na coordenação eles dizem o que ela vê (na Recepção desde 08/12/2026);
+   na gestão, que vê todas as conversas, dizem de onde vêm o som e o aviso de mensagem
+   nova e quem tira o "não lida" ao abrir. A Recepção atende sempre a Recepção. */
 function EscolheSetores({ papel, valor, muda }: { papel: Papel; valor: Setor[]; muda: (s: Setor[]) => void }) {
   if (papel === 'professor') return null;
   return (
     <div>
       <label>
-        {papel === 'coordenacao'
+        {papel === 'coordenacao' || papel === 'recepcao'
           ? 'Setores que essa pessoa atende (ela vê só as conversas deles)'
-          : 'Setores que essa pessoa atende (ela vê todas as conversas; o som e o aviso de mensagem nova vêm destes)'}
+          : 'Setores que essa pessoa atende (ela vê todas as conversas; o som, o aviso de mensagem nova e o "lida" ao abrir vêm destes)'}
       </label>
       <div className="tags">
         {SETORES.map((s) => {

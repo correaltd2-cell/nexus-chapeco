@@ -1,5 +1,7 @@
 /* Quem manda mensagem pelo painel passa por aqui. A action grava, a Meta entrega.
-   Qualquer pessoa ativa do time pode chamar: é o atendente respondendo.
+   Qualquer pessoa ativa do time que vê a conversa pode chamar: é o atendente
+   respondendo. Desde 08/12/2026 a Recepção não responde a conversa que está com outro
+   setor (veSetor, a mesma conta da tela e das regras).
    Quatro jeitos de sair: texto livre, modelo aprovado, arquivo (foto, áudio, vídeo,
    documento) que o navegador já subiu para o Storage, na pasta da conversa, ou
    figurinha (da coleção da escola ou uma que chegou nesta conversa; 04/12/2026). */
@@ -14,7 +16,8 @@ import { limpaValor, preenche, quantasVariaveis } from '@/lib/dominio/modelos';
 import { caminhoDaMidia, caminhoEhDaConversa, comoEnviar, nomeSeguro, previaDaMidia } from '@/lib/dominio/midia';
 import { PREVIA_DA_FIGURINHA, caminhoEhDaColecao, infoDoWebp, problemaDaFigurinha } from '@/lib/dominio/figurinhas';
 import { webmParaOgg } from '@/lib/dominio/ogg';
-import type { Conversa } from '@/lib/dominio/tipos';
+import { veSetor } from '@/lib/dominio/acessos';
+import type { Conversa, Papel, Setor } from '@/lib/dominio/tipos';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,6 +42,9 @@ export async function POST(req: Request) {
   const snap = await bd.doc(`conversas/${corpo.conversaId}`).get();
   if (!snap.exists) return recusa('Conversa não encontrada.', 404);
   const conversa = snap.data() as Conversa;
+  if (!veSetor(quem.papel as Papel, quem.setores as Setor[], conversa.setor)) {
+    return recusa('Essa conversa está com um setor que você não atende. Ela volta para a sua lista quando passarem para você.', 403);
+  }
   const legenda = (corpo.texto || '').trim();
 
   /* o modelo vem do banco, não do navegador: o texto gravado é o que a Meta aprovou */

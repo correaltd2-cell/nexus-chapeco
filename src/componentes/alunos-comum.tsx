@@ -14,6 +14,7 @@ import { alunosDoContato } from '@/lib/dominio/contato';
 import { csv } from '@/lib/dominio/agenda';
 import { telefoneLegivel } from '@/lib/dominio/formato';
 import type { Aluno, Conversa } from '@/lib/dominio/tipos';
+import { conversasQueVe } from '@/lib/dominio/acessos';
 
 export type AlunoComOrigem = Aluno & { teste?: boolean };
 
@@ -24,12 +25,13 @@ export const situacaoDe = (a: Pick<Aluno, 'situacao' | 'ativo'>): SituacaoAluno 
 export const horarioDe = (a: Pick<Aluno, 'horariosFixos' | 'horarioFixoTexto'>) => (a.horariosFixos?.length ? horarioEmTexto(a.horariosFixos) : a.horarioFixoTexto || '');
 
 /** Os alunos ao vivo, em ordem de código (sem código no fim, por nome), com a conversa de cada um (a ligada a ele, ou a
-    que o telefone acha). Quem não vê todas as conversas não carrega conversa nenhuma. */
+    que o telefone acha). Quem não vê todas as conversas (desde 08/12/2026, só a gestão vê) não carrega conversa
+    nenhuma: pedir todas seria recusado inteiro pelo banco. */
 export function useAlunosDaEscola() {
   const { perfil } = useSessao();
   const [alunos, setAlunos] = useState<AlunoComOrigem[] | null>(null);
   const [conversas, setConversas] = useState<Conversa[]>([]);
-  const veConversas = Boolean(perfil && VE_TODAS.includes(perfil.papel));
+  const veConversas = Boolean(perfil && conversasQueVe(perfil.papel, perfil.setores) === 'todas');
   const podeEditar = Boolean(perfil && EDITA.includes(perfil.papel));
 
   useEffect(() => assina('alunos', (d) => setAlunos((d as unknown as AlunoComOrigem[]).filter((a) => !a.teste).sort(porCodigo))), []);
@@ -45,7 +47,7 @@ export function useAlunosDaEscola() {
   }, [conversas, lista]);
 
   /* apagar de vez é da recepção e da gestão, que veem tudo (a coordenação muda situação) */
-  return { alunos: lista, carregou: alunos !== null, conversas, conversaDe, veConversas, podeEditar, podeApagar: veConversas };
+  return { alunos: lista, carregou: alunos !== null, conversas, conversaDe, veConversas, podeEditar, podeApagar: Boolean(perfil && VE_TODAS.includes(perfil.papel)) };
 }
 
 const NOME_DA_SAUDE = { evoluindo: 'Evoluindo', atencao: 'Atenção', critico: 'Crítico' } as const;

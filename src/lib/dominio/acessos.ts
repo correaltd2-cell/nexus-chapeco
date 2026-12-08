@@ -1,6 +1,7 @@
 /* Papel decide quais DADOS a pessoa lê (regras do Firestore).
    Modulo decide quais TELAS ela abre. Os dois lados leem daqui. */
 import type { Papel, Setor } from './tipos';
+import { setoresQueAtende } from './avisos.ts';
 
 export const MODULOS = ['conversas', 'disparos', 'quadros', 'painel', 'alunos', 'provas', 'aulas', 'cadastros', 'ajustes'] as const;
 export type Modulo = (typeof MODULOS)[number];
@@ -44,8 +45,8 @@ const PADRAO: Record<Papel, Modulo[]> = {
   gestor: ['conversas', 'disparos', 'quadros', 'painel', 'alunos', 'provas', 'aulas', 'cadastros', 'ajustes'],
   /* Configurações para todos (03/12/2026): é onde fica Sua conta, a assinatura, o
      bonequinho e o Sair no celular; o que é da gestão ali só a gestão muda */
-  /* os Disparos (03/12/2026) são de quem vê todas as conversas: a gestão e a recepção
-     (podeDisparar em dominio/disparos.ts, e as regras do Firestore conferem o mesmo) */
+  /* os Disparos (03/12/2026) são da gestão e da recepção (podeDisparar em
+     dominio/disparos.ts, e as regras do Firestore conferem o mesmo) */
   recepcao: ['conversas', 'disparos', 'quadros', 'alunos', 'provas', 'aulas', 'cadastros', 'ajustes'],
   coordenacao: ['conversas', 'quadros', 'alunos', 'provas', 'aulas', 'cadastros', 'ajustes'],
   /* o professor só tem a agenda, e nela só as aulas dele (decisão de 26/11/2026); com a
@@ -83,22 +84,34 @@ export const NOME_CURTO_SETOR: Record<Setor, string> = {
    de dentro do sistema: toda conversa cai na Recepção. */
 export const SETORES: Setor[] = ['recepcao', 'financeiro', 'coordenacao', 'kids', 'suporte'];
 
-/** Quem vê a conversa de um setor. Recepção vê tudo, porque é o coração da escola. */
-export function veSetor(papel: Papel, setores: Setor[], setor: Setor) {
-  if (papel === 'admin' || papel === 'gestor' || papel === 'recepcao') return true;
-  if (papel === 'professor') return false;
-  return (setores || []).includes(setor);
+/* 08/12/2026, pedido do cliente: "quando transfere para o financeiro, fique só no usuário
+   do financeiro que visualize... quando volta para a recepção, ela continua vendo
+   tranquilo... essa lógica para todos os setores". A Recepção abria a conversa que já
+   estava com o Financeiro, e o Financeiro a achava lida. Desde então só a gestão vê todas;
+   a Recepção vê as da Recepção e as dos setores marcados para ela (a Nadi, o Suporte),
+   e a coordenação, só as dos setores dela. A conversa que volta para a Recepção (passada
+   de volta, devolvida pelas 2 h ou encerrada) aparece de novo, com o histórico inteiro. */
+
+/** Quem vê a conversa de um setor: a gestão, todas; os outros, os setores que atendem. */
+export function veSetor(papel: Papel, setores: Setor[] | undefined, setor: Setor) {
+  if (papel === 'admin' || papel === 'gestor') return true;
+  return setoresQueAtende({ papel, setores }).includes(setor);
 }
 
 /**
- * Quais conversas a pessoa pede ao banco: 'todas' (gestão e recepção) ou só as dos
- * setores dela (coordenação: Natan na Coordenação, Karina na Coordenação Kids). O
- * Firestore não filtra pela regra: uma consulta que poderia trazer conversa de outro
- * setor é recusada inteira, então quem não vê tudo pede já filtrado. O professor não
- * tem conversa nenhuma.
+ * Quais conversas a pessoa pede ao banco: 'todas' (gestão) ou só as dos setores que ela
+ * atende (Recepção: a Recepção e o que estiver marcado; coordenação: Natan na
+ * Coordenação, Karina na Coordenação Kids). O Firestore não filtra pela regra: uma
+ * consulta que poderia trazer conversa de outro setor é recusada inteira, então quem não
+ * vê tudo pede já filtrado. O professor não tem conversa nenhuma.
  */
 export function conversasQueVe(papel: Papel, setores: Setor[] | undefined): 'todas' | Setor[] {
-  if (papel === 'admin' || papel === 'gestor' || papel === 'recepcao') return 'todas';
-  if (papel === 'professor') return [];
-  return [...new Set((setores || []).filter((s) => SETORES.includes(s)))];
+  if (papel === 'admin' || papel === 'gestor') return 'todas';
+  return [...new Set(setoresQueAtende({ papel, setores }).filter((s) => SETORES.includes(s)))];
 }
+
+/** Abrir a conversa tira o "não lida" só de quem atende o setor dela. A gestão olha
+    todas, e o Guilherme abrir uma conversa do Financeiro não pode fazer o Jaziel achá-la
+    lida; o Jaziel, que atende o Financeiro, abre e tira. Responder tira de qualquer um. */
+export const abrirMarcaLida = (papel: Papel, setores: Setor[] | undefined, setor: Setor) =>
+  setoresQueAtende({ papel, setores }).includes(setor);

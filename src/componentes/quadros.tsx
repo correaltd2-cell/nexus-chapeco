@@ -23,7 +23,8 @@ import {
   type EstadoDoPrazo,
 } from '@/lib/dominio/quadros';
 import { iniciais } from '@/lib/dominio/formato';
-import type { Cartao, Conversa, Etiqueta, Lista, Perfil, Quadro } from '@/lib/dominio/tipos';
+import type { Cartao, Conversa, Etiqueta, Lista, Perfil, Quadro, Setor } from '@/lib/dominio/tipos';
+import { assinaConversas } from '@/lib/dados/conversas';
 
 const agoraIso = () => new Date().toISOString();
 const TEXTO_DO_ESTADO: Record<EstadoDoPrazo, string> = { atrasado: 'Atrasado', breve: 'Vence em breve', concluido: 'Concluído', normal: 'Prazo' };
@@ -66,7 +67,13 @@ export default function Quadros() {
   useEffect(() => assina('perfis', (docs) => {
     setEquipe((docs as unknown as Perfil[]).filter((p) => p.ativo));
   }), []);
-  useEffect(() => assina('conversas', (docs) => setConversas(docs as unknown as Conversa[])), []);
+  /* só as conversas que a pessoa vê: pedir todas seria recusado inteiro pelo banco */
+  const papel = perfil?.papel;
+  const setoresDoPerfil = (perfil?.setores || []).join();
+  useEffect(() => assinaConversas(
+    papel ? { papel, setores: setoresDoPerfil ? (setoresDoPerfil.split(',') as Setor[]) : [] } : null,
+    (docs) => setConversas(docs as unknown as Conversa[]),
+  ), [papel, setoresDoPerfil]);
 
   const quadro = quadros.find((q) => q.id === atualId) || null;
   const etiquetas = etiquetasDoQuadro(quadro);

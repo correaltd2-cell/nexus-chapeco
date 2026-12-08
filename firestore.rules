@@ -14,11 +14,20 @@ service cloud.firestore {
     /* quem atende (26/11/2026): todos menos o professor, que só tem a agenda dele */
     function atende() { return papel() in ['admin', 'gestor', 'recepcao', 'coordenacao']; }
     function meusSetores() { return ativo() ? perfil().get('setores', []) : []; }
-    function veSetor(setor) { return veTudo() || (papel() == 'coordenacao' && setor in meusSetores()); }
-    /* a conversa de uma mensagem: a coordenação só lê mensagem de conversa do setor dela */
+    /* As conversas (08/12/2026): só a gestão vê todas. A Recepção vê as da Recepção e as
+       dos setores marcados para ela (a Nadi, o Suporte); a conversa passada para o
+       Financeiro some da tela dela e volta quando voltar para a Recepção. A coordenação vê
+       só os setores dela. A mesma conta de veSetor em src/lib/dominio/acessos.ts. */
+    function setoresQueAtendo() {
+      return papel() == 'recepcao' ? meusSetores().concat(['recepcao']) : meusSetores();
+    }
+    function veSetor(setor) {
+      return gestao() || (papel() in ['recepcao', 'coordenacao'] && setor in setoresQueAtendo());
+    }
+    /* a conversa de uma mensagem: quem não é da gestão só lê mensagem de conversa que vê */
     function veConversa(conversaId) {
-      return veTudo() || (papel() == 'coordenacao'
-        && get(/databases/$(database)/documents/conversas/$(conversaId)).data.setor in meusSetores());
+      return gestao() || (papel() in ['recepcao', 'coordenacao']
+        && get(/databases/$(database)/documents/conversas/$(conversaId)).data.setor in setoresQueAtendo());
     }
 
     /* Equipe: cada um lê o próprio perfil; a gestão lê e escreve todos.
@@ -58,9 +67,9 @@ service cloud.firestore {
     match /provas_portal/{id}     { allow read: if veTudo() || papel() == 'coordenacao'; allow write: if false; }
     match /provas_portal_log/{id} { allow read: if gestao(); allow write: if false; }
 
-    /* a coordenação vê só as conversas do setor dela (Natan, Coordenação; Karina,
-       Coordenação Kids) e por isso pede já filtrado (dados/conversas.ts); o professor
-       não vê conversa nenhuma */
+    /* quem não é da gestão vê só as conversas dos setores que atende (a Recepção, a
+       Recepção e o que estiver marcado; Natan, Coordenação; Karina, Coordenação Kids) e
+       por isso pede já filtrado (dados/conversas.ts); o professor não vê conversa nenhuma */
     match /conversas/{id} {
       allow read: if atende() && veSetor(resource.data.setor);
       allow create: if veTudo();

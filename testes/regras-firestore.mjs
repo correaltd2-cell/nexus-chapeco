@@ -1,6 +1,7 @@
 /* Prova das regras do Firestore (firestore.rules) no emulador: quem lê e grava o quê,
    papel por papel (26/11/2026). Dados inventados; nada toca o banco de verdade.
-   Recepção vê tudo do atendimento; Natan e Karina (coordenação) só o setor de cada um;
+   Só a gestão vê todas as conversas; a Recepção, as da Recepção e as dos setores dela
+   (08/12/2026); Natan e Karina (coordenação) só o setor de cada um;
    o professor só as aulas dele; quem está sem acesso, nada.
    Rodar (precisa de Java):  npm run test:regras
    (sobe o emulador do Firestore pelo firebase-tools e roda este arquivo) */
@@ -18,14 +19,17 @@ await env.withSecurityRulesDisabled(async (ctx) => {
   const perfil = (id, papel, extra = {}) => setDoc(doc(bd, 'perfis', id), { nome: id, papel, ativo: true, setores: [], ...extra });
   await perfil('adm', 'admin');
   await perfil('rec', 'recepcao');
+  await perfil('nadi', 'recepcao', { setores: ['recepcao', 'suporte'] });
+  await setDoc(doc(bd, 'perfis', 'recsem'), { nome: 'x', papel: 'recepcao', ativo: true });
+  await perfil('jaziel', 'admin', { setores: ['financeiro'] });
   await perfil('natan', 'coordenacao', { setores: ['coordenacao'] });
   await perfil('karina', 'coordenacao', { setores: ['kids'] });
   await setDoc(doc(bd, 'perfis', 'semsetor'), { nome: 'x', papel: 'coordenacao', ativo: true });
   await perfil('prof', 'professor');
   await perfil('prof2', 'professor');
   await perfil('fora', 'recepcao', { ativo: false });
-  for (const [id, setor] of [['c1', 'recepcao'], ['c2', 'coordenacao'], ['c3', 'kids']]) await setDoc(doc(bd, 'conversas', id), { setor, nome: id, naoLidas: 1 });
-  for (const [id, c] of [['m1', 'c1'], ['m2', 'c2'], ['m3', 'c3']]) await setDoc(doc(bd, 'mensagens', id), { conversaId: c, texto: 'oi', criadaEm: '2026-11-26' });
+  for (const [id, setor] of [['c1', 'recepcao'], ['c2', 'coordenacao'], ['c3', 'kids'], ['c4', 'financeiro'], ['c5', 'suporte']]) await setDoc(doc(bd, 'conversas', id), { setor, nome: id, naoLidas: 1 });
+  for (const [id, c] of [['m1', 'c1'], ['m2', 'c2'], ['m3', 'c3'], ['m4', 'c4'], ['m5', 'c5']]) await setDoc(doc(bd, 'mensagens', id), { conversaId: c, texto: 'oi', criadaEm: '2026-11-26' });
   const aula = (id, professorId) => ({ inicio: '2026-11-27T21:30:00.000Z', fim: '2026-11-27T22:30:00.000Z', status: 'agendado', professorId, alunoIds: ['al1'], alunos: [{ id: 'al1', nome: 'A', presenca: null }], modalidade: 'presencial' });
   await setDoc(doc(bd, 'agendamentos', 'g1'), aula('g1', 'prof'));
   await setDoc(doc(bd, 'agendamentos', 'g2'), aula('g2', 'prof2'));
@@ -55,16 +59,38 @@ async function deve(nome, pode, promessa) {
 const como = (uid) => env.authenticatedContext(uid).firestore();
 const nota = (conversaId) => ({ conversaId, autor: 'humano', texto: 'nota', criadaEm: '2026-11-26' });
 
-/* recepção: tudo do atendimento */
+/* recepção (08/12/2026): só as conversas da Recepção e dos setores dela. A que foi
+   passada para o Financeiro some da tela e volta, com o histórico, quando volta. */
 {
   const bd = como('rec');
-  await deve('recepção lista todas as conversas', true, getDocs(collection(bd, 'conversas')));
-  await deve('recepção lê mensagens da coordenação', true, getDocs(query(collection(bd, 'mensagens'), where('conversaId', '==', 'c2'))));
-  await deve('recepção lê uma mensagem pelo id', true, getDoc(doc(bd, 'mensagens', 'm3')));
-  await deve('recepção lê quadros', true, getDocs(collection(bd, 'quadros')));
-  await deve('recepção lê alunos', true, getDocs(collection(bd, 'alunos')));
-  await deve('recepção lê a agenda inteira', true, getDocs(collection(bd, 'agendamentos')));
-  await deve('recepção grava nota na conversa', true, addDoc(collection(bd, 'mensagens'), nota('c2')));
+  const naRecepcao = query(collection(bd, 'conversas'), where('setor', 'in', ['recepcao']));
+  await deve('recepção: listar todas as conversas é recusado', false, getDocs(collection(bd, 'conversas')));
+  await deve('recepção: lista as conversas da Recepção', true, getDocs(naRecepcao));
+  await deve('recepção: pedir o Financeiro junto é recusado', false, getDocs(query(collection(bd, 'conversas'), where('setor', 'in', ['recepcao', 'financeiro']))));
+  await deve('recepção: abre a conversa da Recepção', true, getDoc(doc(bd, 'conversas', 'c1')));
+  await deve('recepção: não abre a conversa que está com o Financeiro', false, getDoc(doc(bd, 'conversas', 'c4')));
+  await deve('recepção: não abre a da Coordenação', false, getDoc(doc(bd, 'conversas', 'c2')));
+  await deve('recepção: lê as mensagens da conversa dela', true, getDocs(query(collection(bd, 'mensagens'), where('conversaId', '==', 'c1'))));
+  await deve('recepção: não lê as mensagens da do Financeiro', false, getDocs(query(collection(bd, 'mensagens'), where('conversaId', '==', 'c4'))));
+  await deve('recepção: não lê mensagem do Financeiro pelo id', false, getDoc(doc(bd, 'mensagens', 'm4')));
+  await deve('recepção: não marca como lida a do Financeiro', false, updateDoc(doc(bd, 'conversas', 'c4'), { naoLidas: 0 }));
+  await deve('recepção: marca como lida a dela', true, updateDoc(doc(bd, 'conversas', 'c1'), { naoLidas: 0 }));
+  await deve('recepção: grava nota na conversa dela', true, addDoc(collection(bd, 'mensagens'), nota('c1')));
+  await deve('recepção: não grava nota na do Financeiro', false, addDoc(collection(bd, 'mensagens'), nota('c4')));
+  await deve('recepção: lê quadros', true, getDocs(collection(bd, 'quadros')));
+  await deve('recepção: lê alunos', true, getDocs(collection(bd, 'alunos')));
+  await deve('recepção: lê a agenda inteira', true, getDocs(collection(bd, 'agendamentos')));
+  await deve('recepção sem setor gravado: lista as da Recepção', true, getDocs(query(collection(como('recsem'), 'conversas'), where('setor', 'in', ['recepcao']))));
+  await deve('nadi: lista Recepção e Suporte', true, getDocs(query(collection(como('nadi'), 'conversas'), where('setor', 'in', ['recepcao', 'suporte']))));
+  await deve('nadi: abre a do Suporte', true, getDoc(doc(como('nadi'), 'conversas', 'c5')));
+  await deve('nadi: não abre a do Financeiro', false, getDoc(doc(como('nadi'), 'conversas', 'c4')));
+  await deve('jaziel: lista todas as conversas', true, getDocs(collection(como('jaziel'), 'conversas')));
+  await deve('admin: lê as mensagens do Financeiro', true, getDocs(query(collection(como('adm'), 'mensagens'), where('conversaId', '==', 'c4'))));
+  /* a conversa volta para a Recepção: aparece de novo, com as mensagens de antes */
+  await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), 'conversas', 'c4'), { setor: 'recepcao' }));
+  await deve('recepção: abre a que voltou do Financeiro', true, getDoc(doc(bd, 'conversas', 'c4')));
+  await deve('recepção: lê o histórico da que voltou', true, getDocs(query(collection(bd, 'mensagens'), where('conversaId', '==', 'c4'))));
+  await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), 'conversas', 'c4'), { setor: 'financeiro' }));
 }
 /* coordenação: só o setor dela */
 for (const [uid, meu, outro, meuSetor, outroSetor] of [['natan', 'c2', 'c3', 'coordenacao', 'kids'], ['karina', 'c3', 'c2', 'kids', 'coordenacao']]) {
