@@ -10,7 +10,7 @@ import { marcaLida } from '@/lib/whatsapp/cloud';
 import { mudouNaMeta } from '@/lib/whatsapp/modelos';
 import { bate, descreveErro, falhou } from '@/lib/saude';
 import {
-  garanteConversa, naoViraFala, processaStatus, recebeDoContato, recebeEcoDoCelular,
+  garanteConversa, naoViraFala, processaStatus, recebeDoContato, recebeEcoDoCelular, recebeReacao,
   sincronizaContatos, type Contexto,
 } from '@/lib/whatsapp/recebimento';
 
@@ -97,18 +97,20 @@ async function processa(corpo: { entry?: { changes?: Mudanca[] }[] }) {
         for (const m of v.messages || []) {
           const feito = await protegido(async () => {
             const tipo = String(m.type || '');
+            /* reação fica na mensagem reagida, como no WhatsApp (08/12/2026) */
+            if (tipo === 'reaction') { await recebeReacao(ctx, m); return; }
             const ref = naoViraFala(tipo)
               ? await garanteConversa(ctx, String(m.from || ''), '')
               : await recebeDoContato(ctx, m, v.contacts || []);
             if (naoViraFala(tipo) && ref) {
-              /* reação e formato não suportado entram no histórico sem virar fala (a
-                 figurinha, desde 04/12/2026, entra como mídia, por recebeDoContato) */
+              /* formato não suportado entra no histórico sem virar fala (a figurinha,
+                 desde 04/12/2026, entra como mídia, por recebeDoContato; a reação, desde
+                 08/12/2026, fica na mensagem reagida, por recebeReacao) */
               await ctx.bd.collection('mensagens').add({
                 conversaId: ref.id,
                 direcao: 'entrada',
                 autor: 'cliente',
-                texto: tipo === 'reaction' ? 'reagiu a uma mensagem'
-                  : 'mensagem que o WhatsApp não mostra ao sistema',
+                texto: 'mensagem que o WhatsApp não mostra ao sistema',
                 tipoBruto: tipo,
                 waMessageId: String(m.id || ''),
                 criadaEm: new Date().toISOString(),

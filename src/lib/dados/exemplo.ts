@@ -122,7 +122,8 @@ export const CONVERSAS: Conversa[] = [
 let n = 0;
 const msg = (c: string, dados: Partial<Mensagem>): Mensagem => ({
   id: `m${++n}`, conversaId: c, direcao: 'entrada', autor: 'cliente', texto: '',
-  criadaEm: hm(10, 0), ...dados,
+  /* o wamid de mentira deixa reagir na simulação, como numa conversa de verdade */
+  waMessageId: `wamid.demo${n}`, criadaEm: hm(10, 0), ...dados,
 } as Mensagem);
 
 export const MENSAGENS: Mensagem[] = [
@@ -149,7 +150,8 @@ export const MENSAGENS: Mensagem[] = [
     texto: 'Oi, Jonas! Vou passar pro Natan, nosso coordenador, ver as turmas da manhã no seu nível.', criadaEm: hm(9, 51) }),
   msg('c-jonas', { autor: 'sistema', texto: 'Recepção transferiu para Coordenação', criadaEm: hm(9, 51) }),
   msg('c-jonas', { direcao: 'saida', autor: 'humano', autorNome: 'Natan', lidoEm: hm(10, 5), entregueEm: hm(10, 5),
-    texto: 'Oi, Jonas, aqui é o Natan. Tenho vaga no B1 de terça e quinta às 8h00 a partir de 01/12. Quer que eu já reserve?', criadaEm: hm(10, 5) }),
+    texto: 'Oi, Jonas, aqui é o Natan. Tenho vaga no B1 de terça e quinta às 8h00 a partir de 01/12. Quer que eu já reserve?', criadaEm: hm(10, 5),
+    reacoes: { contato: { emoji: '👍', em: hm(10, 11) } } }),
   msg('c-jonas', { texto: 'Quero sim! Muda algo na mensalidade?', criadaEm: hm(10, 12) }),
   msg('c-jonas', { texto: '', midiaMime: 'image/webp', midiaPath: 'demo/figurinha-hello.webp', figurinha: true, criadaEm: hm(10, 12) }),
   msg('c-jonas', { texto: '🙏😄', criadaEm: hm(10, 13) }),
@@ -162,7 +164,8 @@ export const MENSAGENS: Mensagem[] = [
     entregueEm: diasAtras(2, 16, 15), texto: 'Oi, Larissa! Tem sim. Tenho reposição na sexta, 20/11, às 18h00. Fica bom?', criadaEm: diasAtras(2, 16, 15) }),
   msg('c-larissa', { texto: 'Vou ver minha escala e te aviso', criadaEm: diasAtras(2, 16, 20) }),
   msg('c-larissa', { direcao: 'saida', autor: 'humano', autorNome: 'Recepção', lidoEm: diasAtras(2, 16, 21),
-    entregueEm: diasAtras(2, 16, 21), texto: 'Combinado! Te chamo na terça pra confirmar.', criadaEm: diasAtras(2, 16, 21) }),
+    entregueEm: diasAtras(2, 16, 21), texto: 'Combinado! Te chamo na terça pra confirmar.', criadaEm: diasAtras(2, 16, 21),
+    reacoes: { contato: { emoji: '❤️', em: diasAtras(2, 16, 22) } } }),
   msg('c-larissa', { autor: 'sistema', texto: 'Retorno agendado para hoje às 14h00', criadaEm: diasAtras(2, 16, 21) }),
 
   msg('c-marina', { texto: 'Oi, preciso da segunda via da mensalidade', criadaEm: hm(8, 42) }),

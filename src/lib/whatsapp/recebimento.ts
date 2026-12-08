@@ -1,7 +1,7 @@
 /* O que fazer com cada coisa que a Meta manda no webhook.
    Separado da rota para dar para testar sem subir servidor. */
 import 'server-only';
-import type { DocumentReference, Firestore } from 'firebase-admin/firestore';
+import { FieldValue, type DocumentReference, type Firestore } from 'firebase-admin/firestore';
 import { comEtiqueta, etiquetaDoAssunto, leAssunto, tarefaDoAssunto } from '@/lib/dominio/triagem';
 import { PASSO, novoId } from '@/lib/dominio/quadros';
 import { QUADROS_LIGADOS } from '@/lib/dominio/acessos';
@@ -12,6 +12,7 @@ import { baixaMidia } from './cloud';
 import { adminArquivos } from '@/lib/firebase/admin';
 import { caminhoDaMidia, mimeLimpo, previaDaMidia } from '@/lib/dominio/midia';
 import { PREVIA_DA_FIGURINHA } from '@/lib/dominio/figurinhas';
+import { leReacaoDoWebhook, textoDaReacaoSemAlvo } from '@/lib/dominio/reacoes';
 import { descreveErro, falhou } from '@/lib/saude';
 import { avisaEquipe } from '@/lib/avisos';
 import { respondeLembrete } from '@/lib/agenda-servidor';
@@ -297,6 +298,36 @@ export async function recebeEcoDoCelular(
 }
 
 /** entregue, lido e falhou. O estado so anda para frente. */
+/** O contato reagiu a uma mensagem (08/12/2026): a reação fica na própria mensagem, como
+    no WhatsApp, e não vira fala (não abre a janela, não conta como não lida e não chama o
+    automático). Reagir de novo troca; tirar a reação apaga. Mensagem que o sistema não
+    tem (de antes dele) fica numa linha do histórico, como era antes. */
+export async function recebeReacao(ctx: Contexto, m: Record<string, unknown>) {
+  const r = leReacaoDoWebhook(m);
+  if (!r) return;
+  const quando = emIso(m.timestamp as string | undefined);
+  const achadas = await ctx.bd.collection('mensagens').where('waMessageId', '==', r.alvo).limit(1).get();
+  if (!achadas.empty) {
+    await achadas.docs[0].ref.update({
+      'reacoes.contato': r.emoji ? { emoji: r.emoji, em: quando } : FieldValue.delete(),
+    });
+    return;
+  }
+  const texto = textoDaReacaoSemAlvo(r.emoji);
+  const waId = String(m.from || '');
+  if (!texto || !waId) return;
+  const ref = await garanteConversa(ctx, waId, '');
+  await ctx.bd.collection('mensagens').add({
+    conversaId: ref.id,
+    direcao: 'entrada',
+    autor: 'cliente',
+    texto,
+    tipoBruto: 'reaction',
+    waMessageId: String(m.id || ''),
+    criadaEm: quando,
+  });
+}
+
 export async function processaStatus(ctx: Contexto, s: Record<string, unknown>) {
   const id = String(s.id || '');
   if (!id) return;

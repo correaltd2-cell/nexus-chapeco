@@ -4,6 +4,7 @@
 
 import type { Avatar } from './avatar';
 import type { AnaliseDaConversa } from './leitura';
+import type { Reacoes } from './reacoes';
 export type Papel = 'admin' | 'gestor' | 'recepcao' | 'coordenacao' | 'professor';
 export type Setor = 'recepcao' | 'financeiro' | 'coordenacao' | 'kids' | 'suporte';
 export type Trilha = 'adultos' | 'kids';
@@ -151,11 +152,13 @@ export interface Mensagem {
   template?: string;       // nome do template, quando saiu por template
   disparoId?: string;      // saiu por um disparo (aba Disparos): não conta como resposta da equipe
   assinadaComo?: string;   // o nome que foi em negrito em cima do texto, no WhatsApp
+  tipoBruto?: string;      // o tipo que a Meta mandou (text, image, sticker, unsupported...)
   waMessageId?: string;
   entregueEm?: string;
   lidoEm?: string;
   falhouEm?: string;
   falhaMotivo?: string;
+  reacoes?: Reacoes;       // a reação do contato e a da escola, como no WhatsApp (dominio/reacoes.ts)
   criadaEm: string;
 }
 

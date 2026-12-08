@@ -85,6 +85,10 @@ async function manda(corpo: Record<string, unknown>): Promise<RespostaEnvio> {
 export const mandaTexto = (para: string, texto: string) =>
   manda({ to: para, type: 'text', text: { preview_url: true, body: texto } });
 
+/** Reação da escola a uma mensagem do contato (wamid). Emoji vazio tira a reação. */
+export const mandaReacao = (para: string, waMessageId: string, emoji: string) =>
+  manda({ recipient_type: 'individual', to: para, type: 'reaction', reaction: { message_id: waMessageId, emoji } });
+
 /** Modelo aprovado. `sufixoDoLink` preenche o botão de link dinâmico do modelo (o
     {{1}} no fim da URL cadastrada na Meta), quando ele tem um. `documento` é o arquivo do
     cabeçalho (o PDF dos Disparos), já subido com sobeMidia. */

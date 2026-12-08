@@ -1,4 +1,4 @@
-# Respostas rápidas, emojis e figurinhas
+# Respostas rápidas, emojis, figurinhas e reações
 
 Desde 04/12/2026, pedido do cliente: "quero poder adicionar respostas rápidas igual no
 WhatsApp usando o /", "quero poder mandar vários emojis igual no WhatsApp" e "quero poder
@@ -159,8 +159,46 @@ Figurinha que chegou animada continua animada na coleção.
 
 As regras do Firestore e do Storage não mudaram.
 
+## Reações
+
+Desde 08/12/2026, pedido do cliente: "quero poder ver a reação da msg igual WhatsApp".
+
+### Ver
+
+Quando o contato reage a uma mensagem pelo celular, a reação aparece numa pílula
+embaixo da bolha, como no WhatsApp, e não vira mensagem nova. Reagir de novo troca o
+emoji; tirar a reação some com a pílula. Passar o mouse na pílula diz quem reagiu com o
+quê. A reação não abre a janela de 24 horas, não conta como não lida, não toca o aviso
+e não chama o atendimento automático.
+
+Se a mensagem reagida não está no sistema (de antes dele), fica uma linha no histórico,
+"reagiu com 👍 a uma mensagem", como era antes.
+
+### Reagir
+
+A equipe reage ao que o contato mandou: no computador, passe o mouse na mensagem e toque
+na carinha ao lado dela; no celular, toque na bolha. Abre a bandeja com 👍 ❤️ 😂 😮 😢 🙏.
+A escola é uma conta só no WhatsApp, então tem uma reação por mensagem: reagir de novo
+troca, e tocar no mesmo emoji tira. A pílula mostra quem da equipe reagiu.
+
+A reação é mensagem como outra qualquer para a Meta, então a carinha só aparece com a
+janela de 24 horas aberta. Se a Meta recusar (mensagem antiga demais ou apagada pelo
+contato), o aviso aparece na conversa.
+
+### Onde mora
+
+- A reação fica na própria mensagem, em `reacoes.contato` e `reacoes.escola`
+  (emoji, quando e, na da escola, quem).
+- Regras puras em `src/lib/dominio/reacoes.ts` (ler o webhook, a bandeja, tocar de novo
+  tira, a pílula), provadas em `node --experimental-strip-types testes/reacoes.ts`.
+- A que chega: `recebeReacao` em `src/lib/whatsapp/recebimento.ts`, chamada pelo webhook.
+- A que sai: rota `/api/whatsapp/reagir`, que confere o setor (`veSetor`), manda pela Meta
+  (`mandaReacao` em `whatsapp/cloud.ts`) e só grava depois que a Meta aceita.
+
+As regras do Firestore não mudaram: quem grava a reação é o servidor.
+
 ## Na demonstração
 
-A conversa do Jonas tem uma figurinha que chegou e uma mensagem só de emoji, e a coleção
-da escola tem 3 figurinhas. São desenhos nossos, em `public/demo/figurinha-*.webp`.
+A conversa do Jonas tem uma figurinha que chegou, uma mensagem só de emoji e um 👍 do
+Jonas na mensagem do Natan, e a coleção da escola tem 3 figurinhas. São desenhos nossos, em `public/demo/figurinha-*.webp`.
 Criar figurinha na demonstração fica só no navegador e some ao recarregar.
