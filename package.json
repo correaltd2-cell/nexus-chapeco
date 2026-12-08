@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build && node scripts/publica-regras.ts",
+    "regras:publicar": "node scripts/publica-regras.ts --agora",
     "start": "next start",
     "lint": "eslint",
     "test:regras": "npx -y firebase-tools@15.37.0 emulators:exec --only firestore --project demo-nexus \"node testes/regras-firestore.mjs\""

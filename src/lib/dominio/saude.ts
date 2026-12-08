@@ -7,8 +7,10 @@
    Prova: node --experimental-strip-types testes/saude.ts */
 import { duracao } from './formato.ts';
 
-export type OndeFalha = 'webhook' | 'assinatura' | 'envio' | 'modelo' | 'modelos' | 'midia' | 'agenda' | 'ia' | 'relogio' | 'agendadas' | 'planilha' | 'alunos' | 'iaConta' | 'portal' | 'equipe' | 'painel' | 'exclusao' | 'disparo' | 'colecao';
-export type Batida = 'webhookEm' | 'entradaEm' | 'saidaEm' | 'relogioEm' | 'agendadasEm';
+export type OndeFalha = 'webhook' | 'assinatura' | 'envio' | 'modelo' | 'modelos' | 'midia' | 'agenda' | 'ia' | 'relogio' | 'agendadas' | 'planilha' | 'alunos' | 'iaConta' | 'portal' | 'equipe' | 'painel' | 'exclusao' | 'disparo' | 'colecao' | 'regras';
+/* regrasEm: a última vez que o build de produção conferiu as regras do banco
+   (scripts/publica-regras.ts, 08/12/2026) */
+export type Batida = 'webhookEm' | 'entradaEm' | 'saidaEm' | 'relogioEm' | 'agendadasEm' | 'regrasEm';
 
 export interface Falha { motivo: string; em: string; vezes: number }
 
@@ -127,6 +129,11 @@ const SOBRE_FALHA: Record<OndeFalha, { titulo: string; conserto: string; grave: 
     titulo: 'Um disparo de material parou no meio',
     conserto: 'Abra Disparos: o disparo mostra quem já recebeu e quem falta. Toque em Continuar o envio; os que já receberam não recebem de novo. Se repetir, os registros da Vercel em /api/disparos dizem o porquê.',
     grave: false,
+  },
+  regras: {
+    titulo: 'As regras do banco não subiram junto com o sistema',
+    conserto: 'O sistema novo foi publicado, mas o Firebase ficou com as regras anteriores, que são a trava de quem vê o quê. O detalhe acima diz o que fazer; depois, Redeploy na Vercel (ou npm run regras:publicar) sobe de novo. Quando subirem, este aviso some sozinho.',
+    grave: true,
   },
   agendadas: {
     titulo: 'A fila de mensagens programadas falhou',
@@ -263,6 +270,7 @@ export function linhasDaSaude(s: Saude | null | undefined, agora: Date) {
     linha('Último envio aceito pela Meta', saude.saidaEm, 'nenhum ainda'),
     linha('Última volta do relógio do atendimento', saude.relogioEm, 'ainda não rodou'),
     linha('Última volta da fila de programadas', saude.agendadasEm, 'ainda não rodou'),
+    linha('Regras do banco conferidas na última publicação', saude.regrasEm, 'ainda não conferidas'),
   ];
 }
 

@@ -34,6 +34,27 @@ que o Firebase ainda não está ligado, em vez de quebrar.
 
 As regras são a trava de verdade do sistema. Sem elas, o banco fica aberto.
 
+**Desde 08/12/2026 as regras sobem sozinhas** a cada publicação na Vercel (produção):
+no fim do build, `scripts/publica-regras.ts` manda o `firestore.rules` e o `storage.rules`
+para o Firebase com a mesma `FIREBASE_SERVICE_ACCOUNT` do sistema. Não precisa rodar
+nada à mão.
+
+- Se a publicação já está igual ao que está no ar, nada muda.
+- A prévia de cada branch e a máquina de quem programa nunca mexem no banco.
+- Se o Firebase recusar (por exemplo, a conta de serviço sem permissão), o sistema é
+  publicado mesmo assim e a gestão vê o aviso "As regras do banco não subiram junto com o
+  sistema" na Saúde do sistema, com o que fazer. O aviso some na próxima publicação que der
+  certo. Em Saúde do sistema, a linha "Regras do banco conferidas na última publicação"
+  diz quando foi a última.
+- Sem permissão: no Google Cloud, IAM, dê à conta de serviço o papel **Firebase Rules
+  Admin** e faça Redeploy na Vercel.
+- Para publicar à mão, com a `FIREBASE_SERVICE_ACCOUNT` no ambiente:
+  `npm run regras:publicar`.
+- Para desligar sem mexer no código: `PUBLICA_REGRAS=nao` nas variáveis da Vercel.
+
+**Os índices não sobem sozinhos.** Quando o `firestore.indexes.json` mudar (é raro), ou na
+primeira vez, rode:
+
 ```bash
 npm i -g firebase-tools
 firebase login
