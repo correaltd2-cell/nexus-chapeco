@@ -7,7 +7,7 @@
 import 'server-only';
 import type { Firestore } from 'firebase-admin/firestore';
 import {
-  dadosDoProprio, estadoDaMeta, idDoModelo, modeloDoRascunho, motivoDaRecusa, planoDaConferencia, pedidoParaMeta,
+  dadosDoProprio, estadoDaMeta, idDoModelo, linhaDaConferencia, modeloDoRascunho, motivoDaRecusa, planoDaConferencia, pedidoParaMeta,
   problemasDoRascunho, situacaoDaBiblioteca,
   type CategoriaModelo, type ModeloDaEscola, type ModeloNaMeta, type RascunhoDoModelo, type SituacaoDoModelo,
 } from '@/lib/dominio/modelos';
@@ -154,12 +154,14 @@ export async function confereModelos(bd: Firestore, o: { criar: boolean; forcar?
   const gravar: SituacaoDoModelo[] = [];
   const recusadosNoPedido: string[] = [];
   let criados = 0;
+  const nomesCriados: string[] = [];
   for (const p of passos) {
     if (p.tipo === 'gravar') { gravar.push(p.situacao); continue; }
     /* um por vez: a Meta limita quantos modelos se cria por hora */
     const r = await criaNaMeta(p.modelo);
     if (r.ok) {
       criados += 1;
+      nomesCriados.push(p.modelo.nome);
       gravar.push({
         ...situacaoDaBiblioteca(p.modelo, estadoDaMeta(r.status), agora),
         metaId: r.id, pedidoEm: agora, ...(r.categoria ? { categoria: r.categoria } : {}),
@@ -178,6 +180,8 @@ export async function confereModelos(bd: Firestore, o: { criar: boolean; forcar?
   if (recusadosNoPedido.length) {
     await falhou('modelos', `A Meta não aceitou ${recusadosNoPedido.length} modelo(s). ${recusadosNoPedido[0]}`);
   }
+
+  console.info(linhaDaConferencia(gravar, nomesCriados));
 
   const quantos = (e: SituacaoDoModelo['estado']) => gravar.filter((s) => s.daBiblioteca && s.estado === e).length;
   return {
@@ -235,6 +239,7 @@ export async function mudouNaMeta(bd: Firestore, v: Record<string, unknown>) {
   const antes = await ref.get();
   if (!antes.exists) return; /* a conferência de hora em hora traz o resto */
   const estado = estadoDaMeta(String(v.event || ''));
+  console.info(`[modelos] a Meta avisou: ${nome} (${idioma}) ${estado}`);
   await ref.update({
     estado,
     motivo: estado === 'recusado' || estado === 'pausado' ? motivoDaRecusa(String(v.reason || '')) : '',

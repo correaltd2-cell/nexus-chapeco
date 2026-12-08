@@ -2,7 +2,7 @@
    decide certo o que criar e o que gravar, e a conversa preenche o texto direito.
    Rodar:  node --experimental-strip-types testes/modelos.ts  */
 import {
-  BIBLIOTECA, FORA_DE_USO, RASCUNHO_VAZIO, camposDoTexto, corpoComVariaveis, dadosDoProprio, exemploInicial, faltando, leRascunho,
+  BIBLIOTECA, FORA_DE_USO, RASCUNHO_VAZIO, camposDoTexto, corpoComVariaveis, dadosDoProprio, exemploInicial, faltando, leRascunho, linhaDaConferencia,
   modeloDoRascunho, modelosParaEnviar, nomeParaMeta, pedidoParaMeta, planoDaConferencia, preenche, problemasDoModelo,
   problemasDoRascunho, quantasVariaveis, rascunhoDe, situacaoDaMeta, valoresIniciais,
   type ModeloDaEscola, type ModeloNaMeta, type RascunhoDoModelo, type SituacaoDoModelo,
@@ -156,6 +156,17 @@ igual('nenhum fora de uso continua na biblioteca', Object.keys(FORA_DE_USO).some
 const antigoAprovado = situacaoDaMeta({ id: 'v', name: 'aula_online_link', language: 'pt_BR', status: 'APPROVED',
   components: [{ type: 'BODY', text: 'Oi, {{1}}! Aqui está o link da sua aula online de {{2}}, às {{3}}:\n{{4}}\nAté lá!' }] }, AGORA);
 igual('o antigo aprovado na Meta não aparece na conversa', modelosParaEnviar([antigoAprovado]).length, 0);
+
+/* a linha do registro do servidor: é por ela que se acompanha a aprovação nos logs */
+igual('linha da conferência', linhaDaConferencia([
+  { nome: 'confirmacao_aula', estado: 'aprovado', daBiblioteca: true },
+  { nome: 'aula_marcada', estado: 'aprovado', daBiblioteca: true },
+  { nome: 'link_aula_online', estado: 'em_analise', daBiblioteca: true },
+  { nome: 'prova_resultado', estado: 'recusado', daBiblioteca: true },
+  { nome: 'hello_world', estado: 'aprovado', daBiblioteca: false },
+], ['link_aula_online']),
+'[modelos] 2 aprovados | em_analise: link_aula_online | recusado: prova_resultado | criados agora: link_aula_online');
+igual('linha sem nada da biblioteca', linhaDaConferencia([]), '[modelos] nenhum da biblioteca');
 
 igual('primeiro nome já vem', valoresIniciais(conf.campos, 'Bianca Moraes'), ['Bianca', '', '']);
 igual('nome que é telefone não vira "Oi, 5549"', valoresIniciais(conf.campos, '5549991234567'), ['', '', '']);

@@ -650,6 +650,23 @@ export const NOME_DO_ESTADO: Record<EstadoModelo, string> = {
   nao_existe: 'Apagado na Meta',
 };
 
+/**
+ * Uma linha para o registro do servidor (os logs da Vercel) a cada conferência: quantos
+ * da biblioteca estão em cada situação e, pelo nome, os que ainda não estão aprovados e os
+ * criados agora. É por ela que se acompanha a aprovação sem abrir o banco. Só nomes de
+ * modelo, nada de contato.
+ */
+export function linhaDaConferencia(situacoes: Pick<SituacaoDoModelo, 'nome' | 'estado' | 'daBiblioteca'>[], criados: string[] = []) {
+  const daEscola = situacoes.filter((s) => s.daBiblioteca);
+  const ordem: EstadoModelo[] = ['aprovado', 'em_analise', 'recusado', 'pausado', 'desativado', 'nao_enviado', 'nao_existe'];
+  const partes = ordem.map((e) => {
+    const nomes = daEscola.filter((s) => s.estado === e).map((s) => s.nome).sort();
+    if (!nomes.length) return '';
+    return e === 'aprovado' ? `${nomes.length} aprovados` : `${e}: ${nomes.join(', ')}`;
+  }).filter(Boolean);
+  return `[modelos] ${partes.join(' | ') || 'nenhum da biblioteca'}${criados.length ? ` | criados agora: ${[...criados].sort().join(', ')}` : ''}`;
+}
+
 export const NOME_DA_CATEGORIA: Record<CategoriaModelo, string> = {
   UTILITY: 'Utilidade', MARKETING: 'Marketing', AUTHENTICATION: 'Autenticação',
 };

@@ -19,7 +19,13 @@ mais de 24 horas, e o jeito de mandar aviso com botão (confirmar aula, pedir a 
   seguinte, não a cada hora, e aparece na Saúde do sistema como aviso (não é alarme).
 - **Mudar um texto que já foi aprovado** não muda nada na Meta: o sistema só cria o que
   falta. Para trocar o texto, crie um nome novo na biblioteca (por exemplo
-  `confirmacao_aula_v2`) e deixe o antigo apagado na Meta.
+  `confirmacao_aula_v2`) e ponha o antigo em `FORA_DE_USO`, para ele não aparecer na
+  conversa enquanto continuar aprovado na Meta.
+- **Acompanhar a aprovação sem abrir o banco** (08/12/2026): cada conferência escreve
+  uma linha nos logs da Vercel, `[modelos] 58 aprovados | em_analise: ... | criados
+  agora: ...` (`linhaDaConferencia`), só com nomes de modelo; e o aviso da Meta pelo
+  webhook escreve `[modelos] a Meta avisou: nome (pt_BR) aprovado`. Nos logs, buscar
+  por `[modelos]`.
 - **Na conversa**, o botão de modelo fica ao lado do relógio, e vira o botão principal
   quando a janela de 24 horas fechou. O primeiro nome já vem preenchido; a prévia mostra
   o texto como o aluno vai ler. Quem envia é `/api/whatsapp/enviar`, que lê o texto do
