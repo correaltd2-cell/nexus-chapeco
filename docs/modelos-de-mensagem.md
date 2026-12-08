@@ -159,16 +159,23 @@ Sai sozinho na véspera da aula marcada na agenda. Os botões mudam a aula na ag
 >
 > Botões: Confirmar · Remarcar
 
-**Link da aula online** (`aula_online_link`, Utilidade)  
+**Link da aula online** (`link_aula_online`, Utilidade)  
 Mandar o link do Zoom que o professor passou, mesmo com a janela de 24 horas fechada.
 É Utilidade, não Autenticação: na Meta, Autenticação só serve para código de
 verificação (texto fixo com o código e o botão de copiar) e não aceita link de aula.
+Desde 08/12/2026 vai só o link, sem dia, horário nem botão (pedido do cliente: "não
+precisa ter horário, não precisa ter confirmação de data"). Na conversa, o primeiro
+nome já vem preenchido: é só colar o link.
 
-> Oi, [primeiro nome]! Aqui está o link da sua aula online de [dia], às [horário]:  
+> Oi, [primeiro nome]! Aqui está o link para a sua aula:  
 > [link do Zoom]  
-> É só entrar uns minutinhos antes. Até lá!
->
-> Botões: Recebi · Não consigo entrar
+> Boa aula!
+
+O modelo de antes, `aula_online_link` (com dia, horário e os botões Recebi e Não
+consigo entrar), saiu de uso: texto aprovado não se edita, então o novo nasceu com
+outro nome. Se o antigo já estava aprovado, ele continua na Meta, mas não aparece mais
+na conversa nem na lista das Configurações (`FORA_DE_USO` em `dominio/modelos.ts`).
+Apagar o antigo no Gerenciador do WhatsApp da Meta é opcional.
 
 **Material da semana (PDF)** (`material_semana`, Utilidade, com PDF)  
 Sai só pelo Disparos (docs/disparos.md), com o PDF da semana em cima do texto, e não

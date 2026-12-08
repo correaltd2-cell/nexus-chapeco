@@ -127,12 +127,14 @@ export const BIBLIOTECA: ModeloDaEscola[] = [
   {
     /* 03/12/2026: o professor manda o link do Zoom para a recepção, que repassa ao aluno,
        às vezes com a janela de 24 horas fechada. É Utilidade: Autenticação na Meta é só
-       para código de verificação e não aceita outro texto. */
-    nome: 'aula_online_link', titulo: 'Link da aula online', grupo: 'Aulas', categoria: 'UTILITY',
+       para código de verificação e não aceita outro texto.
+       08/12/2026 (pedido do cliente: "só com o link, não precisa ter horário, não precisa
+       ter confirmação de data"): sem dia, sem hora e sem botão. Texto aprovado não se edita,
+       então o nome mudou; o antigo, `aula_online_link`, está em FORA_DE_USO. */
+    nome: 'link_aula_online', titulo: 'Link da aula online', grupo: 'Aulas', categoria: 'UTILITY',
     quando: 'Mandar o link do Zoom que o professor passou, mesmo com a janela de 24 horas fechada.',
-    corpo: 'Oi, {{1}}! Aqui está o link da sua aula online de {{2}}, às {{3}}:\n{{4}}\nÉ só entrar uns minutinhos antes. Até lá!',
-    campos: [NOME, DIA, HORA, { rotulo: 'link do Zoom', exemplo: 'https://us06web.zoom.us/j/81234567890?pwd=abc123' }],
-    respostas: ['Recebi', 'Não consigo entrar'],
+    corpo: 'Oi, {{1}}! Aqui está o link para a sua aula:\n{{2}}\nBoa aula!',
+    campos: [NOME, { rotulo: 'link do Zoom', exemplo: 'https://us06web.zoom.us/j/81234567890?pwd=abc123' }],
   },
   {
     /* 03/12/2026: o material de conversation da semana, para os alunos A2 e B1, sai pela
@@ -518,6 +520,14 @@ export const BIBLIOTECA: ModeloDaEscola[] = [
 
 export const modeloDaBiblioteca = (nome: string) => BIBLIOTECA.find((m) => m.nome === nome);
 
+/* Modelos que a escola trocou por outro. Texto aprovado não se edita, então o novo nasce
+   com outro nome e o antigo pode continuar aprovado na Meta: ele não aparece mais na
+   escolha da conversa nem na lista das Configurações. Apagar na Meta é opcional. */
+export const FORA_DE_USO: Record<string, string> = {
+  aula_online_link: 'link_aula_online',
+};
+export const foraDeUso = (nome: string) => Object.prototype.hasOwnProperty.call(FORA_DE_USO, nome);
+
 /* ================= regras da Meta ================= */
 
 const VARIAVEL = /\{\{(\d+)\}\}/g;
@@ -787,7 +797,7 @@ export interface ModeloParaEnviar {
 export function modelosParaEnviar(salvos: SituacaoDoModelo[]): ModeloParaEnviar[] {
   const ordem = (g: string) => { const i = GRUPOS.indexOf(g as GrupoModelo); return i < 0 ? GRUPOS.length : i; };
   return salvos
-    .filter((s) => s.estado === 'aprovado' && !s.temLink && !s.temArquivo && s.corpo && s.idioma.startsWith('pt'))
+    .filter((s) => s.estado === 'aprovado' && !s.temLink && !s.temArquivo && s.corpo && s.idioma.startsWith('pt') && !foraDeUso(s.nome))
     .map((s) => {
       const b = s.daBiblioteca ? modeloDaBiblioteca(s.nome) : s.proprio;
       if (b && 'interno' in b && b.interno) return null;

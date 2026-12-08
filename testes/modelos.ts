@@ -2,7 +2,7 @@
    decide certo o que criar e o que gravar, e a conversa preenche o texto direito.
    Rodar:  node --experimental-strip-types testes/modelos.ts  */
 import {
-  BIBLIOTECA, RASCUNHO_VAZIO, camposDoTexto, corpoComVariaveis, dadosDoProprio, exemploInicial, faltando, leRascunho,
+  BIBLIOTECA, FORA_DE_USO, RASCUNHO_VAZIO, camposDoTexto, corpoComVariaveis, dadosDoProprio, exemploInicial, faltando, leRascunho,
   modeloDoRascunho, modelosParaEnviar, nomeParaMeta, pedidoParaMeta, planoDaConferencia, preenche, problemasDoModelo,
   problemasDoRascunho, quantasVariaveis, rascunhoDe, situacaoDaMeta, valoresIniciais,
   type ModeloDaEscola, type ModeloNaMeta, type RascunhoDoModelo, type SituacaoDoModelo,
@@ -140,6 +140,22 @@ igual('só aprovado em português e para o contato', lista.map((m) => m.situacao
 igual('modelo feito fora ganha campos genéricos', lista.find((m) => m.situacao.nome === 'feito_na_meta')?.campos.map((c) => c.rotulo),
   ['campo 1', 'campo 2']);
 igual('biblioteca traz os rótulos', lista[0].campos.map((c) => c.rotulo), ['primeiro nome', 'dia', 'horário']);
+
+/* o link da aula online (08/12/2026): só o nome e o link, sem dia, hora nem botão; o
+   antigo pode seguir aprovado na Meta, mas não aparece mais na conversa */
+const linkAula = BIBLIOTECA.find((m) => m.nome === 'link_aula_online');
+igual('link da aula: só nome e link', linkAula?.campos.map((c) => c.rotulo), ['primeiro nome', 'link do Zoom']);
+igual('link da aula: sem botão', linkAula?.respostas, undefined);
+igual('link da aula: passa nas regras', linkAula ? problemasDoModelo(linkAula) : ['não existe'], []);
+igual('link da aula: o texto', preenche(linkAula?.corpo || '', ['Ana', 'https://zoom.us/j/1']),
+  'Oi, Ana! Aqui está o link para a sua aula:\nhttps://zoom.us/j/1\nBoa aula!');
+igual('o antigo saiu da biblioteca', BIBLIOTECA.some((m) => m.nome === 'aula_online_link'), false);
+igual('o que saiu aponta para um que está na biblioteca',
+  Object.values(FORA_DE_USO).every((n) => BIBLIOTECA.some((m) => m.nome === n)), true);
+igual('nenhum fora de uso continua na biblioteca', Object.keys(FORA_DE_USO).some((n) => BIBLIOTECA.some((m) => m.nome === n)), false);
+const antigoAprovado = situacaoDaMeta({ id: 'v', name: 'aula_online_link', language: 'pt_BR', status: 'APPROVED',
+  components: [{ type: 'BODY', text: 'Oi, {{1}}! Aqui está o link da sua aula online de {{2}}, às {{3}}:\n{{4}}\nAté lá!' }] }, AGORA);
+igual('o antigo aprovado na Meta não aparece na conversa', modelosParaEnviar([antigoAprovado]).length, 0);
 
 igual('primeiro nome já vem', valoresIniciais(conf.campos, 'Bianca Moraes'), ['Bianca', '', '']);
 igual('nome que é telefone não vira "Oi, 5549"', valoresIniciais(conf.campos, '5549991234567'), ['', '', '']);

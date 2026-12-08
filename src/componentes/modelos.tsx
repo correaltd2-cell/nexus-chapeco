@@ -11,7 +11,7 @@ import { Ic } from '@/componentes/icones';
 import { avisa } from '@/componentes/aviso';
 import {
   BIBLIOTECA, GRUPOS, LIMITE_PROPRIO, NOME_DA_CATEGORIA, NOME_DO_ESTADO, RASCUNHO_VAZIO, camposDoTexto, exemploInicial,
-  faltando, idDoModelo, modeloDoRascunho, modelosParaEnviar, preenche, problemasDoRascunho, rascunhoDe, valoresIniciais,
+  faltando, foraDeUso, idDoModelo, modeloDoRascunho, modelosParaEnviar, preenche, problemasDoRascunho, rascunhoDe, valoresIniciais,
   type CategoriaModelo, type EstadoModelo, type GrupoModelo, type ModeloParaEnviar, type RascunhoDoModelo,
   type SituacaoDoModelo,
 } from '@/lib/dominio/modelos';
@@ -225,7 +225,7 @@ export function ModelosDeMensagem({ gestao, chama }: {
       categoriaPedida: m.categoria, s: porId.get(idDoModelo(m.nome)), daBiblioteca: true,
     }));
     const outros = salvos
-      .filter((s) => !s.daBiblioteca && (s.estado !== 'nao_existe' || s.proprio))
+      .filter((s) => !s.daBiblioteca && !foraDeUso(s.nome) && (s.estado !== 'nao_existe' || s.proprio))
       .sort((a, b) => (b.proprio?.criadoEm || '').localeCompare(a.proprio?.criadoEm || ''))
       .map((s) => ({
         id: s.id, nome: s.nome, titulo: s.proprio?.titulo || s.nome.replace(/_/g, ' '), comPdf: Boolean(s.temArquivo),
