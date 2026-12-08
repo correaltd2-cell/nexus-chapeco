@@ -2,8 +2,12 @@
    mentira: a base de verdade nunca entra no repositório.
    Rodar:  node --experimental-strip-types testes/nomes-dos-contatos.ts  */
 import {
-  chaveDoCelular, contatoValido, leBaseDeNomes, nomeDoNumero, planoDosNomes,
+  buscaNaBase, chaveDoCelular, contatoValido, leBaseDeNomes, nomeDoNumero, planoDosNomes,
 } from '../src/lib/dominio/nomes-dos-contatos.ts';
+import { semGrito } from '../src/lib/dominio/formato.ts';
+import { primeiro } from '../src/lib/dominio/automatico.ts';
+import { primeiroNomeDoContato } from '../src/lib/dominio/respostas.ts';
+import { valoresIniciais } from '../src/lib/dominio/modelos.ts';
 
 let falhas = 0;
 function igual<T>(nome: string, veio: T, esperado: T) {
@@ -89,6 +93,36 @@ igual('contato válido', contatoValido({ chave: '5549991234567', nome: ' ANA ' }
 igual('chave que não é a canônica', contatoValido({ chave: '554991234567', nome: 'ANA' }), null);
 igual('sem nome', contatoValido({ chave: '5549991234567', nome: '' }), null);
 igual('tipo errado', contatoValido({ chave: 5549991234567, nome: 'ANA' }), null);
+
+/* a busca da Nova conversa */
+const lista = [
+  { chave: '5549991234567', nome: 'ANA SILVA / PEDRO SILVA - menor' },
+  { chave: '5549988123456', nome: 'JOÃO CARVALHO' },
+  { chave: '5549993334444', nome: 'MARIANA JOANA LIMA' },
+  { chave: '5554991110000', nome: 'Joana Prado' },
+];
+const nomes = (r: { nome: string }[]) => r.map((c) => c.nome);
+igual('pelo nome, sem acento e minúsculo', nomes(buscaNaBase(lista, 'joao')), ['JOÃO CARVALHO']);
+igual('quem começa com o termo vem primeiro', nomes(buscaNaBase(lista, 'joa')), ['Joana Prado', 'JOÃO CARVALHO', 'MARIANA JOANA LIMA']);
+igual('palavras em qualquer ordem', nomes(buscaNaBase(lista, 'lima mari')), ['MARIANA JOANA LIMA']);
+igual('acha o irmão no número da família', nomes(buscaNaBase(lista, 'pedro')), ['ANA SILVA / PEDRO SILVA - menor']);
+igual('pelo número', nomes(buscaNaBase(lista, '98812')), ['JOÃO CARVALHO']);
+igual('pelo número com máscara', nomes(buscaNaBase(lista, '(49) 98812-3456')), ['JOÃO CARVALHO']);
+igual('pelo número sem o 9', nomes(buscaNaBase(lista, '4988123456')), ['JOÃO CARVALHO']);
+igual('vazio não lista nada', buscaNaBase(lista, '  '), []);
+igual('limite', buscaNaBase(lista, 'a', 2).length, 2);
+igual('ninguém', buscaNaBase(lista, 'zzz'), []);
+
+/* a base vem em caixa alta: o "Oi, {primeiro nome}" não pode sair gritado */
+igual('caixa alta vira nome', semGrito('ELEISE'), 'Eleise');
+igual('com acento', semGrito('JOÃO'), 'João');
+igual('nome normal fica', semGrito('Ana'), 'Ana');
+igual('nome com maiúscula no meio fica', semGrito('McKenzie'), 'McKenzie');
+igual('uma letra fica', semGrito('J'), 'J');
+igual('número fica', semGrito('5549'), '5549');
+igual('automático', primeiro('ELEISE SOSNOSKI BELAVER / CLARA BELAVER - menor'), 'Eleise');
+igual('resposta rápida', primeiroNomeDoContato('JOÃO CARVALHO'), 'João');
+igual('modelo', valoresIniciais([{ rotulo: 'primeiro nome', exemplo: 'Ana', nome: true }], 'MARINA TELES'), ['Marina']);
 
 if (falhas) { console.log(`\n${falhas} falha(s) nos nomes dos contatos.`); process.exit(1); }
 console.log('nomes dos contatos: tudo certo');

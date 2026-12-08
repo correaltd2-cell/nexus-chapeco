@@ -17,6 +17,7 @@
    que a equipe está fora, diz quando volta e pede para a pessoa já explicar o que precisa. */
 import type { Papel, Setor } from './tipos';
 import type { Assunto } from './triagem';
+import { semGrito } from './formato.ts';
 import {
   HORARIO_PADRAO, estaAberto, horarioEmTexto, leFaixas, minutosUteis, proximaAbertura, ultimoFechamento,
   type Faixa,
@@ -620,7 +621,7 @@ export interface ContextoDaConversa {
   jaAvisouFora?: boolean;
 }
 
-export const primeiro = (nome: string) => (nome || '').trim().split(/\s+/)[0] || '';
+export const primeiro = (nome: string) => semGrito((nome || '').trim().split(/\s+/)[0] || '');
 
 /** Texto de reserva preenchido: é o que sai quando a IA não responde. {primeiro_nome}
     é o nome do contato (sem nome, a palavra sai com a vírgula dela), {volta} é quando

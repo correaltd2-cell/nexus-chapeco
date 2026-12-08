@@ -28,6 +28,29 @@ que você preste atenção no 9 também".
 - O nome que alguém mudou à mão numa conversa desses números passa a ser o da planilha.
   Depois de salvar, mudar o nome à mão na conversa continua valendo.
 
+## A lista dos alunos na Nova conversa
+
+Pedido do mesmo dia: "quando for chamar uma nova conversa... ao invés dele digitar o
+celular, quero que ele já puxe a lista dos alunos". Quem atende (Recepção, Coordenação,
+Suporte, Financeiro, todo mundo menos o professor) abre **Nova** no alto das conversas e
+escreve no campo **Aluno ou celular**:
+
+- Pelo nome: a lista mostra até 8 alunos da base, sem ligar para acento nem para a
+  ordem das palavras ("girardi felipe" acha "FELIPE GIRARDI"). Setas e Enter (ou o
+  clique) escolhem.
+- Pelo número: 4 dígitos ou mais buscam na base, com ou sem o 9.
+- Número que não está na base continua valendo: escreve o celular com DDD e, se quiser,
+  o nome.
+
+Escolhido o aluno, aparece o nome com o celular e o botão Trocar. Quem atende um setor só
+vai direto para a escolha do modelo. A lista vem do servidor (`GET /api/contatos`, só nome
+e número) a cada vez que a Nova conversa abre; enquanto a administração não subir a
+planilha, o campo avisa isso e aceita o celular.
+
+A base vem em caixa alta, então o primeiro nome dos modelos, das respostas rápidas e do
+atendimento automático sai sem grito: "ELEISE" vira "Eleise" (`semGrito` em
+`dominio/formato.ts`). Nome escrito de outro jeito fica como está.
+
 ## O 9 e o 55
 
 O mesmo celular aparece de vários jeitos: "(49) 99123-4567", "49 9123-4567" (sem o 9),
@@ -43,7 +66,9 @@ com 10 ou 11 dígitos é sempre DDD e número, mesmo quando o DDD é 55 (Santa M
 - A tela: `src/componentes/base-de-nomes.tsx`, que lê a planilha no navegador.
 - O servidor: `/api/contatos` (`conferir` não grava; `salvar` grava a coleção
   `contatos`, com o id na chave do número, renomeia as conversas e guarda o resumo em
-  `config/base_de_nomes`).
+  `config/base_de_nomes`; o GET devolve a lista para a Nova conversa a quem atende).
+- A busca da Nova conversa: `buscaNaBase` nas regras puras, a tela em
+  `src/componentes/nova-conversa.tsx`.
 - A conversa nova: `nomeDaBase` em `src/lib/whatsapp/recebimento.ts`, usada por
   `garanteConversa` e pela rota `/api/conversas/nova`.
 - As regras do Firestore não mudaram: a coleção `contatos` é só do servidor.

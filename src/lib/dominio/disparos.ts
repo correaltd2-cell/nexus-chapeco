@@ -17,6 +17,7 @@
    node --experimental-strip-types testes/disparos.ts */
 import type { Papel } from './tipos';
 import { variantesDoTelefone } from './contato.ts';
+import { semGrito } from './formato.ts';
 import { FUSO, horaFalada, minutosDa, relogioLocal } from './horario.ts';
 
 export const MODELO_DO_MATERIAL = 'material_semana';
@@ -476,7 +477,7 @@ export function nomeDoArquivo(nome: string) {
 /** O primeiro nome para o "Oi, {{1}}!" do modelo; a Meta não aceita campo vazio. */
 export function primeiroNome(nome: string) {
   const p = (nome || '').trim().split(/\s+/)[0] || '';
-  return /\p{L}/u.test(p) ? p : 'tudo bem';
+  return /\p{L}/u.test(p) ? semGrito(p) : 'tudo bem';
 }
 
 /* ================= o andamento do disparo ================= */

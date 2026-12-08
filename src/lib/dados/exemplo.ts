@@ -119,6 +119,16 @@ export const CONVERSAS: Conversa[] = [
     analise: { assunto: 'Reclamação', situacao: 'pendente', resumo: 'Reclamou que a aula de terça começou 20 minutos atrasada.', problema: 'Ninguém explicou o atraso nem ofereceu reposição.', nota: 2, avaliacao: 'Resposta seca e 1h30 depois; não tratou a reclamação.', sentimento: 'negativo', ate: diasAtras(3, 19, 10), em: diasAtras(3, 19, 10) }, },
 ];
 
+/* a base de alunos da simulação, para a busca da Nova conversa (08/12/2026): os números
+   das conversas acima e alguns que ainda não escreveram, todos de mentira */
+export const CONTATOS_DA_BASE: { chave: string; nome: string }[] = [
+  ...CONVERSAS.map((c) => ({ chave: c.waId, nome: c.nome.toUpperCase() })),
+  { chave: '5549991002233', nome: 'AMANDA RECH' },
+  { chave: '5549998877001', nome: 'FELIPE GIRARDI / LUCAS GIRARDI - menor' },
+  { chave: '5549993344556', nome: 'HELENA BASSO - menor' },
+  { chave: '5549996655443', nome: 'VITOR SCHNEIDER' },
+].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+
 let n = 0;
 const msg = (c: string, dados: Partial<Mensagem>): Mensagem => ({
   id: `m${++n}`, conversaId: c, direcao: 'entrada', autor: 'cliente', texto: '',

@@ -11,6 +11,7 @@
    Prova: node --experimental-strip-types testes/respostas.ts */
 
 import type { Papel } from './tipos.ts';
+import { semGrito } from './formato.ts';
 
 export interface RespostaRapida {
   id: string;
@@ -135,7 +136,7 @@ export function filtraRespostas(lista: RespostaRapida[], termo: string): Respost
 export function primeiroNomeDoContato(nome?: string) {
   const p = (nome || '').trim().split(/\s+/)[0] || '';
   if (!/\p{L}/u.test(p)) return '';
-  return p.charAt(0).toUpperCase() + p.slice(1);
+  return semGrito(p.charAt(0).toUpperCase() + p.slice(1));
 }
 
 /** {primeiro_nome} vira o nome; sem nome, sai junto com a vírgula de antes. */

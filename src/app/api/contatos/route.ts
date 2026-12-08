@@ -6,6 +6,7 @@
    - salvar: a base inteira vira a coleção `contatos` (o id é a chave do número; quem
      saiu da planilha sai da base), as conversas do mesmo número ficam com o nome da
      planilha e o resumo vai para `config/base_de_nomes`.
+   O GET devolve a lista para a Nova conversa, a quem atende.
    A conversa nova de um número da base nasce com o nome dela (garanteConversa). */
 import { NextResponse } from 'next/server';
 import type { Firestore, WriteBatch } from 'firebase-admin/firestore';
@@ -36,6 +37,25 @@ async function emLotes(bd: Firestore, itens: ((lote: WriteBatch) => void)[]) {
 async function conversasDaEscola(bd: Firestore) {
   const snap = await bd.collection('conversas').select('waId', 'nome').get();
   return snap.docs.map((d) => ({ id: d.id, waId: String(d.get('waId') || ''), nome: String(d.get('nome') || '') }));
+}
+
+/** A lista para a Nova conversa: quem atende (todo mundo menos o professor) busca o aluno
+    pelo nome em vez de digitar o celular (08/12/2026). Só nome e número. */
+export async function GET(req: Request) {
+  const quem = await quemChamou(req);
+  if (!quem) return recusa('Faça login de novo.', 401);
+  if (quem.papel === 'professor') return recusa('A lista dos alunos é de quem atende as conversas.', 403);
+  try {
+    const snap = await adminBd().collection('contatos').select('nome').get();
+    const contatos = snap.docs
+      .map((d) => ({ chave: d.id, nome: String(d.get('nome') || '') }))
+      .filter((c) => c.nome)
+      .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+    return NextResponse.json({ ok: true, contatos });
+  } catch (e) {
+    await falhou('alunos', `Base de nomes dos contatos: ${descreveErro(e)}`);
+    return recusa('Não consegui buscar a lista dos alunos agora.');
+  }
 }
 
 export async function POST(req: Request) {

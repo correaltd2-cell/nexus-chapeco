@@ -4,7 +4,12 @@
 export const iniciais = (nome: string) =>
   nome.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase() || '?';
 
-export const primeiroNome = (nome: string) => nome.split(' ')[0] || nome;
+/** "ELEISE" vira "Eleise" (08/12/2026): a base de alunos vem em caixa alta, e "Oi, ELEISE!"
+    parece grito. Nome escrito de outro jeito fica como está. */
+export const semGrito = (p: string) =>
+  p.length > 1 && p === p.toUpperCase() && p !== p.toLowerCase() ? p.charAt(0) + p.slice(1).toLowerCase() : p;
+
+export const primeiroNome = (nome: string) => semGrito(nome.split(' ')[0] || nome);
 
 export const corta = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 

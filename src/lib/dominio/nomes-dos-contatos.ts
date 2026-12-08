@@ -120,6 +120,28 @@ export function planoDosNomes(
   return { renomear, iguais, semConversa: contatos.filter((c) => !achadas.has(c.chave)).length };
 }
 
+/** A busca da Nova conversa (08/12/2026, pedido do cliente: "ao invés dele digitar o
+    celular, quero que ele já puxe a lista dos alunos"): pelo nome, sem ligar para acento
+    nem maiúscula, com todas as palavras digitadas em qualquer ordem; ou pelo número, com
+    ou sem o 9. Quem começa com o que foi digitado vem primeiro, depois em ordem alfabética. */
+export function buscaNaBase<C extends { chave: string; nome: string }>(contatos: C[], termo: string, limite = 8): C[] {
+  const bruto = (termo || '').trim();
+  if (!bruto) return [];
+  const digitos = bruto.replace(/\D/g, '');
+  const porNumero = digitos.length >= 4 && /^[\d\s()+.-]+$/.test(bruto);
+  const palavras = limpa(bruto).split(' ').filter(Boolean);
+  const semNove = (c: string) => (c.length === 13 ? c.slice(0, 4) + c.slice(5) : c);
+  const achados = contatos.filter((c) => {
+    if (porNumero) return c.chave.includes(digitos) || semNove(c.chave).includes(digitos);
+    const nome = limpa(c.nome);
+    return palavras.every((p) => nome.includes(p));
+  });
+  const comeca = (c: C) => (porNumero ? 0 : limpa(c.nome).split(/[\s/]+/).some((w) => w.startsWith(palavras[0])) ? 0 : 1);
+  return achados
+    .sort((a, b) => comeca(a) - comeca(b) || a.nome.localeCompare(b.nome, 'pt-BR'))
+    .slice(0, limite);
+}
+
 /** O contato que a tela manda para o servidor, conferido de novo lá. */
 export function contatoValido(c: { chave?: unknown; nome?: unknown }): { chave: string; nome: string } | null {
   const chave = typeof c.chave === 'string' ? chaveDoCelular(c.chave) : '';

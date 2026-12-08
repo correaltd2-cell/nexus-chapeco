@@ -13,6 +13,8 @@
    marketing é convite e felicitação, e custa mais.
    Prova: node --experimental-strip-types testes/modelos.ts */
 
+import { semGrito } from './formato.ts';
+
 export type CategoriaModelo = 'UTILITY' | 'MARKETING' | 'AUTHENTICATION';
 
 export type GrupoModelo = 'Aulas' | 'Provas' | 'Financeiro' | 'Contrato' | 'Kids' | 'Professores' | 'Contato' | 'Equipe';
@@ -804,7 +806,7 @@ export function modelosParaEnviar(salvos: SituacaoDoModelo[]): ModeloParaEnviar[
     .sort((a, b) => ordem(a.grupo) - ordem(b.grupo) || a.titulo.localeCompare(b.titulo, 'pt-BR'));
 }
 
-const primeiro = (nome: string) => (nome || '').trim().split(/\s+/)[0] || '';
+const primeiro = (nome: string) => semGrito((nome || '').trim().split(/\s+/)[0] || '');
 
 /** Os campos já preenchidos com o que o sistema sabe: o primeiro nome do contato. */
 export function valoresIniciais(campos: CampoDoModelo[], nomeDoContato: string) {

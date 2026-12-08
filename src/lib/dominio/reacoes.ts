@@ -5,6 +5,7 @@
    mensagem nova. A escola é uma conta só no WhatsApp: tem uma reação por mensagem,
    reagir de novo troca e tocar no mesmo emoji tira. */
 import { soEmojis } from './emojis.ts';
+import { semGrito } from './formato.ts';
 
 export interface ReacaoDada {
   emoji: string;
@@ -65,5 +66,5 @@ function primeiroNome(nome: string): string {
   const n = (nome || '').trim();
   /* contato sem nome aparece pelo número: aí não tem primeiro nome */
   if (!n || /^[+\d\s()-]+$/.test(n)) return '';
-  return n.split(/\s+/)[0];
+  return semGrito(n.split(/\s+/)[0]);
 }
