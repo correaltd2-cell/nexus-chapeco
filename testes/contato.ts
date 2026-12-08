@@ -1,6 +1,6 @@
 /* Prova do contato: as grafias do celular e por quem o número fala.
    Rodar:  node --experimental-strip-types testes/contato.ts  */
-import { alunosDoContato, falaComoResponsavel, mesmoTelefone, variantesDoTelefone } from '../src/lib/dominio/contato.ts';
+import { alunosDoContato, celularParaChamar, falaComoResponsavel, mesmoTelefone, variantesDoTelefone } from '../src/lib/dominio/contato.ts';
 
 let falhas = 0;
 function igual<T>(nome: string, veio: T, esperado: T) {
@@ -34,6 +34,16 @@ igual('número desconhecido', alunosDoContato(todos, { waId: '5549900000000' }),
 igual('é o responsável', falaComoResponsavel(pedro, '5549988453310'), true);
 igual('é o próprio aluno', falaComoResponsavel(ana, '5549991112222'), false);
 igual('Kids ligado à mão, número sem cadastro: fala o responsável', falaComoResponsavel({ ...pedro, responsavelTelefone: '' }, '5549900000000'), true);
+
+/* chamar um contato novo (08/12/2026): o celular digitado vira o número da Meta */
+igual('com tudo escrito', celularParaChamar('+55 (49) 99123-4567'), '5549991234567');
+igual('com DDD, sem o 55', celularParaChamar('49 99123-4567'), '5549991234567');
+igual('sem DDD é de Chapecó', celularParaChamar('99123-4567'), '5549991234567');
+igual('sem o 9 também serve', celularParaChamar('(54) 9912-3456'), '555499123456');
+igual('com o zero do DDD', celularParaChamar('049 99123 4567'), '5549991234567');
+igual('curto demais não serve', celularParaChamar('9912'), '');
+igual('de fora do Brasil não serve', celularParaChamar('+1 415 555 0100'), '');
+igual('vazio não serve', celularParaChamar(''), '');
 
 if (falhas) { console.log(`\n${falhas} falha(s) no contato.`); process.exit(1); }
 console.log('contato: tudo certo');

@@ -17,6 +17,18 @@ export function variantesDoTelefone(bruto: string): string[] {
   return [...saida];
 }
 
+/** O celular que a equipe digitou para chamar um contato novo (08/12/2026), do jeito que
+    a Meta recebe: com o 55 e o DDD. Sem DDD (8 ou 9 dígitos), é de Chapecó (49). Vazio
+    quando não é um número do Brasil. */
+export function celularParaChamar(bruto: string, dddPadrao = '49'): string {
+  let d = (bruto || '').replace(/\D/g, '').replace(/^0+/, '');
+  /* "+1 415..." é de fora: sem isso, 11 dígitos pareceriam DDD e número daqui */
+  if (/^\s*\+/.test(bruto || '') && !d.startsWith('55')) return '';
+  if (d.length === 8 || d.length === 9) d = `${dddPadrao}${d}`;
+  if (d.length === 10 || d.length === 11) d = `55${d}`;
+  return /^55[1-9]\d\d{8,9}$/.test(d) ? d : '';
+}
+
 /** O mesmo celular, escrito de um jeito ou de outro. */
 export function mesmoTelefone(a?: string, b?: string) {
   if (!a || !b) return false;

@@ -14,6 +14,7 @@ import Logo from '@/componentes/logo';
 import { usePainelRecolhido } from '@/componentes/painel-recolhido';
 import { horaConhecida, useAgora } from '@/componentes/relogio';
 import { EscolheModelo } from '@/componentes/modelos';
+import { NovaConversa } from '@/componentes/nova-conversa';
 import { avisa } from '@/componentes/aviso';
 import AulasNaConversa from '@/componentes/aulas-na-conversa';
 import { useCadastros } from '@/componentes/agenda/dados';
@@ -93,6 +94,7 @@ export default function Inbox() {
   const [agendadas, setAgendadas] = useState<MensagemAgendada[]>([]);
   const [programando, setProgramando] = useState(false);
   const [escolhendoModelo, setEscolhendoModelo] = useState(false);
+  const [chamandoNovo, setChamandoNovo] = useState(false);
   /* o modelo que a agenda pediu, já preenchido (janela fechada) */
   const [modeloInicial, setModeloInicial] = useState<{ nome: string; valores: string[] } | null>(null);
   /* o atalho das aulas fica aberto só na conversa em que foi aberto */
@@ -545,10 +547,26 @@ export default function Inbox() {
         <div className="lst-topo">
         <header className="lh">
           <b>Conversas</b>
-          <span className="conta num" aria-live="polite">
-            {visiveis.length}{visiveis.length === 1 ? ' conversa' : ' conversas'}
+          <span className="lh-dir">
+            <span className="conta num" aria-live="polite">
+              {visiveis.length}{visiveis.length === 1 ? ' conversa' : ' conversas'}
+            </span>
+            {setoresQueVejo.length > 0 && (
+              <button type="button" className="btn p nova-cv" title="Chamar um contato que ainda não escreveu"
+                      onClick={() => setChamandoNovo(true)}>
+                <Ic n="mais" /> Nova
+              </button>
+            )}
           </span>
         </header>
+        {chamandoNovo && (
+          <NovaConversa setores={setoresQueVejo.map((x) => x.s)} aoFechar={() => setChamandoNovo(false)}
+                        aoCriar={(id, existia) => {
+                          setChamandoNovo(false);
+                          setAbertaId(id); setNaConversa(true); setPainel(false);
+                          avisa(existia ? 'Modelo enviado na conversa que já existia' : 'Modelo enviado. A conversa está na sua lista');
+                        }} />
+        )}
         <div className="busca-ln">
           <div className="busca">
             <Ic n="busca" />
@@ -855,7 +873,9 @@ export default function Inbox() {
               </form>
             ) : (
               <div className="pe">
-                <p>Passaram 24 horas da última mensagem do contato. Para retomar, envie um modelo aprovado.</p>
+                <p>{aberta.janelaAte
+                  ? 'Passaram 24 horas da última mensagem do contato. Para retomar, envie um modelo aprovado.'
+                  : 'O contato ainda não escreveu. Até ele responder, só sai modelo aprovado.'}</p>
                 <span className="pe-bts">
                   <button className="btn" aria-expanded={programando}
                           onClick={() => { setProgramando(!programando); fechaModelo(); setAtalhoDe(null); }}>

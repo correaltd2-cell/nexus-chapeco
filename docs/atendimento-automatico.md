@@ -258,3 +258,12 @@ exatamente um padrão antigo segue o padrão novo sozinho; texto que a escola es
 | Testar sem enviar | `src/app/api/automatico/testar/route.ts` |
 | Tela | `src/componentes/config-automatico.tsx` |
 | Configuração salva | Firestore, `config/automatico` |
+
+## Chamar quem ainda não escreveu (Nova conversa, 08/12/2026)
+
+Na lista de conversas, o botão **Nova** abre: celular com DDD (sem DDD vale o 49), nome
+(opcional) e o setor, para quem atende mais de um. Depois vem a escolha do modelo
+aprovado, igual à da conversa: sem o contato ter escrito, o WhatsApp só deixa mandar
+modelo. A conversa nasce quando a Meta aceita o envio, já com a equipe (sem o menu do
+atendimento automático), e abre na tela. Se o número já tem conversa, o modelo vai nela.
+Quem cria e manda é o servidor, em `/api/conversas/nova`.
