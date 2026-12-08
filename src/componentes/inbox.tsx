@@ -15,6 +15,7 @@ import { usePainelRecolhido } from '@/componentes/painel-recolhido';
 import { horaConhecida, useAgora } from '@/componentes/relogio';
 import { EscolheModelo } from '@/componentes/modelos';
 import { NovaConversa } from '@/componentes/nova-conversa';
+import { CartoesNaBolha } from '@/componentes/cartao-de-contato';
 import { avisa } from '@/componentes/aviso';
 import AulasNaConversa from '@/componentes/aulas-na-conversa';
 import { useCadastros } from '@/componentes/agenda/dados';
@@ -100,7 +101,8 @@ export default function Inbox() {
   const [agendadas, setAgendadas] = useState<MensagemAgendada[]>([]);
   const [programando, setProgramando] = useState(false);
   const [escolhendoModelo, setEscolhendoModelo] = useState(false);
-  const [chamandoNovo, setChamandoNovo] = useState(false);
+  /* a Nova conversa aberta; com `inicial`, já vem com o número e o nome de um cartão de contato */
+  const [chamandoNovo, setChamandoNovo] = useState<{ inicial?: { numero: string; nome: string } } | null>(null);
   /* o modelo que a agenda pediu, já preenchido (janela fechada) */
   const [modeloInicial, setModeloInicial] = useState<{ nome: string; valores: string[] } | null>(null);
   /* o atalho das aulas fica aberto só na conversa em que foi aberto */
@@ -614,16 +616,17 @@ export default function Inbox() {
             </span>
             {setoresQueVejo.length > 0 && (
               <button type="button" className="btn p nova-cv" title="Chamar um contato que ainda não escreveu"
-                      onClick={() => setChamandoNovo(true)}>
+                      onClick={() => setChamandoNovo({})}>
                 <Ic n="mais" /> Nova
               </button>
             )}
           </span>
         </header>
         {chamandoNovo && (
-          <NovaConversa setores={setoresQueVejo.map((x) => x.s)} aoFechar={() => setChamandoNovo(false)}
+          <NovaConversa setores={setoresQueVejo.map((x) => x.s)} inicial={chamandoNovo.inicial}
+                        aoFechar={() => setChamandoNovo(null)}
                         aoCriar={(id, existia) => {
-                          setChamandoNovo(false);
+                          setChamandoNovo(null);
                           setAbertaId(id); setNaConversa(true); setPainel(false);
                           avisa(existia ? 'Modelo enviado na conversa que já existia' : 'Modelo enviado. A conversa está na sua lista');
                         }} />
@@ -810,7 +813,16 @@ export default function Inbox() {
                           </span>
                         )}
                         {(m.midiaMime || m.midiaPath) && <MidiaNaBolha m={m} />}
-                        {m.texto && <span className={grande ? `tx emo-g n${grande}` : 'tx'}>{m.texto}</span>}
+                        {m.contatos?.length ? (
+                          <CartoesNaBolha cartoes={m.contatos} conversas={conversas} podeChamar={setoresQueVejo.length > 0}
+                                          aoAbrir={(c) => void abrir(c)}
+                                          aoChamar={(numero, nome) => setChamandoNovo({ inicial: { numero, nome } })} />
+                        ) : m.texto && <span className={grande ? `tx emo-g n${grande}` : 'tx'}>{m.texto}</span>}
+                        {m.tipoBruto === 'contacts' && !m.contatos?.length && (
+                          <small className="cc-antigo">
+                            Este cartão chegou antes de o sistema guardar os dados dele. Peça para o contato mandar de novo.
+                          </small>
+                        )}
                         <span className="mt">{hora(m.criadaEm)}<Ticks m={m} /></span>
                         {/* o botão de reagir fica ao lado da bolha, como no WhatsApp Web */}
                         {podeReagir && (

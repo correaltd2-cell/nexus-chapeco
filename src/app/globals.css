@@ -996,6 +996,28 @@ textarea.cx{display:block;resize:vertical;min-height:76px;line-height:1.45;font-
 .mid-doc b{display:block;font-weight:600;font-size:13.5px;overflow-wrap:anywhere}
 .mid-doc small{display:block;font-size:11.5px;color:var(--balao-meta)}
 a.mid-doc:hover{background:rgba(128,128,128,.2)}
+/* o cartão de contato que chegou (08/12/2026): nome e números, e o que a equipe faz com ele */
+.cc-lista{display:flex;flex-direction:column;gap:6px;margin:0 -3px 2px;width:270px;max-width:100%}
+.cc{border-radius:10px;background:rgba(128,128,128,.11);overflow:hidden}
+.cc-topo{display:flex;align-items:center;gap:10px;padding:10px 11px 6px}
+.cc-av{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;background:rgba(128,128,128,.28);color:var(--balao-txt)}
+.cc-quem{min-width:0}
+.cc-quem b{display:block;font-weight:600;font-size:14.5px;overflow-wrap:anywhere}
+.cc-quem small,.cc-mail{display:block;font-size:12px;color:var(--balao-meta);overflow-wrap:anywhere}
+.cc-tels{list-style:none;margin:0;padding:0 11px 8px 61px;display:flex;flex-direction:column;gap:2px}
+.cc-tels li{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 7px;font-size:13.5px}
+.cc-tels small{font-size:11.5px;color:var(--balao-meta)}
+.cc-mail{padding:0 11px 8px 61px;margin:-4px 0 0}
+.cc-nada{padding:0 11px 8px 61px;margin:0;font-size:12.5px;color:var(--balao-meta);font-style:italic}
+.cc-acoes{display:flex;border-top:1px solid rgba(128,128,128,.22)}
+.cc-acoes button{
+  flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 6px;
+  font-size:13.5px;font-weight:600;color:var(--balao-botao);background:none;border:0;cursor:pointer;
+}
+.cc-acoes button+button{border-left:1px solid rgba(128,128,128,.22)}
+.cc-acoes button:hover{background:rgba(128,128,128,.12)}
+.cc-acoes .ic{width:17px;height:17px}
+.cc-antigo{display:block;font-size:12px;color:var(--balao-meta);font-style:italic;margin-top:3px}
 .mid-aviso{display:block;font-size:13px;color:var(--balao-meta);font-style:italic;padding:2px 0 4px}
 .mid-espera{display:block;width:240px;max-width:100%;height:150px;border-radius:10px;background:rgba(128,128,128,.14);margin-bottom:4px}
 .mid-espera.audio{height:42px}

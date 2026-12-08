@@ -5,6 +5,7 @@
 import type { Avatar } from './avatar';
 import type { AnaliseDaConversa } from './leitura';
 import type { Reacoes } from './reacoes';
+import type { CartaoDeContato } from './cartao-de-contato';
 export type Papel = 'admin' | 'gestor' | 'recepcao' | 'coordenacao' | 'professor';
 export type Setor = 'recepcao' | 'financeiro' | 'coordenacao' | 'kids' | 'suporte';
 export type Trilha = 'adultos' | 'kids';
@@ -159,6 +160,7 @@ export interface Mensagem {
   falhouEm?: string;
   falhaMotivo?: string;
   reacoes?: Reacoes;       // a reação do contato e a da escola, como no WhatsApp (dominio/reacoes.ts)
+  contatos?: CartaoDeContato[]; // o cartão de contato que o contato mandou (dominio/cartao-de-contato.ts)
   criadaEm: string;
 }
 

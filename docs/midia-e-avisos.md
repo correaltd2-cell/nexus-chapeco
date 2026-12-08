@@ -29,6 +29,33 @@ o servidor (`/api/whatsapp/enviar`) manda para a Meta.
 `storage.rules` publicadas (`firebase deploy --only storage`). Se o Storage ainda não
 estiver ativo, o Firebase pode pedir o plano Blaze para criar o bucket.
 
+## Cartão de contato (desde 08/12/2026)
+
+Quando o contato usa o "Compartilhar contato" do WhatsApp, a Meta manda o nome, os
+telefones, o e-mail e a empresa do cartão. Até 08/12 o sistema guardava só a frase
+"cartão de contato" e o número se perdia; agora a mensagem guarda os cartões
+(`mensagens.contatos`, até 10 por mensagem e 5 telefones por cartão) e a bolha mostra
+cada um como no WhatsApp: a inicial, o nome e os números, com o tipo (celular, casa,
+trabalho) e "sem WhatsApp confirmado" quando a Meta não confirmou o número.
+
+Embaixo de cada cartão:
+
+- **Abrir conversa**, quando o número (com ou sem o 9) já tem conversa na sua lista.
+- **Chamar**, quando não tem: abre a Nova conversa já com o celular e o nome do cartão,
+  e segue igual (escolher o setor, se atender mais de um, e o modelo aprovado). Número
+  da base de alunos vai com o nome da base. Número de fora do Brasil não dá para chamar
+  daqui.
+- **Copiar número**, sempre.
+
+Na lista de conversas a linha diz "📇 Contato: Fulano" (ou "📇 2 contatos: ..."), e o
+texto da mensagem leva nome e número, então a busca e a leitura da IA enxergam o cartão.
+O cartão que chegou antes de 08/12 não tem como voltar (o sistema não guardou os
+dados): a bolha pede para o contato mandar de novo.
+
+Regras em `src/lib/dominio/cartao-de-contato.ts`, provadas em
+`node --experimental-strip-types testes/cartao-de-contato.ts`; a bolha em
+`componentes/cartao-de-contato.tsx`. As regras do Firestore não mudaram.
+
 ## Aviso de mensagem nova
 
 **Quem recebe:** quem está ativo e atende o setor da conversa (Configurações, Equipe,

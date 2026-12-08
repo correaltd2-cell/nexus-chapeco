@@ -6,6 +6,7 @@ import type {
 } from '@/lib/dominio/tipos';
 import { BIBLIOTECA, situacaoDaBiblioteca, type SituacaoDoModelo } from '@/lib/dominio/modelos';
 import { semente } from '@/lib/dominio/agenda-exemplo';
+import { textoDosCartoes, type CartaoDeContato } from '@/lib/dominio/cartao-de-contato';
 import {
   ID_DO_SABADO, SABADO_PADRAO, destinatariosDoDisparo, proximosSabados, somaDias,
   type Disparo, type EnvioDeSabado, type ListaDeDisparo,
@@ -75,8 +76,8 @@ export const ALUNOS_DAS_AULAS = Object.fromEntries(
 
 export const CONVERSAS: Conversa[] = [
   { id: 'c-giovana', waId: '5549991542207', nome: 'Giovana Lazzari', alunoId: 'a-giovana',
-    setor: 'recepcao', estado: 'aberta', agenteAtivo: true, naoLidas: 1, etiquetas: ['Financeiro'],
-    ultimaEm: hm(10, 40), ultimaPreviaTexto: 'Oi, preciso do boleto desse mês', janelaAte: janela(), criadaEm: diasAtras(40) },
+    setor: 'recepcao', estado: 'aberta', agenteAtivo: true, naoLidas: 3, etiquetas: ['Financeiro'],
+    ultimaEm: hm(10, 40), ultimaPreviaTexto: '📇 2 contatos: Rafael Lazzari, Bianca Zanella', janelaAte: janela(), criadaEm: diasAtras(40) },
   { id: 'c-renan', waId: '5549997310856', nome: 'Renan Antunes', alunoId: 'a-renan',
     setor: 'recepcao', estado: 'aberta', agenteAtivo: true, naoLidas: 1, etiquetas: ['Marcação'],
     ultimaEm: hm(10, 38), ultimaPreviaTexto: 'Não vou conseguir ir na aula de quinta, dá pra remarcar?',
@@ -136,8 +137,17 @@ const msg = (c: string, dados: Partial<Mensagem>): Mensagem => ({
   waMessageId: `wamid.demo${n}`, criadaEm: hm(10, 0), ...dados,
 } as Mensagem);
 
+/* o cartão de contato (08/12/2026): um número novo, que se chama por modelo, e um que já
+   tem conversa, que abre */
+const CARTOES_DA_GIOVANA: CartaoDeContato[] = [
+  { nome: 'Rafael Lazzari', telefones: [{ numero: '+55 49 99876-5432', waId: '5549998765432', tipo: 'CELL' }] },
+  { nome: 'Bianca Zanella', telefones: [{ numero: '+55 49 99920-7743', waId: '5549999207743', tipo: 'CELL' }] },
+];
+
 export const MENSAGENS: Mensagem[] = [
-  msg('c-giovana', { texto: 'Oi, preciso do boleto desse mês', criadaEm: hm(10, 40) }),
+  msg('c-giovana', { texto: 'Oi, preciso do boleto desse mês', criadaEm: hm(10, 39) }),
+  msg('c-giovana', { texto: 'Pode mandar pro meu marido também? E a Bianca, minha colega, queria falar com vocês', criadaEm: hm(10, 40) }),
+  msg('c-giovana', { texto: textoDosCartoes(CARTOES_DA_GIOVANA), tipoBruto: 'contacts', contatos: CARTOES_DA_GIOVANA, criadaEm: hm(10, 40) }),
 
   msg('c-renan', { texto: 'Não vou conseguir ir na aula de quinta, dá pra remarcar?', criadaEm: hm(10, 38) }),
 

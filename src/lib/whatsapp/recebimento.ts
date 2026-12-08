@@ -14,6 +14,7 @@ import { caminhoDaMidia, mimeLimpo, previaDaMidia } from '@/lib/dominio/midia';
 import { PREVIA_DA_FIGURINHA } from '@/lib/dominio/figurinhas';
 import { leReacaoDoWebhook, textoDaReacaoSemAlvo } from '@/lib/dominio/reacoes';
 import { chaveDoCelular } from '@/lib/dominio/nomes-dos-contatos';
+import { leCartoesDoWebhook, previaDosCartoes, textoDosCartoes } from '@/lib/dominio/cartao-de-contato';
 import { descreveErro, falhou } from '@/lib/saude';
 import { avisaEquipe } from '@/lib/avisos';
 import { respondeLembrete } from '@/lib/agenda-servidor';
@@ -43,7 +44,8 @@ export function textoDaMensagem(m: Record<string, unknown>): string {
   if (tipo === 'sticker') return '';
   if (tipo === 'reaction') return '';
   if (tipo === 'location') return '📍 localização';
-  if (tipo === 'contacts') return '📇 cartão de contato';
+  /* o cartão de contato vira nome e telefones (08/12/2026); antes, só esta frase */
+  if (tipo === 'contacts') return textoDosCartoes(leCartoesDoWebhook(m));
   return '';
 }
 
@@ -209,6 +211,8 @@ export async function recebeDoContato(
   const tipo = String(m.type || 'text');
   const texto = textoDaMensagem(m);
   const midia = midiaDaMensagem(m);
+  /* o cartão de contato fica inteiro na mensagem, para a equipe chamar o número */
+  const cartoes = tipo === 'contacts' ? leCartoesDoWebhook(m) : [];
 
   const msg = await ctx.bd.collection('mensagens').add({
     conversaId: ref.id,
@@ -216,6 +220,7 @@ export async function recebeDoContato(
     autor: 'cliente',
     texto,
     tipoBruto: tipo,
+    ...(cartoes.length ? { contatos: cartoes } : {}),
     ...(midia ? { midiaMime: midia.mime, ...(midia.nome ? { midiaNome: midia.nome } : {}) } : {}),
     ...(midia?.figurinha ? { figurinha: true } : {}),
     waMessageId: String(m.id || ''),
@@ -226,7 +231,8 @@ export async function recebeDoContato(
   const naoLidas = Number((conversa.data()?.naoLidas as number) || 0);
   await ref.update({
     ultimaEm: quando,
-    ultimaPreviaTexto: midia?.figurinha ? PREVIA_DA_FIGURINHA : midia ? previaDaMidia(midia.mime, midia.nome, texto) : texto || tipo,
+    ultimaPreviaTexto: midia?.figurinha ? PREVIA_DA_FIGURINHA : midia ? previaDaMidia(midia.mime, midia.nome, texto)
+      : cartoes.length ? previaDosCartoes(cartoes) : texto || tipo,
     janelaAte: janelaDe(quando),
     naoLidas: naoLidas + 1,
     /* mensagem nova reabre a conversa encerrada, na Recepção */

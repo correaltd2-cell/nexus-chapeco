@@ -20,20 +20,22 @@ import type { Setor } from '@/lib/dominio/tipos';
 
 interface DaBase { chave: string; nome: string }
 
-export function NovaConversa({ setores, aoFechar, aoCriar }: {
+export function NovaConversa({ setores, aoFechar, aoCriar, inicial }: {
   setores: Setor[];
   aoFechar: () => void;
   aoCriar: (conversaId: string, existia: boolean) => void;
+  /* o número e o nome que já vêm preenchidos (o cartão de contato que chegou na conversa) */
+  inicial?: { numero: string; nome: string };
 }) {
   const { perfil, usuario } = useSessao();
   const [passo, setPasso] = useState<'contato' | 'modelo'>('contato');
   /* a base de alunos (Configurações, Nomes dos contatos): null enquanto carrega */
   const [base, setBase] = useState<DaBase[] | null>(modoDemo ? CONTATOS_DA_BASE : null);
   const [baseFalhou, setBaseFalhou] = useState(false);
-  const [texto, setTexto] = useState('');
+  const [texto, setTexto] = useState(inicial ? celularDaPlanilha(inicial.numero) || inicial.numero : '');
   const [escolhido, setEscolhido] = useState<DaBase | null>(null);
   const [ativo, setAtivo] = useState(0);
-  const [nome, setNome] = useState('');
+  const [nome, setNome] = useState(inicial?.nome || '');
   const [setor, setSetor] = useState<Setor>(setores.includes('recepcao') ? 'recepcao' : setores[0] || 'recepcao');
   const [erro, setErro] = useState('');
 
@@ -60,7 +62,8 @@ export function NovaConversa({ setores, aoFechar, aoCriar }: {
   /* o celular escrito à mão que já está na base vem com o nome dela */
   const doNumero = digitado && base ? base.find((c) => c.chave === chaveDoCelular(digitado)) : undefined;
   const numero = escolhido ? celularParaChamar(escolhido.chave) || escolhido.chave : digitado;
-  const nomeFinal = escolhido ? escolhido.nome : nome.trim() || doNumero?.nome || '';
+  /* o número que está na base vai com o nome dela, como numa conversa nova que chega */
+  const nomeFinal = escolhido ? escolhido.nome : doNumero?.nome || nome.trim() || '';
   const aberta = sugestoes.length > 0;
 
   function escolhe(c: DaBase) {
