@@ -21,6 +21,13 @@ export interface Reacoes {
 /** As seis da bandeja, na ordem do WhatsApp. */
 export const REACOES_RAPIDAS = ['👍', '❤️', '😂', '😮', '😢', '🙏'] as const;
 
+/** A bandeja de reagir: as seis de sempre e, se a escola reagiu com outro emoji (pelo
+    "+", que abre todos), ele também, para dar para tirar com um toque (08/12/2026). */
+export function emojisDaBandeja(daEscola?: string): string[] {
+  const rapidas: string[] = [...REACOES_RAPIDAS];
+  return daEscola && !rapidas.includes(daEscola) ? [...rapidas, daEscola] : rapidas;
+}
+
 /** O que a Meta manda quando o contato reage: a mensagem (wamid) e o emoji. */
 export function leReacaoDoWebhook(m: Record<string, unknown>): { alvo: string; emoji: string } | null {
   if (m.type !== 'reaction') return null;

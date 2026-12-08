@@ -2,12 +2,15 @@
 /* Respostas rápidas (04/12/2026): a lista que abre com "/" na caixa de escrever e o
    cadastro delas (na própria conversa, em "Gerenciar", e em Configurações). As regras
    moram em src/lib/dominio/respostas.ts; quem grava é /api/respostas (na demonstração,
-   a base em memória). */
-import { useEffect, useMemo, useState, type FormEvent, type MouseEvent } from 'react';
+   a base em memória). O texto ganha emoji pelo mesmo seletor da caixa de escrever
+   (08/12/2026). */
+import { useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from 'react';
 import { define, modoDemo } from '@/lib/dados/fonte';
 import { useSessao } from '@/componentes/sessao';
 import { Ic } from '@/componentes/icones';
 import { avisa } from '@/componentes/aviso';
+import { SeletorDeEmojis } from '@/componentes/emojis';
+import { insereNoCursor } from '@/lib/dominio/emojis';
 import {
   ID_DAS_RESPOSTAS, TAMANHO_DO_ATALHO, TAMANHO_DO_TEXTO, comResposta, filtraRespostas, limpaAtalho, preencheResposta,
   problemaDaResposta, semResposta, type RespostaRapida,
@@ -103,9 +106,23 @@ export function CadastroDeRespostas({ itens, novoAtalho, podeMexer }: {
   const [apagando, setApagando] = useState<string | null>(null);
   const vistas = useMemo(() => (busca.trim() ? filtraRespostas(itens, busca) : itens), [itens, busca]);
   const [aberto, setAberto] = useState(Boolean(novoAtalho));
+  const [comEmojis, setComEmojis] = useState(false);
+  const caixa = useRef<HTMLTextAreaElement>(null);
+  /* onde estava o cursor do texto, para o emoji entrar ali mesmo depois de buscar */
+  const cursor = useRef<[number, number] | null>(null);
 
-  function limpa() { setEditando(null); setAtalho(''); setTexto(''); setErro(''); setAberto(false); }
-  function muda(r: RespostaRapida) { setEditando(r.id); setAtalho(r.atalho); setTexto(r.texto); setErro(''); setAberto(true); }
+  function limpa() { setEditando(null); setAtalho(''); setTexto(''); setErro(''); setAberto(false); setComEmojis(false); cursor.current = null; }
+  function muda(r: RespostaRapida) { setEditando(r.id); setAtalho(r.atalho); setTexto(r.texto); setErro(''); setAberto(true); cursor.current = null; }
+
+  function poeEmoji(e: string) {
+    const el = caixa.current;
+    const atual = el ? el.value : texto;
+    const [inicio, fim] = cursor.current || [atual.length, atual.length];
+    const novo = insereNoCursor(atual, inicio, fim, e);
+    setTexto(novo.texto);
+    cursor.current = [novo.cursor, novo.cursor];
+    if (el && document.activeElement === el) requestAnimationFrame(() => el.setSelectionRange(novo.cursor, novo.cursor));
+  }
 
   async function salva(e: FormEvent) {
     e.preventDefault();
@@ -143,10 +160,22 @@ export function CadastroDeRespostas({ itens, novoAtalho, podeMexer }: {
           </div>
           <div className="rr-form-l">
             <label className="cmp-l" htmlFor="rr-texto">Texto</label>
-            <textarea id="rr-texto" className="cx" rows={4} value={texto} maxLength={TAMANHO_DO_TEXTO}
+            <textarea id="rr-texto" ref={caixa} className="cx" rows={4} value={texto} maxLength={TAMANHO_DO_TEXTO}
                       placeholder="O texto que vai para a caixa de escrever"
-                      onChange={(e) => setTexto(e.target.value)} />
-            <p className="obs">Escreva {'{primeiro_nome}'} onde vai o nome do contato. O texto vai para a caixa, e quem envia é você.</p>
+                      onSelect={(e) => { cursor.current = [e.currentTarget.selectionStart, e.currentTarget.selectionEnd]; }}
+                      onChange={(e) => { setTexto(e.target.value); cursor.current = [e.target.selectionStart, e.target.selectionEnd]; }} />
+            <div className="rr-ferr">
+              <button type="button" className={comEmojis ? 'btn rr-emo at' : 'btn rr-emo'} aria-expanded={comEmojis}
+                      onMouseDown={(e) => e.preventDefault()} onClick={() => setComEmojis((v) => !v)}>
+                <Ic n="emoji" />{comEmojis ? 'Fechar emojis' : 'Emojis'}
+              </button>
+              <p className="obs">Escreva {'{primeiro_nome}'} onde vai o nome do contato. O texto vai para a caixa, e quem envia é você.</p>
+            </div>
+            {comEmojis && (
+              <div className="rr-emojis" role="dialog" aria-label="Emojis para o texto">
+                <SeletorDeEmojis aoEmoji={poeEmoji} />
+              </div>
+            )}
           </div>
           {erro && <p className="erro" role="alert">{erro}</p>}
           <div className="acoes">

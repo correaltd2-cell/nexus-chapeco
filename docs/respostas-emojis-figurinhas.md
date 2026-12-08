@@ -51,6 +51,12 @@ As respostas são da escola inteira: todo mundo vê as mesmas.
 - Cabem 200 respostas.
 - Apagar pede dois toques.
 
+**Emoji no texto** (08/12/2026, pedido do cliente: "eu não consigo criar com emoji ali as
+respostas rápidas"): embaixo do texto, o botão **Emojis** abre o mesmo painel da caixa de
+escrever, com todos, por categoria, com busca e os recentes do aparelho. Cada toque põe um
+emoji onde o cursor estava no texto (mesmo depois de usar a busca) e o painel fica aberto
+para pôr vários. **Fechar emojis** recolhe.
+
 Até alguém salvar a primeira vez, valem 5 respostas prontas:
 
 | Atalho | Texto |
@@ -177,9 +183,13 @@ Se a mensagem reagida não está no sistema (de antes dele), fica uma linha no h
 ### Reagir
 
 A equipe reage ao que o contato mandou: no computador, passe o mouse na mensagem e toque
-na carinha ao lado dela; no celular, toque na bolha. Abre a bandeja com 👍 ❤️ 😂 😮 😢 🙏.
-A escola é uma conta só no WhatsApp, então tem uma reação por mensagem: reagir de novo
-troca, e tocar no mesmo emoji tira. A pílula mostra quem da equipe reagiu.
+na carinha ao lado dela; no celular, toque na bolha. Abre a bandeja com 👍 ❤️ 😂 😮 😢 🙏
+e o **+**, que abre todos os emojis, como no WhatsApp (08/12/2026, pedido do cliente:
+"coloque completo, igual é o WhatsApp"): os 1.870, por categoria, com busca e os recentes.
+Quem reagiu com um emoji de fora das seis vê ele aceso na bandeja, para tirar com um toque.
+A escola é uma conta só no WhatsApp, então tem uma reação por mensagem, como cada pessoa no
+WhatsApp: reagir de novo troca, e tocar no mesmo emoji tira. A pílula mostra quem da equipe
+reagiu.
 
 A reação é mensagem como outra qualquer para a Meta, então a carinha só aparece com a
 janela de 24 horas aberta. Se a Meta recusar (mensagem antiga demais ou apagada pelo
@@ -189,8 +199,12 @@ contato), o aviso aparece na conversa.
 
 - A reação fica na própria mensagem, em `reacoes.contato` e `reacoes.escola`
   (emoji, quando e, na da escola, quem).
-- Regras puras em `src/lib/dominio/reacoes.ts` (ler o webhook, a bandeja, tocar de novo
-  tira, a pílula), provadas em `node --experimental-strip-types testes/reacoes.ts`.
+- Regras puras em `src/lib/dominio/reacoes.ts` (ler o webhook, a bandeja com
+  `emojisDaBandeja`, tocar de novo tira, a pílula), provadas em
+  `node --experimental-strip-types testes/reacoes.ts`, que também confere que todos os
+  emojis do painel valem como reação.
+- O painel de todos os emojis é o `SeletorDeEmojis` de `src/componentes/emojis.tsx`, o
+  mesmo da caixa de escrever e do cadastro das respostas rápidas.
 - A que chega: `recebeReacao` em `src/lib/whatsapp/recebimento.ts`, chamada pelo webhook.
 - A que sai: rota `/api/whatsapp/reagir`, que confere o setor (`veSetor`), manda pela Meta
   (`mandaReacao` em `whatsapp/cloud.ts`) e só grava depois que a Meta aceita.

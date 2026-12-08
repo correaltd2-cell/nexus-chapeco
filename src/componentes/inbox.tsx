@@ -22,7 +22,7 @@ import { leAtendimento } from '@/lib/dominio/config';
 import { nomeDaAssinatura } from '@/lib/dominio/assinatura';
 import { Cronometro, MidiaNaBolha, PreviaDoAnexo, useGravador } from '@/componentes/midia';
 import { marcaConversaNaTela } from '@/componentes/avisos';
-import { PainelDeEmojis, useColecaoDeFigurinhas } from '@/componentes/emojis';
+import { PainelDeEmojis, SeletorDeEmojis, useColecaoDeFigurinhas } from '@/componentes/emojis';
 import { JanelaDeRespostas, MenuDeRespostas } from '@/componentes/respostas-rapidas';
 import {
   ID_DAS_RESPOSTAS, aplicaResposta, consultaNoRascunho, filtraRespostas, leRespostas, podeCuidarDasRespostas,
@@ -39,7 +39,7 @@ import {
   buscaCasou, detalheDaSituacao, etiquetasEmUso, passaNaEtiqueta, passaNoFiltro, passaNoSetor, type Filtro,
 } from '@/lib/dominio/conversas';
 import { corDaEtiqueta } from '@/lib/dominio/quadros';
-import { REACOES_RAPIDAS, proximaReacao, resumoDasReacoes, type Reacoes } from '@/lib/dominio/reacoes';
+import { emojisDaBandeja, proximaReacao, resumoDasReacoes, type Reacoes } from '@/lib/dominio/reacoes';
 import {
   corta, diaPorExtenso, hora, iniciais, janelaAberta, mesmoDia, paraCampoDeHora, quando, tomDoNome,
 } from '@/lib/dominio/formato';
@@ -88,6 +88,9 @@ export default function Inbox() {
   const [aviso, setAviso] = useState('');
   /* a mensagem com a bandeja de reações aberta (08/12/2026) */
   const [reagindo, setReagindo] = useState<string | null>(null);
+  /* o "+" da bandeja abre todos os emojis, como no WhatsApp (08/12/2026) */
+  const [rxTodos, setRxTodos] = useState(false);
+  const bandejaDe = (id: string | null) => { setReagindo(id); setRxTodos(false); };
   /* no celular e na tela estreita: a conversa por cima da lista, e o painel por cima
      da conversa. Vem do estado, e nao de classe posta a mao no HTML: o React reescreve
      o className a cada mudanca e apagava a classe, e o primeiro toque se perdia. */
@@ -390,9 +393,9 @@ export default function Inbox() {
   useEffect(() => {
     if (!reagindo) return;
     const fora = (e: PointerEvent) => {
-      if (!(e.target as Element | null)?.closest?.('[data-rx]')) setReagindo(null);
+      if (!(e.target as Element | null)?.closest?.('[data-rx]')) { setReagindo(null); setRxTodos(false); }
     };
-    const tecla = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') setReagindo(null); };
+    const tecla = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') { setReagindo(null); setRxTodos(false); } };
     document.addEventListener('pointerdown', fora);
     document.addEventListener('keydown', tecla);
     return () => { document.removeEventListener('pointerdown', fora); document.removeEventListener('keydown', tecla); };
@@ -400,7 +403,7 @@ export default function Inbox() {
 
   /* a escola reage, como no WhatsApp: uma reação por mensagem, tocar no mesmo tira */
   async function reage(m: Mensagem, tocado: string) {
-    setReagindo(null);
+    bandejaDe(null);
     if (!aberta) return;
     const emoji = proximaReacao(m.reacoes?.escola?.emoji, tocado);
     if (modoDemo) {
@@ -798,7 +801,7 @@ export default function Inbox() {
                              /* no celular, tocar na bolha abre a bandeja (o WhatsApp usa o toque longo) */
                              if (!window.matchMedia('(hover: none)').matches) return;
                              if ((e.target as Element).closest('a,button,audio,video,input')) return;
-                             setReagindo(bandeja ? null : m.id);
+                             bandejaDe(bandeja ? null : m.id);
                            } : undefined}>
                         {lado === 'out' && primeira && (
                           <span className="nm">
@@ -813,7 +816,7 @@ export default function Inbox() {
                         {podeReagir && (
                           <button type="button" className="rx-bt" aria-expanded={bandeja}
                                   title="Reagir" aria-label="Reagir a esta mensagem"
-                                  onClick={() => setReagindo(bandeja ? null : m.id)}>
+                                  onClick={() => bandejaDe(bandeja ? null : m.id)}>
                             <Ic n="emoji" />
                           </button>
                         )}
@@ -837,13 +840,25 @@ export default function Inbox() {
                       {bandeja && (
                         <div className="rx-bandeja" data-rx role="group" aria-label="Escolha a reação"
                              ref={(el) => el?.scrollIntoView({ block: 'nearest' })}>
-                          {REACOES_RAPIDAS.map((e) => (
+                          {/* a reação da escola que não está entre as seis aparece também, acesa */}
+                          {emojisDaBandeja(m.reacoes?.escola?.emoji).map((e) => (
                             <button key={e} type="button" aria-pressed={m.reacoes?.escola?.emoji === e}
                                     title={m.reacoes?.escola?.emoji === e ? 'Tirar a reação' : `Reagir com ${e}`}
                                     onClick={() => void reage(m, e)}>
                               {e}
                             </button>
                           ))}
+                          <button type="button" className="rx-mais" aria-expanded={rxTodos}
+                                  title="Todos os emojis" aria-label="Escolher entre todos os emojis"
+                                  onClick={() => setRxTodos((v) => !v)}>
+                            <Ic n="mais" />
+                          </button>
+                        </div>
+                      )}
+                      {bandeja && rxTodos && (
+                        <div className="rx-todos" data-rx role="dialog" aria-label="Reagir com um emoji"
+                             ref={(el) => el?.scrollIntoView({ block: 'nearest' })}>
+                          <SeletorDeEmojis aoEmoji={(e) => void reage(m, e)} />
                         </div>
                       )}
                     </div>

@@ -672,6 +672,17 @@ textarea.cx{display:block;resize:vertical;min-height:76px;line-height:1.45;font-
 .rx-bandeja button:hover{transform:scale(1.18)}
 .rx-bandeja button[aria-pressed="true"]{background:var(--wa-sel)}
 @media (prefers-reduced-motion:reduce){.rx-bandeja button:hover{transform:none}}
+.rx-bandeja .rx-mais{width:34px;height:34px;margin:2px 0 2px 2px;background:var(--surface-3);color:var(--muted);font-size:0}
+.rx-bandeja .rx-mais .ic{width:18px;height:18px}
+.rx-bandeja .rx-mais:hover{transform:none;color:var(--text)}
+.rx-bandeja .rx-mais[aria-expanded="true"]{background:var(--solar-wash);color:var(--solar-deep)}
+/* todos os emojis para reagir: o mesmo seletor da caixa de escrever, embaixo da bandeja */
+.rx-todos{
+  align-self:flex-start;display:flex;flex-direction:column;margin-top:6px;
+  width:min(360px,100%);height:min(340px,55vh);padding-top:6px;
+  background:var(--surface);border-radius:18px;box-shadow:var(--shadow-2);overflow:hidden;
+}
+.w.out .rx-todos,.w.out .rx-bandeja{align-self:flex-end}
 .b .mt{
   float:right;margin:8px 0 -5px 12px;font-size:11px;line-height:15px;color:var(--balao-meta);
   display:inline-flex;align-items:center;gap:3px;font-variant-numeric:tabular-nums;
@@ -735,7 +746,7 @@ textarea.cx{display:block;resize:vertical;min-height:76px;line-height:1.45;font-
 .emo-busca:focus-within{box-shadow:0 0 0 2px var(--solar-line)}
 .emo-cats{display:flex;justify-content:space-between;gap:2px;padding:0 8px 4px;flex:none;border-bottom:1px solid var(--line)}
 .emo-cats button{
-  flex:1;height:34px;border-radius:9px;font-size:18px;line-height:1;opacity:.55;
+  flex:1;min-width:0;padding:0;height:34px;border-radius:9px;font-size:18px;line-height:1;opacity:.55;
   filter:grayscale(.7);transition:opacity .12s;box-shadow:inset 0 -2px 0 transparent;
 }
 .emo-cats button:hover{opacity:.9;filter:none;background:var(--surface-3)}
@@ -809,6 +820,16 @@ textarea.cx{display:block;resize:vertical;min-height:76px;line-height:1.45;font-
 .rr-atalho-cx{display:flex;align-items:center;gap:4px;max-width:280px}
 .rr-atalho-cx>span{font-family:var(--fonte-dados);font-weight:700;color:var(--solar-deep);font-size:16px}
 .rr-atalho-cx .cx{font-family:var(--fonte-dados)}
+.rr-ferr{display:flex;align-items:flex-start;gap:10px}
+.rr-ferr .obs{flex:1;margin:0;padding:0}
+.rr-emo{flex:none;display:inline-flex;align-items:center;gap:6px}
+.rr-emo .ic{width:17px;height:17px}
+.rr-emo.at{background:var(--solar-wash);color:var(--solar-deep);border-color:transparent}
+/* todos os emojis para o texto da resposta: cada toque põe um onde estava o cursor */
+.rr-emojis{
+  display:flex;flex-direction:column;height:min(320px,50vh);padding-top:6px;
+  background:var(--surface);border-radius:14px;box-shadow:inset 0 0 0 1px var(--line);overflow:hidden;
+}
 .rr-form .acoes{display:flex;gap:8px;justify-content:flex-end}
 .rr-form .erro{margin:0}
 .rr-busca{display:flex;align-items:center;gap:8px;padding:0 12px;height:38px;border-radius:999px;background:var(--surface-2);color:var(--muted)}

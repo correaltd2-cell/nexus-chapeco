@@ -1,7 +1,9 @@
 /* Prova das reações às mensagens, como no WhatsApp.
    Rodar:  node --experimental-strip-types testes/reacoes.ts  */
+import { EMOJIS_POR_CATEGORIA } from '../src/lib/dominio/emojis-dados.ts';
+import { leCategoria } from '../src/lib/dominio/emojis.ts';
 import {
-  REACOES_RAPIDAS, emojiValido, leReacaoDoWebhook, proximaReacao, resumoDasReacoes, textoDaReacaoSemAlvo,
+  REACOES_RAPIDAS, emojiValido, emojisDaBandeja, leReacaoDoWebhook, proximaReacao, resumoDasReacoes, textoDaReacaoSemAlvo,
 } from '../src/lib/dominio/reacoes.ts';
 
 let falhas = 0;
@@ -56,6 +58,14 @@ igual('os dois, iguais, juntam', resumoDasReacoes({ contato: { emoji: '❤️', 
   { emojis: ['❤️'], total: 2, descricao: 'Ana reagiu com ❤️. Nadi, pela escola, reagiu com ❤️.' });
 igual('os dois, diferentes', resumoDasReacoes({ contato: { emoji: '😂', em }, escola: { emoji: '👍', em } }, 'Ana'),
   { emojis: ['😂', '👍'], total: 2, descricao: 'Ana reagiu com 😂. A escola reagiu com 👍.' });
+
+/* o "+" abre todos os emojis (08/12/2026): todos eles valem como reação */
+const todos = Object.values(EMOJIS_POR_CATEGORIA).flatMap((v) => leCategoria(v));
+igual('todos os emojis do painel valem como reação', todos.filter((x) => !emojiValido(x.e)).map((x) => x.e), []);
+igual('o painel tem os emojis do teclado', todos.length > 1800, true);
+igual('bandeja sem reação da escola', emojisDaBandeja(), [...REACOES_RAPIDAS]);
+igual('bandeja com uma das seis', emojisDaBandeja('😂'), [...REACOES_RAPIDAS]);
+igual('bandeja com outra, do +', emojisDaBandeja('🎉'), [...REACOES_RAPIDAS, '🎉']);
 
 if (falhas) { console.log(`\n${falhas} falha(s) nas reações.`); process.exit(1); }
 console.log('reações: tudo certo');

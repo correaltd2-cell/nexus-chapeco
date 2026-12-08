@@ -5,7 +5,9 @@
    Figurinhas: as que chegaram nesta conversa e a coleção da escola; tocar manda na
    hora, como no WhatsApp. "Criar figurinha" transforma uma foto em figurinha (o
    navegador recorta em 512 por 512 e salva em WebP).
-   As regras moram em src/lib/dominio/emojis.ts e src/lib/dominio/figurinhas.ts. */
+   As regras moram em src/lib/dominio/emojis.ts e src/lib/dominio/figurinhas.ts.
+   O mesmo seletor de emojis (SeletorDeEmojis) abre no "+" da reação e no cadastro das
+   respostas rápidas. */
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { ref as refArquivo, uploadBytes } from 'firebase/storage';
 import { arquivos } from '@/lib/firebase/cliente';
@@ -169,13 +171,15 @@ export function PainelDeEmojis({ aoEmoji, aoFigurinha, daConversa, colecao, pode
         <button type="button" className="ib emo-x" aria-label="Fechar" onMouseDown={naoTiraOFoco} onClick={aoFechar}><Ic n="x" /></button>
       </div>
       {aba === 'emojis'
-        ? <AbaDeEmojis aoEmoji={aoEmoji} />
+        ? <SeletorDeEmojis aoEmoji={aoEmoji} />
         : <AbaDeFigurinhas aoFigurinha={aoFigurinha} daConversa={daConversa} colecao={colecao} podeGuardar={podeGuardar} />}
     </div>
   );
 }
 
-function AbaDeEmojis({ aoEmoji }: { aoEmoji: (e: string) => void }) {
+/** Todos os emojis, com busca, categorias e recentes. Usado na caixa de escrever, na
+    reação a uma mensagem e no cadastro das respostas rápidas (08/12/2026). */
+export function SeletorDeEmojis({ aoEmoji }: { aoEmoji: (e: string) => void }) {
   const [dados, setDados] = useState<Record<string, Emoji[]> | null>(null);
   const [erro, setErro] = useState(false);
   const [recentes, setRecentes] = useState<string[]>(recentesDoAparelho);
