@@ -1,6 +1,6 @@
 /* Prova do login em cada aparelho (src/lib/dominio/sessao.ts).
    Rodar:  node --experimental-strip-types testes/sessao.ts  */
-import { destinoDepoisDeEntrar, explicaErroDaSenha, loginVale, problemaDaSenhaNova, saudacaoDaEntrada } from '../src/lib/dominio/sessao.ts';
+import { destinoDepoisDeEntrar, explicaErroDaSenha, ficaConectado, loginVale, problemaDaSenhaNova, saudacaoDaEntrada } from '../src/lib/dominio/sessao.ts';
 
 let falhas = 0;
 function igual<T>(nome: string, veio: T, esperado: T) {
@@ -13,6 +13,10 @@ function igual<T>(nome: string, veio: T, esperado: T) {
 igual('abriu o sistema de novo, sem marcar nada: pede login', loginVale({ manterConectado: false, entrouNestaAba: false }), false);
 igual('entrou nesta aba: segue dentro ao recarregar', loginVale({ manterConectado: false, entrouNestaAba: true }), true);
 igual('marcou "continuar conectado": entra direto', loginVale({ manterConectado: true, entrouNestaAba: false }), true);
+igual('aplicativo instalado, o celular apagou a aba: segue dentro', loginVale({ manterConectado: false, entrouNestaAba: false, appInstalado: true }), true);
+igual('navegador comum, aba nova, sem marcar: pede login', loginVale({ manterConectado: false, entrouNestaAba: false, appInstalado: false }), false);
+igual('no aplicativo instalado fica conectado mesmo sem marcar', ficaConectado({ marcou: false, appInstalado: true }), true);
+igual('no navegador fica conectado só se marcou', [ficaConectado({ marcou: false, appInstalado: false }), ficaConectado({ marcou: true, appInstalado: false })], [false, true]);
 
 igual('volta para a conversa do link', destinoDepoisDeEntrar('/conversas?c=abc'), '/conversas?c=abc');
 igual('volta para a agenda do dia', destinoDepoisDeEntrar('/aulas?data=2026-11-27&hora=18:30'), '/aulas?data=2026-11-27&hora=18:30');

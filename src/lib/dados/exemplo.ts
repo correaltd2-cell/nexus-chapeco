@@ -380,8 +380,12 @@ export const FIGURINHAS_DEMO = {
 };
 
 /* o chat interno da simulação (09/12/2026): o Geral, o canal do Financeiro com a conversa
-   da Bianca mandada pela Nadi, e um direto do Natan com um contato para o Guilherme */
+   da Bianca mandada pela Nadi, um direto do Natan com um contato para o Guilherme e o
+   grupo Comprovantes */
 const DIRETO_DO_NATAN = idDoDireto('u-gui', 'u-natan');
+/* o grupo dos comprovantes: a Nadi manda a foto do Pix e o Jaziel baixa */
+const GRUPO_COMPROVANTES = 'grupo-demoComprovantes';
+const TAMANHO_DO_COMPROVANTE = 30108;
 const bianca = CONVERSAS.find((c) => c.id === 'c-bianca') as Conversa;
 const interna = (id: string, autorId: string, autorNome: string, criadaEm: string, extra: Partial<MensagemInterna>): MensagemInterna =>
   ({ id, autorId, autorNome, texto: '', criadaEm, ...extra });
@@ -403,6 +407,13 @@ export const MENSAGENS_INTERNAS: Record<string, MensagemInterna[]> = {
       texto: 'Guilherme, esse é o pai da Giovana. Ele quer conversar sobre passar ela para a turma da noite.',
       contato: { nome: 'Rafael Lazzari', numero: '5549998765432' },
     }),
+  ],  [GRUPO_COMPROVANTES]: [
+    interna('ci-7', 'u-nadi', 'Nadi', hm(9, 0), { texto: 'Nadi criou o grupo "Comprovantes"', sistema: true }),
+    interna('ci-8', 'u-nadi', 'Nadi', hm(11, 4), {
+      texto: 'Comprovante do Pix da Bianca, mensalidade de dezembro.',
+      arquivo: { caminho: 'demo/comprovante.jpg', nome: 'comprovante.jpg', mime: 'image/jpeg', tamanho: TAMANHO_DO_COMPROVANTE },
+    }),
+    interna('ci-9', 'u-jaziel', 'Jaziel', hm(11, 9), { texto: 'Baixado. Obrigado, Nadi!' }),
   ],
 };
 const ultimaDe = (id: string) => (MENSAGENS_INTERNAS[id] || []).slice(-1)[0];
@@ -410,10 +421,14 @@ export const CHATS_INTERNOS: ChatInterno[] = [
   { id: 'geral', tipo: 'geral', publico: true, participantes: ['u-nadi', 'u-natan', 'u-karina'], naoLidas: {} },
   { id: 'setor-financeiro', tipo: 'setor', setor: 'financeiro', publico: true, participantes: ['u-nadi', 'u-jaziel'], naoLidas: { 'u-gui': 2 } },
   { id: DIRETO_DO_NATAN, tipo: 'direto', publico: false, membros: ['u-gui', 'u-natan'], participantes: ['u-natan'], naoLidas: { 'u-gui': 1 } },
+  {
+    id: GRUPO_COMPROVANTES, tipo: 'grupo', publico: false, nome: 'Comprovantes', membros: ['u-nadi', 'u-jaziel', 'u-gui'], donoId: 'u-nadi',
+    participantes: ['u-nadi', 'u-jaziel'], naoLidas: { 'u-gui': 2 },
+  },
 ].map((c) => {
   const m = ultimaDe(c.id);
   return {
     ...c, ultimaId: m.id, ultimaEm: m.criadaEm, ultimaDe: m.autorId, ultimaDeNome: m.autorNome,
-    ultimaPrevia: m.texto || (m.contato ? `📇 Contato: ${m.contato.nome}` : ''),
+    ultimaPrevia: m.texto || (m.contato ? `📇 Contato: ${m.contato.nome}` : ''), ultimaSistema: Boolean(m.sistema),
   } as ChatInterno;
 });

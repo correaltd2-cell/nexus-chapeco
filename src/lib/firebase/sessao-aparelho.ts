@@ -1,7 +1,8 @@
 'use client';
 /* As duas marcas do login no navegador (regra em dominio/sessao.ts):
    - "entrou nesta aba" fica no sessionStorage, que some quando a aba fecha;
-   - "continuar conectado" fica no localStorage, até a pessoa tocar em Sair.
+   - "continuar conectado" fica no localStorage, até a pessoa tocar em Sair;
+   - no aplicativo instalado, o login vale sempre até Sair (o celular apaga a aba).
    Sem armazenamento (janela anônima, bloqueio), vale o mais seguro: pede login. */
 import { loginVale } from '@/lib/dominio/sessao';
 
@@ -29,5 +30,15 @@ export function limpaEntrada() {
   grava(local, MANTER, false);
 }
 
+/** Está no aplicativo instalado (posto na tela de início), e não numa aba do navegador? */
+export function appInstalado(): boolean {
+  try {
+    return window.matchMedia('(display-mode: standalone)').matches
+      || window.matchMedia('(display-mode: fullscreen)').matches
+      || Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+  } catch { return false; }
+}
+
 /** O login que o navegador lembrou vale aqui? */
-export const loginValeAqui = () => loginVale({ manterConectado: le(local, MANTER), entrouNestaAba: le(sessao, ABA) });
+export const loginValeAqui = () =>
+  loginVale({ manterConectado: le(local, MANTER), entrouNestaAba: le(sessao, ABA), appInstalado: appInstalado() });

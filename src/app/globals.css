@@ -2984,6 +2984,55 @@ textarea.alu-g-ed{height:auto;min-height:110px;min-width:260px;padding:8px;resiz
 .ci-escolhe .ci-it b{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ci-escolhe .ci-it small{display:block;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ci-rod{padding:6px 16px 12px}
+
+/* os grupos (09/12/2026): círculo escuro com as iniciais, porque grupo não tem foto */
+.ci-ic.ci-grupo{background:var(--ink);color:#fff;font-weight:700;font-size:14px;letter-spacing:.02em}
+.ci-bt{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ci-bt .tx-btn{font-size:12.5px;text-transform:none;letter-spacing:0;display:inline-flex;align-items:center;gap:4px;padding:3px 8px}
+.ci-bt .tx-btn .ic{width:14px;height:14px}
+.ci-dica{font-size:12.5px;padding:0 10px 4px}
+.ci-quem-b{text-align:left;min-width:0;flex:1;padding:2px 4px;margin:-2px -4px;border-radius:10px}
+.ci-quem-b:hover{background:var(--surface-2)}
+.ci-quem small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ci-part{margin-left:auto}
+.ci-sis{display:flex;justify-content:center;margin:10px 0 2px}
+.ci-sis span{font-size:12px;color:var(--muted);background:var(--surface);padding:4px 12px;border-radius:999px;box-shadow:var(--shadow);text-align:center;max-width:90%}
+.ci-rot{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.ci-pessoas{display:flex;flex-direction:column;gap:6px;min-height:0}
+.ci-pessoas .mdl-busca{margin:0}
+.ci-marca,.ci-membros{list-style:none;margin:0;padding:0;max-height:min(300px,38vh);overflow-y:auto}
+.ci-marca label,.ci-membros li{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:12px}
+.ci-marca label{cursor:pointer}
+.ci-marca label:hover{background:var(--surface-2)}
+.ci-marca input{width:18px;height:18px;accent-color:var(--solar);flex:none}
+.ci-marca .ci-it b,.ci-membros .ci-it b{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ci-marca .ci-it small,.ci-membros .ci-it small{font-size:12px;color:var(--muted)}
+.ci-renomeia{display:flex;align-items:flex-end;gap:8px}
+.ci-renomeia label{flex:1;min-width:0}
+.ci-grupo-p > .btn{align-self:flex-start;display:inline-flex;align-items:center;gap:6px}
+.ci-grupo-p > .btn .ic{width:15px;height:15px}
+.ci-sair{border-top:1px solid var(--line);padding-top:10px}
+
+/* áudio e anexos */
+.ci-audio{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;background:var(--surface-2);max-width:100%}
+.ci-b.minha .ci-audio{background:var(--surface)}
+.ci-audio-ic{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--solar);color:#141414}
+.ci-audio-ic .ic{width:16px;height:16px}
+.ci-audio audio{height:36px;width:240px;max-width:100%;min-width:0}
+.ci-audio small{font-size:11.5px;color:var(--muted);flex:none}
+.ci-mini{width:28px;height:28px;border-radius:7px;object-fit:cover;flex:none;margin-left:-7px}
+.ci-mic{background:var(--surface-2);color:var(--text)}
+.ci-mic:hover{background:var(--solar);color:#141414}
+.ci-gravando{align-items:center}
+.ci-gravando .gravando{flex:1;display:flex;align-items:center;gap:8px;font-size:15px;padding:9px 4px}
+.ci-gravando .gravando i{width:10px;height:10px;border-radius:50%;background:var(--alert);animation:pulsa-grava 1s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.ci-gravando .gravando i{animation:none}}
+.ci-chat{position:relative}
+.ci-solta .ci-msgs{outline:2px dashed var(--solar);outline-offset:-8px}
+.ci-soltar{position:absolute;inset:auto 0 84px;margin:auto;width:max-content;display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:var(--ink);color:#fff;font-size:14px;font-weight:600;pointer-events:none;box-shadow:var(--shadow)}
+.ci-soltar .ic{width:16px;height:16px}
+/* tirar foto: só onde a câmera abre pelo navegador (celular e tablet) */
+@media (pointer:fine){.so-toque{display:none !important}}
 .nav-item[aria-current="page"] .nav-badge,.tabs [aria-current="page"] .nav-badge{background:#141414;color:#fff}
 
 @media (max-width:759px){
@@ -3000,4 +3049,17 @@ textarea.alu-g-ed{height:auto;min-height:110px;min-width:260px;padding:8px;resiz
   .ci-acoes{left:-36px}
   .ci-pop{min-width:min(290px,calc(100vw - 40px))}
   .tabs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+}
+
+/* ---------- área visível no celular (09/12/2026) ----------
+   A casca tem a altura e o topo da área que se vê (componentes/area-visivel.tsx): com o
+   teclado aberto, a barra de escrever fica logo acima dele e o alto da tela não sobe.
+   Escrevendo, as abas de baixo saem para dar lugar. A página nunca rola, só as listas. */
+@media (max-width:759px){
+  /* só com a casca do sistema: a tela de entrar continua rolando no celular pequeno */
+  html:has(.app),html:has(.app) body{overflow:hidden;overscroll-behavior:none}
+  .app{height:var(--altura-visivel,100%);transform:translateY(var(--topo-visivel,0px))}
+  .escrevendo .tabs{display:none}
+  /* com um chat interno aberto, a tela é dele (como a conversa do WhatsApp): volta pela seta */
+  .app:has(.cint .ci-com) .tabs{display:none}
 }

@@ -16,6 +16,7 @@ import { FaixaDeSaude } from '@/componentes/saude';
 import Festa from '@/componentes/festa';
 import { AvisoDeMensagem } from '@/componentes/avisos';
 import { ChatNaCasca, NaoLidasDoChat } from '@/componentes/chat-aviso';
+import AreaVisivel from '@/componentes/area-visivel';
 import Logo from '@/componentes/logo';
 import { BonecoNoCirculo } from '@/componentes/avatar';
 import Tchau from '@/componentes/tchau';
@@ -207,6 +208,7 @@ export default function CascaDoSistema({ children }: { children: React.ReactNode
       <Tchau perfil={perfil} />
       <AvisoDeMensagem />
       <ChatNaCasca />
+      <AreaVisivel />
     </>
   );
 }

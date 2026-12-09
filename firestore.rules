@@ -187,12 +187,21 @@ service cloud.firestore {
 
     /* O chat interno da equipe (09/12/2026). Só o servidor grava (/api/chat-interno).
        O id diz quem lê: "geral" e "setor-...", quem atende; "dm_{a}_{b}", só os dois,
-       nem a gestão. A lista da tela pede os canais (publico == true) e os diretos da
-       pessoa (membros contém o uid), e cada consulta só traz o que ela pode ler. */
+       nem a gestão; "grupo-...", só quem está em membros. A lista da tela pede os canais
+       (publico == true) e os diretos e grupos da pessoa (membros contém o uid), e cada
+       consulta só traz o que ela pode ler. */
     function leChat(chatId) {
       return atende() && (chatId == 'geral'
         || chatId.matches('setor-(recepcao|financeiro|coordenacao|kids|suporte)')
-        || (chatId.matches('dm_[A-Za-z0-9-]+_[A-Za-z0-9-]+') && request.auth.uid in chatId.split('_')));
+        || (chatId.matches('dm_[A-Za-z0-9-]+_[A-Za-z0-9-]+') && request.auth.uid in chatId.split('_'))
+        || membroDoGrupo(chatId));
+    }
+    /* o grupo (09/12/2026): o id não diz quem está, então lê o próprio chat; só quem está
+       em membros, nem a gestão */
+    function membroDoGrupo(chatId) {
+      return chatId.matches('grupo-[A-Za-z0-9]{6,40}')
+        && exists(/databases/$(database)/documents/chats/$(chatId))
+        && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.get('membros', []);
     }
     match /chats/{chatId} {
       allow get: if leChat(chatId);

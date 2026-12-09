@@ -20,7 +20,7 @@ const muda = (novos: ChatInterno[]) => { chats = novos; carregou = true; ouvinte
 const ouve = (f: () => void) => { ouvintes.add(f); return () => { ouvintes.delete(f); }; };
 const VAZIO: ChatInterno[] = [];
 
-/** Os chats da pessoa (canais e diretos), ao vivo; null enquanto a primeira leitura não chega. */
+/** Os chats da pessoa (canais, diretos e grupos), ao vivo; null enquanto a primeira leitura não chega. */
 export function useChatsDaEquipe(): ChatInterno[] | null {
   return useSyncExternalStore(ouve, () => (carregou ? chats : null), () => null);
 }
@@ -66,8 +66,8 @@ export function ChatNaCasca() {
         const agora = naoLidasDe(c, uid);
         if (agora <= (anterior.get(c.id) || 0) || c.ultimaDe === uid) continue;
         if (document.visibilityState === 'visible' && chatNaTela === c.id) continue;   /* já está lendo */
-        const nome = nomeDoChat(c.id, uid, perfis.current);
-        tocaAviso(avisoDoChat(c.id, nome, c.ultimaDeNome || 'Equipe', c.ultimaPrevia || ''));
+        const nome = nomeDoChat(c.id, uid, perfis.current, c);
+        tocaAviso(avisoDoChat(c.id, nome, c.ultimaSistema ? '' : c.ultimaDeNome || 'Equipe', c.ultimaPrevia || ''));
       }
     }, () => muda([]));
   }, [uid]);

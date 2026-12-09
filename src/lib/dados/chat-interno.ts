@@ -3,23 +3,24 @@
    servidor. Pelo banco, o navegador só lê (as regras recusam a escrita); quem grava é
    /api/chat-interno. Na demonstração e na simulação tudo fica na base em memória.
    As consultas vão já filtradas, porque o Firestore recusa a consulta inteira quando ela
-   poderia trazer um direto de outra pessoa: os canais pedem publico == true, e os diretos,
-   membros contém o uid. */
+   poderia trazer um direto de outra pessoa: os canais pedem publico == true, e os diretos
+   e os grupos, membros contém o uid. */
 import { collection, limit, onSnapshot, orderBy, query, where } from 'firebase/firestore';
 import { ref as refArquivo, uploadBytes } from 'firebase/storage';
 import type { User } from 'firebase/auth';
 import { arquivos, bd } from '@/lib/firebase/cliente';
 import { assina, busca, cria, define, atualiza, APAGAR, modoDemo, type Doc } from './fonte';
 import {
-  leContato, leIdDoChat, limpaTexto, pastaDoChat, previaDaMensagem, problemaDaMensagem, quemRecebe,
-  type ArquivoNoChat, type ChatInterno, type ContatoNoChat, type ConversaNoChat, type MensagemInterna,
+  idDoGrupo, leContato, leIdDoChat, limpaTexto, naoLidasDoGrupo, pastaDoChat, planoDoGrupo, podeLerChat, previaDaMensagem,
+  problemaDaMensagem, quemRecebe,
+  type ArquivoNoChat, type ChatInterno, type ContatoNoChat, type ConversaNoChat, type MensagemInterna, type MudancaNoGrupo,
 } from '@/lib/dominio/chat-interno';
 import type { Perfil } from '@/lib/dominio/tipos';
 
 /** Quantas mensagens a tela pede de cada chat (as últimas). */
 export const MENSAGENS_NA_TELA = 300;
 
-/** Os canais e os diretos desta pessoa, juntos e ao vivo. */
+/** Os canais, os diretos e os grupos desta pessoa, juntos e ao vivo. */
 export function assinaChats(uid: string, cb: (chats: ChatInterno[]) => void, aoFalhar?: (codigo: string) => void): () => void {
   if (!uid) { cb([]); return () => {}; }
   if (modoDemo) {
@@ -53,16 +54,18 @@ export function assinaMensagens(chatId: string, cb: (m: MensagemInterna[]) => vo
 }
 
 export interface PedidoDoChat {
-  acao: 'enviar' | 'lida' | 'editar' | 'apagar';
+  acao: 'enviar' | 'lida' | 'editar' | 'apagar' | 'grupo';
   chatId: string;
   mensagemId?: string;
   texto?: string;
   conversa?: ConversaNoChat;       // a tela manda o id; o retrato é só para a demonstração
   contato?: ContatoNoChat;
   arquivo?: ArquivoNoChat;
+  grupo?: MudancaNoGrupo;
 }
 
-type Resposta = { ok: boolean; erro?: string };
+/** `id`: no grupo novo, o id do chat criado, para a tela abrir. */
+type Resposta = { ok: boolean; erro?: string; id?: string };
 
 /** Fala com o servidor (ou com a base em memória, na demonstração). */
 export async function chamaChat(usuario: User | null, pedido: PedidoDoChat, eu: Pick<Perfil, 'id' | 'nome'>, perfis: Perfil[]): Promise<Resposta> {
@@ -75,31 +78,41 @@ export async function chamaChat(usuario: User | null, pedido: PedidoDoChat, eu: 
       headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
       body: JSON.stringify({
         acao: pedido.acao, chatId: pedido.chatId, mensagemId: pedido.mensagemId, texto: pedido.texto,
-        conversaId: pedido.conversa?.conversaId, contato: pedido.contato, arquivo: pedido.arquivo,
+        conversaId: pedido.conversa?.conversaId, contato: pedido.contato, arquivo: pedido.arquivo, grupo: pedido.grupo,
       }),
     });
     const j = (await r.json().catch(() => ({ ok: false, erro: 'O servidor não respondeu direito.' }))) as Resposta;
-    return r.ok && j.ok ? { ok: true } : { ok: false, erro: j.erro || 'Não consegui agora. Tente de novo.' };
+    return r.ok && j.ok ? { ok: true, id: j.id } : { ok: false, erro: j.erro || 'Não consegui agora. Tente de novo.' };
   } catch {
     return { ok: false, erro: 'Não consegui falar com o servidor. Confira a internet e tente de novo.' };
   }
 }
 
-/** Sobe o arquivo para a pasta do chat e devolve o que vai na mensagem. */
-export async function sobeArquivo(chatId: string, f: File): Promise<ArquivoNoChat> {
+let sequencia = 0;
+/**
+ * Sobe o arquivo para a pasta do chat e devolve o que vai na mensagem. O áudio gravado
+ * leva a duração. Na demonstração o arquivo fica só no navegador (um link blob:).
+ */
+export async function sobeArquivo(chatId: string, f: File, duracao?: number): Promise<ArquivoNoChat> {
   const limpo = f.name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w.-]+/g, '_').slice(-80) || 'arquivo';
-  const caminho = `${pastaDoChat(chatId)}/${Date.now()}-${limpo}`;
+  sequencia += 1;
   const mime = f.type || 'application/octet-stream';
+  const caminho = modoDemo ? URL.createObjectURL(f) : `${pastaDoChat(chatId)}/${Date.now()}-${sequencia}-${limpo}`;
   if (!modoDemo) await uploadBytes(refArquivo(arquivos(), caminho), f, { contentType: mime });
-  return { caminho, nome: f.name.slice(0, 120) || 'arquivo', mime, tamanho: f.size };
+  return {
+    caminho, nome: f.name.slice(0, 120) || 'arquivo', mime: mime.split(';')[0], tamanho: f.size,
+    ...(typeof duracao === 'number' ? { duracao: Math.round(duracao) } : {}),
+  };
 }
 
 /* ---------- a demonstração: o mesmo que o servidor faria, em memória ---------- */
 async function naMemoria(p: PedidoDoChat, eu: Pick<Perfil, 'id' | 'nome'>, perfis: Perfil[]): Promise<Resposta> {
+  const chats = (await busca('chats', [])) as unknown as ChatInterno[];
+  if (p.acao === 'grupo' && p.grupo) return grupoNaMemoria(p.chatId, p.grupo, chats, eu, perfis);
   const lido = leIdDoChat(p.chatId);
   if (!lido) return { ok: false, erro: 'Esse chat não existe.' };
-  const chats = (await busca('chats', [])) as unknown as ChatInterno[];
   const chat = chats.find((c) => c.id === p.chatId);
+  if (lido.tipo === 'grupo' && !podeLerChat(eu.id, 'admin', p.chatId, chat?.membros)) return { ok: false, erro: 'Você não está mais neste grupo.' };
   const nomeMsgs = `chats/${p.chatId}/mensagens`;
   if (p.acao === 'lida') {
     if (chat) await define('chats', p.chatId, { naoLidas: { ...(chat.naoLidas || {}), [eu.id]: 0 } });
@@ -127,17 +140,37 @@ async function naMemoria(p: PedidoDoChat, eu: Pick<Perfil, 'id' | 'nome'>, perfi
     ...(p.conversa ? { conversa: p.conversa } : {}), ...(contato ? { contato } : {}), ...(p.arquivo ? { arquivo: p.arquivo } : {}),
   };
   const id = await cria(nomeMsgs, mensagem);
-  const recebem = quemRecebe(p.chatId, eu.id, perfis, chat?.participantes || []);
+  const recebem = quemRecebe(p.chatId, eu.id, perfis, chat?.participantes || [], chat?.membros || []);
   const naoLidas: Record<string, number> = { ...(chat?.naoLidas || {}), [eu.id]: 0 };
   for (const uid of recebem) naoLidas[uid] = (naoLidas[uid] || 0) + 1;
   await define('chats', p.chatId, {
-    tipo: lido.tipo, publico: lido.tipo !== 'direto',
+    ...(lido.tipo === 'grupo' ? { ultimaSistema: false } : { tipo: lido.tipo, publico: lido.tipo !== 'direto' }),
     ...(lido.setor ? { setor: lido.setor } : {}), ...(lido.membros ? { membros: lido.membros } : {}),
     participantes: [...new Set([...(chat?.participantes || []), eu.id])],
     ultimaId: id, ultimaEm: agora, ultimaPrevia: previaDaMensagem(mensagem as unknown as MensagemInterna),
     ultimaDe: eu.id, ultimaDeNome: eu.nome || 'Equipe', naoLidas,
   });
   return { ok: true };
+}
+
+/** O grupo na demonstração: as mesmas regras do servidor, em memória. */
+async function grupoNaMemoria(
+  chatId: string, mudanca: MudancaNoGrupo, chats: ChatInterno[], eu: Pick<Perfil, 'id' | 'nome'>, perfis: Perfil[],
+): Promise<Resposta> {
+  const id = mudanca.acao === 'criar' ? idDoGrupo(`demo${Date.now().toString(36)}`) : chatId;
+  const chat = mudanca.acao === 'criar' ? null : chats.find((c) => c.id === id) || null;
+  if (mudanca.acao !== 'criar' && !chat) return { ok: false, erro: 'Esse grupo não existe mais.' };
+  const plano = planoDoGrupo(chat, { uid: eu.id, nome: eu.nome || 'Equipe' }, mudanca, perfis);
+  if (plano.erro) return { ok: false, erro: plano.erro };
+  if (plano.nada) return { ok: true, id };
+  const agora = new Date().toISOString();
+  const msg = await cria(`chats/${id}/mensagens`, { autorId: eu.id, autorNome: eu.nome || 'Equipe', texto: plano.aviso, criadaEm: agora, sistema: true });
+  await define('chats', id, {
+    ...(chat ? {} : { tipo: 'grupo', publico: false, criadoEm: agora, participantes: [] }),
+    nome: plano.nome, membros: plano.membros, donoId: plano.donoId, naoLidas: naoLidasDoGrupo(chat?.naoLidas, plano, eu.id),
+    ultimaId: msg, ultimaEm: agora, ultimaPrevia: plano.aviso, ultimaDe: eu.id, ultimaDeNome: eu.nome || 'Equipe', ultimaSistema: true,
+  });
+  return { ok: true, id };
 }
 
 export type { Doc };

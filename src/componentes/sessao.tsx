@@ -5,14 +5,17 @@ import {
 } from 'react';
 import { modoSimulacao } from '@/lib/dados/fonte';
 import { saiDaSimulacao, simulacaoNoAparelho } from '@/lib/dados/simulacao';
-import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
+import { browserLocalPersistence, onAuthStateChanged, setPersistence, signOut, type User } from 'firebase/auth';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { auth, bd, configurado } from '@/lib/firebase/cliente';
-import { limpaEntrada, loginValeAqui } from '@/lib/firebase/sessao-aparelho';
+import { appInstalado, limpaEntrada, loginValeAqui, marcaEntrada } from '@/lib/firebase/sessao-aparelho';
 import { avisa } from '@/componentes/aviso';
 import type { Perfil } from '@/lib/dominio/tipos';
 
 type Estado = 'carregando' | 'fora' | 'dentro' | 'sem-perfil' | 'sem-config';
+
+/* o login do aplicativo instalado já foi guardado no aparelho nesta abertura */
+let guardouNoAparelho = false;
 
 /* Sem Firebase configurado o sistema abre em demonstracao, com dados ficticios e
    um perfil de administrador, para dar para ver as telas antes de existir banco. */
@@ -56,6 +59,14 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
         setUsuario(null); setPerfil(null); setEstado('fora');
         void signOut(auth());
         return;
+      }
+      /* no aplicativo instalado o login fica até Sair (09/12/2026): quem entrou antes
+         desta regra, com o login só da aba, passa a ficar guardado no aparelho, senão o
+         celular apaga a aba em segundo plano e a pessoa cai na tela de entrar */
+      if (u && appInstalado() && !guardouNoAparelho) {
+        guardouNoAparelho = true;
+        marcaEntrada(true);
+        void setPersistence(auth(), browserLocalPersistence).catch(() => { /* segue com o que tem */ });
       }
       setUsuario(u);
       /* entrou: até o perfil chegar a sessão está carregando, não "fora". Antes ficava

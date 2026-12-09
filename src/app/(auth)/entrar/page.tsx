@@ -5,16 +5,19 @@
    quando entra aqui"): no computador, a marca num painel laranja à esquerda, com os
    desenhos de escola e um pedacinho do sistema em uso, e o login à direita; no
    celular, a faixa laranja em cima e o login num cartão logo abaixo. */
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { browserLocalPersistence, browserSessionPersistence, setPersistence, signInWithEmailAndPassword } from 'firebase/auth';
 import { auth, configurado } from '@/lib/firebase/cliente';
-import { limpaEntrada, marcaEntrada } from '@/lib/firebase/sessao-aparelho';
-import { destinoDepoisDeEntrar, saudacaoDaEntrada } from '@/lib/dominio/sessao';
+import { appInstalado, limpaEntrada, marcaEntrada } from '@/lib/firebase/sessao-aparelho';
+import { destinoDepoisDeEntrar, ficaConectado, saudacaoDaEntrada } from '@/lib/dominio/sessao';
 import { modoDemo } from '@/lib/dados/fonte';
 import { useSessao } from '@/componentes/sessao';
 import { horaConhecida, useAgora } from '@/componentes/relogio';
 import Logo from '@/componentes/logo';
+
+/* o modo de exibição não muda com a página aberta: nada para ouvir */
+const nadaMuda = () => () => {};
 
 /* os desenhos dos campos (a tela de entrar fica fora da casca, onde mora o sprite) */
 const Desenho = ({ d }: { d: string }) => (
@@ -80,6 +83,8 @@ export default function Entrar() {
   const [erro, setErro] = useState('');
   const [indo, setIndo] = useState(false);
   const [continuar, setContinuar] = useState(false);
+  /* no aplicativo instalado o login fica até Sair (dominio/sessao.ts, 09/12/2026) */
+  const instalado = useSyncExternalStore(nadaMuda, appInstalado, () => false);
   const { estado, sair } = useSessao();
   const router = useRouter();
   const agora = useAgora();
@@ -97,8 +102,9 @@ export default function Entrar() {
     e.preventDefault();
     setErro(''); setIndo(true);
     try {
-      marcaEntrada(continuar);
-      await setPersistence(auth(), continuar ? browserLocalPersistence : browserSessionPersistence);
+      const fica = ficaConectado({ marcou: continuar, appInstalado: appInstalado() });
+      marcaEntrada(fica);
+      await setPersistence(auth(), fica ? browserLocalPersistence : browserSessionPersistence);
       await signInWithEmailAndPassword(auth(), email.trim(), senha);
       router.replace(destino());
     } catch (err) {
@@ -160,15 +166,23 @@ export default function Entrar() {
           </button>
         </div>
 
-        <label className="login-manter">
-          <input type="checkbox" checked={continuar} onChange={(e) => setContinuar(e.target.checked)} />
-          <span>Continuar conectado neste aparelho</span>
-        </label>
-        <p className="obs login-manter-obs">
-          {continuar
-            ? 'Este aparelho entra direto até alguém tocar em Sair. Não marque em computador que outras pessoas usam.'
-            : 'Ao fechar a aba ou o aplicativo, o sistema pede o login de novo.'}
-        </p>
+        {instalado ? (
+          <p className="obs login-manter-obs">
+            No aplicativo instalado, você fica conectado até tocar em Sair.
+          </p>
+        ) : (
+          <>
+            <label className="login-manter">
+              <input type="checkbox" checked={continuar} onChange={(e) => setContinuar(e.target.checked)} />
+              <span>Continuar conectado neste aparelho</span>
+            </label>
+            <p className="obs login-manter-obs">
+              {continuar
+                ? 'Este aparelho entra direto até alguém tocar em Sair. Não marque em computador que outras pessoas usam.'
+                : 'Ao fechar a aba, o sistema pede o login de novo.'}
+            </p>
+          </>
+        )}
         {erro && <p className="erro" role="alert">{erro}</p>}
         <button className="btn p larga entra-btn" type="submit" disabled={indo}>
           {indo ? 'Entrando...' : <>Entrar <Desenho d={SETA} /></>}

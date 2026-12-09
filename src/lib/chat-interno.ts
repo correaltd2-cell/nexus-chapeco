@@ -9,9 +9,9 @@ import { adminArquivos } from '@/lib/firebase/admin';
 import { mandaAviso } from '@/lib/avisos';
 import { veSetor } from '@/lib/dominio/acessos';
 import {
-  avisoDoChat, leArquivo, leContato, leIdDoChat, limpaTexto, nomeDoChat, podeLerChat, podeMexer, previaDaMensagem,
-  problemaDaMensagem, quemRecebe, retratoDaConversa,
-  type ChatInterno, type ConversaNoChat, type MensagemInterna,
+  avisoDeQuemEntra, avisoDoChat, idDoGrupo, leArquivo, leContato, leIdDoChat, limpaTexto, naoLidasDoGrupo, nomeDoChat,
+  planoDoGrupo, podeLerChat, podeMexer, previaDaMensagem, problemaDaMensagem, quemRecebe, retratoDaConversa,
+  type ChatInterno, type ConversaNoChat, type MensagemInterna, type MudancaNoGrupo, type PlanoDoGrupo,
 } from '@/lib/dominio/chat-interno';
 import type { Conversa, Papel, Perfil, Setor } from '@/lib/dominio/tipos';
 
@@ -29,18 +29,30 @@ type Resultado = { erro: string; status?: number } | { erro: ''; id: string };
 
 const NAO_PODE = { erro: 'Você não participa desse chat.', status: 403 };
 
-/** O documento do chat, do jeito que a lista da tela pede (publico, membros). */
+/** O documento do chat, do jeito que a lista da tela pede (publico, membros). O grupo
+    já nasce com tudo (mexeNoGrupo) e a mensagem não mexe em quem está nele. */
 function baseDoChat(chatId: string) {
   const lido = leIdDoChat(chatId);
   if (!lido) return null;
+  if (lido.tipo === 'grupo') return { ultimaSistema: false };
   if (lido.tipo === 'direto') return { tipo: 'direto', publico: false, membros: lido.membros };
   if (lido.tipo === 'setor') return { tipo: 'setor', publico: true, setor: lido.setor };
   return { tipo: 'geral', publico: true };
 }
 
+/** O chat e, no grupo, se a pessoa está nele (o id não diz). */
+async function leChat(bd: Firestore, quem: QuemChama, chatId: string) {
+  const ref = bd.doc(`chats/${chatId}`);
+  if (!leIdDoChat(chatId)) return { ref, chat: null, pode: false };
+  const snap = await ref.get();
+  const chat = snap.exists ? ({ ...(snap.data() as ChatInterno), id: snap.id }) : null;
+  return { ref, chat, pode: podeLerChat(quem.uid, quem.papel, chatId, chat?.membros) };
+}
+
 export async function mandaNoChat(bd: Firestore, quem: QuemChama, pedido: PedidoDeMensagem): Promise<Resultado> {
   const chatId = String(pedido.chatId || '');
-  if (!podeLerChat(quem.uid, quem.papel, chatId)) return NAO_PODE;
+  const { ref: chatRef, chat: lido, pode } = await leChat(bd, quem, chatId);
+  if (!pode) return NAO_PODE;
   const base = baseDoChat(chatId);
   if (!base) return NAO_PODE;
 
@@ -69,11 +81,10 @@ export async function mandaNoChat(bd: Firestore, quem: QuemChama, pedido: Pedido
     ...(conversa ? { conversa } : {}), ...(contato ? { contato } : {}), ...(arquivo ? { arquivo } : {}),
   };
 
-  const chatRef = bd.doc(`chats/${chatId}`);
-  const [chatSnap, perfisSnap] = await Promise.all([chatRef.get(), bd.collection('perfis').where('ativo', '==', true).get()]);
-  const chat = (chatSnap.data() || {}) as ChatInterno;
+  const chat = (lido || {}) as Partial<ChatInterno>;
+  const perfisSnap = await bd.collection('perfis').where('ativo', '==', true).get();
   const perfis = perfisSnap.docs.map((d) => ({ ...(d.data() as Perfil), id: d.id }));
-  const recebem = quemRecebe(chatId, quem.uid, perfis, chat.participantes || []);
+  const recebem = quemRecebe(chatId, quem.uid, perfis, chat.participantes || [], chat.membros || []);
 
   const msgRef = chatRef.collection('mensagens').doc();
   const previa = previaDaMensagem(mensagem);
@@ -91,7 +102,7 @@ export async function mandaNoChat(bd: Firestore, quem: QuemChama, pedido: Pedido
 
   /* o aviso no aparelho não segura a resposta se falhar */
   try {
-    const nome = nomeDoChat(chatId, recebem[0] || '', perfis);
+    const nome = nomeDoChat(chatId, recebem[0] || '', perfis, chat);
     await mandaAviso(bd, recebem, avisoDoChat(chatId, nome, mensagem.autorNome, previa));
   } catch (e) {
     console.error('[chat-interno] aviso', chatId, e instanceof Error ? e.message : e);
@@ -101,10 +112,9 @@ export async function mandaNoChat(bd: Firestore, quem: QuemChama, pedido: Pedido
 
 /** Abriu o chat: zera as não lidas desta pessoa. */
 export async function marcaLido(bd: Firestore, quem: QuemChama, chatId: string): Promise<Resultado> {
-  if (!podeLerChat(quem.uid, quem.papel, chatId)) return NAO_PODE;
-  const ref = bd.doc(`chats/${chatId}`);
-  const snap = await ref.get();
-  if (!snap.exists) return { erro: '', id: '' };
+  const { ref, chat, pode } = await leChat(bd, quem, chatId);
+  if (!pode) return NAO_PODE;
+  if (!chat) return { erro: '', id: '' };
   await ref.update({ [`naoLidas.${quem.uid}`]: 0 });
   return { erro: '', id: '' };
 }
@@ -113,8 +123,8 @@ export async function marcaLido(bd: Firestore, quem: QuemChama, chatId: string):
 export async function mexeNaMensagem(
   bd: Firestore, quem: QuemChama, chatId: string, mensagemId: string, acao: 'editar' | 'apagar', textoNovo?: string,
 ): Promise<Resultado> {
-  if (!podeLerChat(quem.uid, quem.papel, chatId)) return NAO_PODE;
-  const chatRef = bd.doc(`chats/${chatId}`);
+  const { ref: chatRef, chat, pode } = await leChat(bd, quem, chatId);
+  if (!pode) return NAO_PODE;
   const ref = chatRef.collection('mensagens').doc(String(mensagemId || 'x'));
   const snap = await ref.get();
   if (!snap.exists) return { erro: 'Essa mensagem não existe mais.' };
@@ -145,8 +155,49 @@ export async function mexeNaMensagem(
   }
   const lote = bd.batch();
   lote.update(ref, campos);
-  const chat = (await chatRef.get()).data() as ChatInterno | undefined;
   if (chat?.ultimaId === m.id) lote.update(chatRef, { ultimaPrevia: previa });
   await lote.commit();
   return { erro: '', id: m.id };
+}
+
+/**
+ * Cria o grupo ou muda quem está nele e o nome. Numa transação, para duas pessoas mexendo
+ * ao mesmo tempo não se perderem; o aviso ("Nadi pôs Jaziel no grupo") entra como
+ * mensagem do próprio grupo. Quem entra é avisado no aparelho.
+ */
+export async function mexeNoGrupo(bd: Firestore, quem: QuemChama, chatId: string, mudanca: MudancaNoGrupo): Promise<Resultado> {
+  if (mudanca.acao !== 'criar' && leIdDoChat(chatId)?.tipo !== 'grupo') return NAO_PODE;
+  const perfisSnap = await bd.collection('perfis').get();
+  const perfis = perfisSnap.docs.map((d) => ({ ...(d.data() as Perfil), id: d.id }));
+  const ref = bd.doc(`chats/${mudanca.acao === 'criar' ? idDoGrupo(bd.collection('chats').doc().id) : chatId}`);
+  const autorNome = quem.nome || 'Equipe';
+  const agora = new Date().toISOString();
+
+  const plano = await bd.runTransaction(async (tx): Promise<PlanoDoGrupo> => {
+    const snap = await tx.get(ref);
+    const chat = snap.exists ? (snap.data() as ChatInterno) : null;
+    const p = planoDoGrupo(chat, { uid: quem.uid, nome: autorNome }, mudanca, perfis);
+    if (p.erro || p.nada) return p;
+    const msgRef = ref.collection('mensagens').doc();
+    const mensagem: Omit<MensagemInterna, 'id'> = { autorId: quem.uid, autorNome, texto: p.aviso, criadaEm: agora, sistema: true };
+    tx.set(msgRef, mensagem);
+    const campos = {
+      nome: p.nome, membros: p.membros, donoId: p.donoId,
+      naoLidas: naoLidasDoGrupo(chat?.naoLidas, p, quem.uid),
+      ultimaId: msgRef.id, ultimaEm: agora, ultimaPrevia: p.aviso, ultimaDe: quem.uid, ultimaDeNome: autorNome, ultimaSistema: true,
+    };
+    if (chat) tx.update(ref, campos);
+    else tx.set(ref, { tipo: 'grupo', publico: false, criadoEm: agora, participantes: [], ...campos });
+    return p;
+  });
+  if (plano.erro) return { erro: plano.erro, status: plano.erro.startsWith('Você não está') ? 403 : 400 };
+
+  if (plano.ganham.length) {
+    try {
+      await mandaAviso(bd, plano.ganham, avisoDeQuemEntra(ref.id, plano.nome, autorNome, mudanca.acao === 'criar'));
+    } catch (e) {
+      console.error('[chat-interno] aviso do grupo', ref.id, e instanceof Error ? e.message : e);
+    }
+  }
+  return { erro: '', id: ref.id };
 }

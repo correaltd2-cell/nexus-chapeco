@@ -178,8 +178,9 @@ function SuaConta({ nome, email, papel, aoSair }: { nome: string; email: string;
       </div>
       <MudarSenha />
       <p className="vz">
-        O login vale só enquanto a aba está aberta. Quem marcou Continuar conectado na
-        entrada fica entrando direto neste aparelho até tocar em Sair da conta.
+        No navegador, o login vale só enquanto a aba está aberta. Quem marcou Continuar
+        conectado na entrada, e quem usa o aplicativo instalado, fica entrando direto neste
+        aparelho até tocar em Sair da conta.
       </p>
     </section>
   );

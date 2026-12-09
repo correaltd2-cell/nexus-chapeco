@@ -7,10 +7,17 @@
    Prova: node --experimental-strip-types testes/sessao.ts */
 
 /** O login que o navegador lembrou vale nesta aba? Só se a pessoa entrou nesta aba, ou
-    se pediu para continuar conectada neste aparelho. O resto (um login antigo, de antes
-    desta regra, ou de outra aba) sai na hora e cai na tela de entrar. */
-export const loginVale = (o: { manterConectado: boolean; entrouNestaAba: boolean }) =>
-  o.manterConectado || o.entrouNestaAba;
+    se pediu para continuar conectada neste aparelho, ou se está no aplicativo instalado
+    (09/12/2026, pedido do cliente: "o meu PWA às vezes fica saindo"). O celular fecha o
+    aplicativo em segundo plano e, com ele, apaga a marca da aba; sem esta exceção a
+    pessoa caía na tela de entrar a cada volta. Aplicativo instalado é aparelho de quem
+    usa, então vale como "continuar conectado" até tocar em Sair. O resto (um login
+    antigo, de antes desta regra, ou de outra aba do navegador) sai na hora. */
+export const loginVale = (o: { manterConectado: boolean; entrouNestaAba: boolean; appInstalado?: boolean }) =>
+  o.manterConectado || o.entrouNestaAba || Boolean(o.appInstalado);
+
+/** Fica conectado depois de entrar? Quem marcou, e sempre no aplicativo instalado. */
+export const ficaConectado = (o: { marcou: boolean; appInstalado: boolean }) => o.marcou || o.appInstalado;
 
 /** Para onde ir depois de entrar: a tela que a pessoa tentou abrir (o link do aviso no
     celular, por exemplo), desde que seja do próprio sistema; senão, as conversas. */

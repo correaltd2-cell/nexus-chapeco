@@ -13,10 +13,15 @@ service firebase.storage {
       allow write: if pasta != 'chat-interno' && ativo() && request.resource.size < 20 * 1024 * 1024;
     }
     /* o chat interno da equipe (09/12/2026): como no banco, o direto "dm_{a}_{b}" é só dos
-       dois; os canais, de quem atende. O professor fica de fora. */
+       dois; os canais, de quem atende; o grupo, de quem está nele. O professor fica de fora. */
     function noChat(chatId) {
       return ativo() && perfil().papel in ['admin', 'gestor', 'recepcao', 'coordenacao']
-        && (!chatId.matches('dm_.*') || request.auth.uid in chatId.split('_'));
+        && (!chatId.matches('dm_.*') || request.auth.uid in chatId.split('_'))
+        && (!chatId.matches('grupo-.*') || membroDoGrupo(chatId));
+    }
+    /* o grupo: só quem está em membros, lido do próprio chat no banco */
+    function membroDoGrupo(chatId) {
+      return request.auth.uid in firestore.get(/databases/(default)/documents/chats/$(chatId)).data.get('membros', []);
     }
     match /chat-interno/{chatId}/{arquivo} {
       allow read: if noChat(chatId);

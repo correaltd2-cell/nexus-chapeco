@@ -176,6 +176,8 @@ await deve('coordenação sem setor não vê conversa nenhuma', false, getDocs(q
     await setDoc(doc(bd, 'chats', 'dm_jaziel_natan'), { tipo: 'direto', publico: false, membros: ['jaziel', 'natan'], naoLidas: {} });
     await setDoc(doc(bd, 'chats/geral/mensagens', 'ci1'), { autorId: 'rec', texto: 'oi', criadaEm: '2026-12-09' });
     await setDoc(doc(bd, 'chats/dm_jaziel_natan/mensagens', 'ci2'), { autorId: 'natan', texto: 'boleto da Giovana', criadaEm: '2026-12-09' });
+    await setDoc(doc(bd, 'chats', 'grupo-Ab12Cd34Ef56'), { tipo: 'grupo', publico: false, nome: 'Comprovantes', membros: ['rec', 'jaziel'], donoId: 'rec', naoLidas: {} });
+    await setDoc(doc(bd, 'chats/grupo-Ab12Cd34Ef56/mensagens', 'ci3'), { autorId: 'rec', texto: 'comprovante da Giovana', criadaEm: '2026-12-09' });
   });
   const canais = (bd) => query(collection(bd, 'chats'), where('publico', '==', true));
   const diretos = (bd, uid) => query(collection(bd, 'chats'), where('membros', 'array-contains', uid));
@@ -200,6 +202,15 @@ await deve('coordenação sem setor não vê conversa nenhuma', false, getDocs(q
   await deve('chat: inativo não lê o Geral', false, getDocs(collection(como('fora'), 'chats/geral/mensagens')));
   await deve('chat: ninguém grava mensagem pelo navegador', false, addDoc(collection(como('adm'), 'chats/geral/mensagens'), { autorId: 'adm', texto: 'x' }));
   await deve('chat: ninguém zera as não lidas pelo navegador', false, updateDoc(doc(como('natan'), 'chats', 'dm_jaziel_natan'), { 'naoLidas.natan': 0 }));
+  await deve('chat: o Jaziel lista os grupos dele', true, getDocs(diretos(como('jaziel'), 'jaziel')));
+  await deve('chat: quem está no grupo abre o grupo', true, getDoc(doc(como('rec'), 'chats', 'grupo-Ab12Cd34Ef56')));
+  await deve('chat: quem está no grupo lê as mensagens', true, getDocs(collection(como('jaziel'), 'chats/grupo-Ab12Cd34Ef56/mensagens')));
+  await deve('chat: quem não está no grupo não abre, nem a gestão', false, getDoc(doc(como('adm'), 'chats', 'grupo-Ab12Cd34Ef56')));
+  await deve('chat: quem não está no grupo não lê as mensagens', false, getDocs(collection(como('natan'), 'chats/grupo-Ab12Cd34Ef56/mensagens')));
+  await deve('chat: a gestão não lê mensagem do grupo pelo id', false, getDoc(doc(como('adm'), 'chats/grupo-Ab12Cd34Ef56/mensagens', 'ci3')));
+  await deve('chat: grupo que não existe é recusado', false, getDocs(collection(como('rec'), 'chats/grupo-Zz99Zz99Zz99/mensagens')));
+  await deve('chat: ninguém se põe no grupo pelo navegador', false, updateDoc(doc(como('natan'), 'chats', 'grupo-Ab12Cd34Ef56'), { membros: ['rec', 'jaziel', 'natan'] }));
+  await deve('chat: ninguém cria grupo pelo navegador', false, setDoc(doc(como('rec'), 'chats', 'grupo-Novo1234567'), { tipo: 'grupo', membros: ['rec'] }));
   await deve('chat: ninguém cria canal pelo navegador', false, setDoc(doc(como('adm'), 'chats', 'setor-kids'), { tipo: 'setor', publico: true }));
 }
 /* sem acesso */

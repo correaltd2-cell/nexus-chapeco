@@ -45,6 +45,7 @@ import {
   corta, diaPorExtenso, hora, iniciais, janelaAberta, mesmoDia, paraCampoDeHora, quando, tomDoNome,
 } from '@/lib/dominio/formato';
 import type { Conversa, Mensagem, MensagemAgendada, Setor } from '@/lib/dominio/tipos';
+import { useFicaNoFim } from '@/componentes/fica-no-fim';
 
 function Avatar({ nome, foto, c }: { nome: string; foto?: string; c?: string }) {
   const classe = ['av', c, !foto && tomDoNome(nome)].filter(Boolean).join(' ');
@@ -214,6 +215,8 @@ export default function Inbox() {
     const r = rolo.current;
     if (r) r.scrollTop = r.scrollHeight;
   }, [mensagens]);
+  /* o teclado abriu ou a caixa cresceu: quem lia o fim continua no fim */
+  useFicaNoFim(rolo, abertaId);
 
   /* as figurinhas que já passaram nesta conversa, a mais nova primeiro */
   const figurinhasDaConversa = useMemo(() => {

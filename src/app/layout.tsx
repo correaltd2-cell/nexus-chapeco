@@ -13,6 +13,8 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
+  /* no Android o teclado encolhe a página (a barra de escrever fica acima dele) */
+  interactiveWidget: 'resizes-content',
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#F1F1EE' },
     { media: '(prefers-color-scheme: dark)', color: '#1A1A18' },

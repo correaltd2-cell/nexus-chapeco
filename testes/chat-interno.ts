@@ -5,6 +5,7 @@ import {
   CANAIS, ID_GERAL, avisoDoChat, idDoCanal, idDoDireto, leArquivo, leContato, leIdDoChat, limpaTexto,
   naoLidasDe, nomeDoChat, outroDoDireto, pastaDoChat, pessoasDoChat, podeLerChat, podeMexer, previaDaMensagem,
   problemaDaMensagem, quemRecebe, retratoDaConversa, tamanhoLegivel, totalNaoLidas, usaOChat,
+  duracaoDoAudio, idDoGrupo, leMudancaDoGrupo, listaDeNomes, naoLidasDoGrupo, planoDoGrupo, previaDoArquivo,
 } from '../src/lib/dominio/chat-interno.ts';
 import type { Papel, Setor } from '../src/lib/dominio/tipos';
 
@@ -144,6 +145,76 @@ igual('aviso do canal', avisoDoChat('setor-financeiro', 'Financeiro', 'Nadi', 'a
   titulo: 'Financeiro: Nadi', corpo: 'a Giovana pediu a 2ª via', link: '/chat?c=setor-financeiro', tag: 'chat-setor-financeiro',
 });
 igual('aviso do direto', avisoDoChat('dm_jaziel_nadi', 'Jaziel', 'Nadi', 'oi').titulo, 'Nadi (chat interno)');
+
+/* ---------- os grupos ---------- */
+const G = idDoGrupo('Ab12Cd34Ef56');
+igual('lê o grupo', leIdDoChat(G), { tipo: 'grupo' });
+igual('grupo de chave curta não é chat', leIdDoChat('grupo-abc'), null);
+igual('grupo com caractere estranho não é chat', leIdDoChat('grupo-Ab12Cd34/x'), null);
+igual('quem está no grupo lê', podeLerChat('nadi', 'recepcao', G, ['nadi', 'jaziel']), true);
+igual('quem não está no grupo não lê, nem a gestão', podeLerChat('gui', 'admin', G, ['nadi', 'jaziel']), false);
+igual('sem a lista de quem está, ninguém lê o grupo', podeLerChat('nadi', 'recepcao', G), false);
+igual('o professor não lê nem estando na lista', podeLerChat('bruna', 'professor', G, ['bruna', 'nadi']), false);
+igual('o nome do grupo vem do chat', nomeDoChat(G, 'nadi', EQUIPE, { nome: 'Comprovantes' }), 'Comprovantes');
+igual('grupo: avisa quem está nele, menos quem escreveu, inativo e professor',
+  quemRecebe(G, 'nadi', EQUIPE, [], ['nadi', 'jaziel', 'gui', 'saiu', 'bruna']), ['gui', 'jaziel']);
+igual('lista de nomes: um', listaDeNomes(['Nadi']), 'Nadi');
+igual('lista de nomes: dois', listaDeNomes(['Nadi', 'Jaziel']), 'Nadi e Jaziel');
+igual('lista de nomes: três', listaDeNomes(['Nadi', 'Jaziel', 'Natan']), 'Nadi, Jaziel e Natan');
+
+const NADI = { uid: 'nadi', nome: 'Nadi' };
+const criado = planoDoGrupo(null, NADI, { acao: 'criar', nome: '  Comprovantes  ', membros: ['jaziel', 'gui', 'jaziel', 'nadi', 'bruna', 'saiu'] }, EQUIPE);
+igual('criar: nome limpo', criado.nome, 'Comprovantes');
+igual('criar: quem cria primeiro, sem repetir, sem professor nem inativo', criado.membros, ['nadi', 'jaziel', 'gui']);
+igual('criar: quem cria cuida do grupo', criado.donoId, 'nadi');
+igual('criar: os outros são avisados', criado.ganham, ['jaziel', 'gui']);
+igual('criar: o aviso no grupo', criado.aviso, 'Nadi criou o grupo "Comprovantes"');
+igual('criar sem nome', planoDoGrupo(null, NADI, { acao: 'criar', nome: ' ', membros: ['jaziel'] }, EQUIPE).erro, 'Dê um nome ao grupo.');
+igual('criar sem ninguém', planoDoGrupo(null, NADI, { acao: 'criar', nome: 'X', membros: ['nadi', 'bruna'] }, EQUIPE).erro,
+  'Escolha pelo menos uma pessoa para o grupo.');
+igual('nome comprido corta em 50', planoDoGrupo(null, NADI, { acao: 'criar', nome: 'a'.repeat(80), membros: ['jaziel'] }, EQUIPE).nome.length, 50);
+
+const grupo = { nome: 'Comprovantes', membros: ['nadi', 'jaziel', 'gui'], donoId: 'nadi' };
+const JAZIEL = { uid: 'jaziel', nome: 'Jaziel' };
+igual('renomear: qualquer um do grupo', planoDoGrupo(grupo, JAZIEL, { acao: 'renomear', nome: 'Comprovantes do mês' }, EQUIPE).aviso,
+  'Jaziel mudou o nome do grupo para "Comprovantes do mês"');
+igual('renomear para o mesmo nome não faz nada', planoDoGrupo(grupo, JAZIEL, { acao: 'renomear', nome: 'Comprovantes' }, EQUIPE).nada, true);
+igual('quem não está no grupo não mexe', planoDoGrupo(grupo, { uid: 'natan', nome: 'Natan' }, { acao: 'renomear', nome: 'Y' }, EQUIPE).erro,
+  'Você não está mais neste grupo.');
+const pos = planoDoGrupo(grupo, JAZIEL, { acao: 'por', membros: ['natan', 'karina', 'nadi', 'bruna'] }, EQUIPE);
+igual('pôr: só quem ainda não está e pode', pos.ganham, ['natan', 'karina']);
+igual('pôr: entram no fim', pos.membros, ['nadi', 'jaziel', 'gui', 'natan', 'karina']);
+igual('pôr: o aviso', pos.aviso, 'Jaziel pôs Natan e Karina no grupo');
+igual('pôr ninguém novo', planoDoGrupo(grupo, JAZIEL, { acao: 'por', membros: ['nadi'] }, EQUIPE).erro, 'Escolha alguém que ainda não está no grupo.');
+igual('tirar: só quem cuida', planoDoGrupo(grupo, JAZIEL, { acao: 'tirar', uid: 'gui' }, EQUIPE).erro,
+  'Só quem cuida do grupo tira alguém. Peça para Nadi.');
+const tirado = planoDoGrupo(grupo, NADI, { acao: 'tirar', uid: 'gui' }, EQUIPE);
+igual('tirar: quem cuida tira', [tirado.membros, tirado.saem, tirado.aviso], [['nadi', 'jaziel'], ['gui'], 'Nadi tirou Guilherme do grupo']);
+const saiu = planoDoGrupo(grupo, JAZIEL, { acao: 'tirar', uid: 'jaziel' }, EQUIPE);
+igual('sair: qualquer um sai', [saiu.membros, saiu.aviso], [['nadi', 'gui'], 'Jaziel saiu do grupo']);
+const donoSaiu = planoDoGrupo(grupo, NADI, { acao: 'tirar', uid: 'nadi' }, EQUIPE);
+igual('quem cuida e sai passa para o próximo', donoSaiu.donoId, 'jaziel');
+igual('quem cuidava saiu da equipe: qualquer um tira',
+  planoDoGrupo({ ...grupo, membros: ['saiu', 'nadi', 'jaziel'], donoId: 'saiu' }, JAZIEL, { acao: 'tirar', uid: 'saiu' }, EQUIPE).erro, '');
+
+igual('não lidas: quem entra ganha 1, quem sai some, quem mexeu zera',
+  naoLidasDoGrupo({ nadi: 2, jaziel: 3, gui: 1 }, { membros: ['nadi', 'jaziel', 'natan'], ganham: ['natan'] }, 'jaziel'),
+  { nadi: 2, jaziel: 0, natan: 1 });
+igual('pedido de criar', leMudancaDoGrupo({ acao: 'criar', nome: 'X', membros: ['a', 'b/../c', 3] }), { acao: 'criar', nome: 'X', membros: ['a'] });
+igual('pedido de tirar sem quem', leMudancaDoGrupo({ acao: 'tirar' }), null);
+igual('pedido estranho', leMudancaDoGrupo({ acao: 'apagar' }), null);
+
+/* ---------- áudio e foto ---------- */
+igual('duração do áudio', [duracaoDoAudio(7), duracaoDoAudio(62), duracaoDoAudio(725)], ['0:07', '1:02', '12:05']);
+igual('prévia do áudio gravado', previaDoArquivo({ nome: 'audio.m4a', mime: 'audio/mp4', duracao: 42 }), '🎤 Áudio (0:42)');
+igual('prévia da foto', previaDoArquivo({ nome: 'image.jpg', mime: 'image/jpeg' }), '📷 Foto');
+igual('prévia do comprovante em PDF', previaDoArquivo({ nome: 'comprovante.pdf', mime: 'application/pdf' }), '📎 comprovante.pdf');
+const audio = leArquivo('geral', { caminho: 'chat-interno/geral/1-audio.webm', nome: 'audio.webm', mime: 'audio/webm;codecs=opus', tamanho: 9000, duracao: 12.4 });
+igual('áudio: o tipo sem o codec e a duração arredondada', [audio?.mime, audio?.duracao], ['audio/webm', 12]);
+igual('duração só no áudio', leArquivo('geral', { caminho: 'chat-interno/geral/1-a.pdf', nome: 'a.pdf', mime: 'application/pdf', tamanho: 9, duracao: 3 })?.duracao, undefined);
+igual('aviso do grupo vindo do próprio grupo', avisoDoChat(G, 'Comprovantes', '', 'Nadi pôs você no grupo').titulo, 'Comprovantes');
+igual('aviso do grupo com quem escreveu', avisoDoChat(G, 'Comprovantes', 'Nadi', 'oi').titulo, 'Comprovantes: Nadi');
+igual('aviso do grupo não se mexe', podeMexer({ autorId: 'nadi', sistema: true }, 'nadi'), false);
 
 if (falhas) { console.log(`\n${falhas} falha(s) no chat interno.`); process.exit(1); }
 console.log('chat interno: tudo certo');
