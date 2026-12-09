@@ -3,7 +3,7 @@
 import type { Papel, Setor } from './tipos';
 import { setoresQueAtende } from './avisos.ts';
 
-export const MODULOS = ['conversas', 'disparos', 'quadros', 'painel', 'alunos', 'provas', 'aulas', 'cadastros', 'ajustes'] as const;
+export const MODULOS = ['conversas', 'chat', 'disparos', 'quadros', 'painel', 'alunos', 'provas', 'aulas', 'cadastros', 'ajustes'] as const;
 export type Modulo = (typeof MODULOS)[number];
 
 /* 03/12/2026, pedido do cliente: o sistema fica 100% no atendimento ("o Jaziel tá fazendo
@@ -20,6 +20,7 @@ export const QUADROS_LIGADOS = moduloLigado('quadros');
 
 export const NOME_MODULO: Record<Modulo, string> = {
   conversas: 'Conversas',
+  chat: 'Chat interno',
   disparos: 'Disparos',
   quadros: 'Quadros',
   painel: 'Painel',
@@ -41,14 +42,15 @@ export const NOME_PAPEL: Record<Papel, string> = {
 /* o Painel do atendimento (tempo de resposta, situações, pendências e a avaliação da IA)
    é da gestão, porque avalia o trabalho da equipe */
 const PADRAO: Record<Papel, Modulo[]> = {
-  admin: ['conversas', 'disparos', 'quadros', 'painel', 'alunos', 'provas', 'aulas', 'cadastros', 'ajustes'],
-  gestor: ['conversas', 'disparos', 'quadros', 'painel', 'alunos', 'provas', 'aulas', 'cadastros', 'ajustes'],
+  /* o Chat interno (09/12/2026) é de todos que atendem; o direto, só dos dois (nem a gestão lê) */
+  admin: ['conversas', 'chat', 'disparos', 'quadros', 'painel', 'alunos', 'provas', 'aulas', 'cadastros', 'ajustes'],
+  gestor: ['conversas', 'chat', 'disparos', 'quadros', 'painel', 'alunos', 'provas', 'aulas', 'cadastros', 'ajustes'],
   /* Configurações para todos (03/12/2026): é onde fica Sua conta, a assinatura, o
      bonequinho e o Sair no celular; o que é da gestão ali só a gestão muda */
   /* os Disparos (03/12/2026) são da gestão e da recepção (podeDisparar em
      dominio/disparos.ts, e as regras do Firestore conferem o mesmo) */
-  recepcao: ['conversas', 'disparos', 'quadros', 'alunos', 'provas', 'aulas', 'cadastros', 'ajustes'],
-  coordenacao: ['conversas', 'quadros', 'alunos', 'provas', 'aulas', 'cadastros', 'ajustes'],
+  recepcao: ['conversas', 'chat', 'disparos', 'quadros', 'alunos', 'provas', 'aulas', 'cadastros', 'ajustes'],
+  coordenacao: ['conversas', 'chat', 'quadros', 'alunos', 'provas', 'aulas', 'cadastros', 'ajustes'],
   /* o professor só tem a agenda, e nela só as aulas dele (decisão de 26/11/2026); com a
      agenda desligada, fica sem tela nenhuma no sistema */
   professor: ['aulas'],

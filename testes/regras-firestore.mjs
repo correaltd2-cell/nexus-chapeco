@@ -166,6 +166,42 @@ await deve('coordenação sem setor não vê conversa nenhuma', false, getDocs(q
   await deve('professor: não lê as listas de disparo', false, getDocs(collection(como('prof'), 'listas_disparo')));
   await deve('inativo: não lê os disparos', false, getDocs(collection(como('fora'), 'disparos')));
 }
+/* chat interno (09/12/2026): canais para quem atende, direto só para os dois, nem a
+   gestão lê o direto dos outros; ninguém grava pelo navegador (só o servidor) */
+{
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const bd = ctx.firestore();
+    await setDoc(doc(bd, 'chats', 'geral'), { tipo: 'geral', publico: true, naoLidas: {} });
+    await setDoc(doc(bd, 'chats', 'setor-financeiro'), { tipo: 'setor', setor: 'financeiro', publico: true, naoLidas: {} });
+    await setDoc(doc(bd, 'chats', 'dm_jaziel_natan'), { tipo: 'direto', publico: false, membros: ['jaziel', 'natan'], naoLidas: {} });
+    await setDoc(doc(bd, 'chats/geral/mensagens', 'ci1'), { autorId: 'rec', texto: 'oi', criadaEm: '2026-12-09' });
+    await setDoc(doc(bd, 'chats/dm_jaziel_natan/mensagens', 'ci2'), { autorId: 'natan', texto: 'boleto da Giovana', criadaEm: '2026-12-09' });
+  });
+  const canais = (bd) => query(collection(bd, 'chats'), where('publico', '==', true));
+  const diretos = (bd, uid) => query(collection(bd, 'chats'), where('membros', 'array-contains', uid));
+  await deve('chat: a recepção lista os canais', true, getDocs(canais(como('rec'))));
+  await deve('chat: a coordenação lista os canais', true, getDocs(canais(como('natan'))));
+  await deve('chat: o Natan lista os diretos dele', true, getDocs(diretos(como('natan'), 'natan')));
+  await deve('chat: ninguém lista os diretos dos outros', false, getDocs(diretos(como('rec'), 'natan')));
+  await deve('chat: nem a gestão lista os diretos dos outros', false, getDocs(diretos(como('adm'), 'natan')));
+  await deve('chat: listar todos os chats é recusado', false, getDocs(collection(como('adm'), 'chats')));
+  await deve('chat: abre o canal do Financeiro', true, getDoc(doc(como('natan'), 'chats', 'setor-financeiro')));
+  await deve('chat: abre o canal que ainda não existe', true, getDoc(doc(como('rec'), 'chats', 'setor-kids')));
+  await deve('chat: o Jaziel abre o direto com o Natan', true, getDoc(doc(como('jaziel'), 'chats', 'dm_jaziel_natan')));
+  await deve('chat: a gestão não abre o direto dos outros', false, getDoc(doc(como('adm'), 'chats', 'dm_jaziel_natan')));
+  await deve('chat: abre o direto novo consigo', true, getDoc(doc(como('rec'), 'chats', 'dm_nadi_rec')));
+  await deve('chat: canal inventado é recusado', false, getDoc(doc(como('rec'), 'chats', 'setor-vendas')));
+  await deve('chat: lê as mensagens do Geral', true, getDocs(collection(como('karina'), 'chats/geral/mensagens')));
+  await deve('chat: o Natan lê as mensagens do direto dele', true, getDocs(collection(como('natan'), 'chats/dm_jaziel_natan/mensagens')));
+  await deve('chat: a recepção não lê as mensagens do direto dos outros', false, getDocs(collection(como('rec'), 'chats/dm_jaziel_natan/mensagens')));
+  await deve('chat: a gestão não lê mensagem do direto dos outros pelo id', false, getDoc(doc(como('adm'), 'chats/dm_jaziel_natan/mensagens', 'ci2')));
+  await deve('chat: o professor não lê o Geral', false, getDocs(collection(como('prof'), 'chats/geral/mensagens')));
+  await deve('chat: o professor não lista os canais', false, getDocs(canais(como('prof'))));
+  await deve('chat: inativo não lê o Geral', false, getDocs(collection(como('fora'), 'chats/geral/mensagens')));
+  await deve('chat: ninguém grava mensagem pelo navegador', false, addDoc(collection(como('adm'), 'chats/geral/mensagens'), { autorId: 'adm', texto: 'x' }));
+  await deve('chat: ninguém zera as não lidas pelo navegador', false, updateDoc(doc(como('natan'), 'chats', 'dm_jaziel_natan'), { 'naoLidas.natan': 0 }));
+  await deve('chat: ninguém cria canal pelo navegador', false, setDoc(doc(como('adm'), 'chats', 'setor-kids'), { tipo: 'setor', publico: true }));
+}
 /* sem acesso */
 {
   const bd = como('fora');

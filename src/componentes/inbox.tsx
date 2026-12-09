@@ -73,8 +73,13 @@ export default function Inbox() {
   const { perfil, usuario } = useSessao();
   /* /conversas?conversa=ID abre essa conversa: é o link do cartão no quadro, da tela de
      aulas e do aviso que chega no celular do coordenador */
-  const pedida = useSearchParams().get('conversa');
+  const parametros = useSearchParams();
+  const pedida = parametros.get('conversa');
   const [pedidaVista, setPedidaVista] = useState(pedida);
+  /* /conversas?chamar=5549...&nome=... abre a Nova conversa preenchida: é o Chamar do
+     contato mandado no chat interno (09/12/2026) */
+  const chamar = parametros.get('chamar');
+  const [chamarVisto, setChamarVisto] = useState<string | null>(null);
   const [conversas, setConversas] = useState<Conversa[]>([]);
   const [daConversa, setDaConversa] = useState<{ conversa: string; itens: Mensagem[] }>({ conversa: '', itens: [] });
   const [abertaId, setAbertaId] = useState<string | null>(pedida);
@@ -150,6 +155,10 @@ export default function Inbox() {
   if (pedida !== pedidaVista) {
     setPedidaVista(pedida);
     if (pedida) { setAbertaId(pedida); setNaConversa(true); setPainel(false); }
+  }
+  if (chamar && chamar !== chamarVisto) {
+    setChamarVisto(chamar);
+    setChamandoNovo({ inicial: { numero: chamar, nome: parametros.get('nome') || '' } });
   }
 
   /* lista de conversas, em tempo real: a gestão pede todas; a Recepção e a coordenação,

@@ -173,6 +173,13 @@ async function mostra(a: Aviso) {
   } catch { /* o navegador recusou: a conversa já está na lista */ }
 }
 
+/** Mensagem nova de outra fonte (o chat interno, 09/12/2026): o mesmo som e, com a aba
+    escondida e sem push neste aparelho, a mesma notificação. */
+export function tocaAviso(a: Aviso) {
+  if (somLigado()) plim();
+  if (document.visibilityState !== 'visible' && !leToken() && lePermissao() === 'granted') void mostra(a);
+}
+
 /** Montado uma vez na casca: avisa quando o contato escreve. */
 export function AvisoDeMensagem() {
   const { perfil } = useSessao();

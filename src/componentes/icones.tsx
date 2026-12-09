@@ -1,6 +1,6 @@
 /* Os desenhos de icone, num sprite so. Vieram da demonstracao aprovada.
    Use <Ic n="chat"/> onde precisar; o sprite entra uma vez na casca. */
-export const NOMES_ICONE = ["agenda", "ajuste", "baixar", "balao", "busca", "camera", "chat", "check", "clipe", "copia", "doc", "emoji", "envia", "estrela", "expandir", "ficha", "figurinha", "filtro", "grade", "grafico", "info", "lista", "lixo", "lua", "mais", "megafone", "menu", "mic", "modelo", "moeda", "nota", "pasta", "pausa", "planilha", "pessoas", "play", "pontos", "quadro", "raio", "resposta", "recolher", "relogio", "sair", "seta", "sol", "tag", "texto", "toca", "troca", "volta", "x"] as const;
+export const NOMES_ICONE = ["agenda", "ajuste", "baixar", "balao", "busca", "camera", "chat", "check", "clipe", "copia", "doc", "emoji", "envia", "estrela", "expandir", "ficha", "figurinha", "filtro", "grade", "grafico", "info", "lista", "lixo", "lua", "mais", "megafone", "menu", "mic", "modelo", "moeda", "nota", "pasta", "papo", "pausa", "planilha", "pessoas", "play", "pontos", "quadro", "raio", "resposta", "recolher", "relogio", "sair", "seta", "sol", "tag", "texto", "toca", "troca", "volta", "x"] as const;
 export type NomeIcone = (typeof NOMES_ICONE)[number];
 
 export function Ic({ n, c }: { n: NomeIcone | string; c?: string }) {
@@ -20,6 +20,8 @@ export function SpriteDeIcones() {
   <symbol id="i-toca" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></symbol>
   <symbol id="i-pausa" viewBox="0 0 24 24"><path d="M8 5.5h2.6v13H8zM13.4 5.5H16v13h-2.6z" fill="currentColor"/></symbol>
   <symbol id="i-modelo" viewBox="0 0 24 24"><path d="M4.5 5h15v11h-9L6 19.5V16H4.5z"/><path d="M8 8.8h8M8 12.2h5"/></symbol>
+  {/* dois balões: a equipe falando entre si (chat interno) */}
+  <symbol id="i-papo" viewBox="0 0 24 24"><path d="M3.5 4.5h11v8h-6l-3.5 3v-3h-1.5z"/><path d="M17.5 8.5h3v8.5H19v3l-3.5-3H9.5v-1.5"/></symbol>
   <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4.5 5.5h15v11h-9l-4.5 3.5v-3.5h-1.5z"/></symbol>
   <symbol id="i-emoji" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14c.8 1.4 2 2.1 3.5 2.1s2.7-.7 3.5-2.1M9.2 9.6v.6M14.8 9.6v.6"/></symbol>
   <symbol id="i-recolher" viewBox="0 0 24 24"><path d="M11.5 7 6.5 12l5 5M17.5 7l-5 5 5 5"/></symbol>

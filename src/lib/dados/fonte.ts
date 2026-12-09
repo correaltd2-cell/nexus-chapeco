@@ -12,6 +12,7 @@ import { simulacaoNoAparelho } from './simulacao';
 import {
   AGENDADAS, AGENDAMENTOS, ALUNOS, ALUNOS_DAS_AULAS, AULAS_CURRICULO, BLOQUEIOS, CARTOES, CONVERSAS, DISPAROS, FIGURINHAS_DEMO, LISTAS, SABADO_DEMO,
   LISTAS_DISPARO, LOGS_AGENDA, MENSAGENS, MODULOS, PERFIS, QUADROS, RECORRENCIAS, TEMPLATES,
+  CHATS_INTERNOS, MENSAGENS_INTERNAS,
 } from './exemplo';
 
 /** O sistema publicado aberto em modo simulação (simulacao.ts): dados fictícios, em memória. */
@@ -67,6 +68,8 @@ function semeia() {
   guarda('disparos', DISPAROS as unknown as Doc[]);
   guarda('config', [SABADO_DEMO, FIGURINHAS_DEMO] as unknown as Doc[]);
   for (const [id, alunos] of Object.entries(ALUNOS_DAS_AULAS)) guarda(`agendamentos/${id}/alunos`, alunos as unknown as Doc[]);
+  guarda('chats', CHATS_INTERNOS as unknown as Doc[]);
+  for (const [id, msgs] of Object.entries(MENSAGENS_INTERNAS)) guarda(`chats/${id}/mensagens`, msgs as unknown as Doc[]);
 }
 
 const tabela = (nome: string) => {

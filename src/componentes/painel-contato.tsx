@@ -4,6 +4,7 @@
    programado para sair. Cada acao deixa recado na conversa, para quem pegar depois
    saber o que aconteceu. */
 import { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { APAGAR, assina, atualiza, busca, cria, grava, modoDemo } from '@/lib/dados/fonte';
 import { useSessao } from '@/componentes/sessao';
 import { Ic } from '@/componentes/icones';
@@ -399,6 +400,11 @@ export default function PainelContato({ conversa, mensagens, agendadas, aoFechar
             </button>
           ))}
         </div>
+        {/* chat interno (09/12/2026): manda o retrato da conversa para alguém da equipe,
+            sem passar de setor */}
+        <Link className="btn larga pc-chat" href={`/chat?conversa=${encodeURIComponent(conversa.id)}`}>
+          <Ic n="papo" />Mandar no chat interno
+        </Link>
       </div>
 
       {QUADROS_LIGADOS && <div className="bl">

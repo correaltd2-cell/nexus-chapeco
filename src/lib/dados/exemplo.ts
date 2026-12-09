@@ -12,6 +12,7 @@ import {
   type Disparo, type EnvioDeSabado, type ListaDeDisparo,
 } from '@/lib/dominio/disparos';
 import type { Aluno } from '@/lib/dominio/tipos';
+import { idDoDireto, retratoDaConversa, type ChatInterno, type MensagemInterna } from '@/lib/dominio/chat-interno';
 
 const base = new Date();
 base.setHours(10, 5, 0, 0);
@@ -377,3 +378,42 @@ export const FIGURINHAS_DEMO = {
     id: `demo-${n}`, caminho: `demo/figurinha-${n}.webp`, salvaPor: 'Recepção', salvaEm: diasAtras(3 + i),
   })),
 };
+
+/* o chat interno da simulação (09/12/2026): o Geral, o canal do Financeiro com a conversa
+   da Bianca mandada pela Nadi, e um direto do Natan com um contato para o Guilherme */
+const DIRETO_DO_NATAN = idDoDireto('u-gui', 'u-natan');
+const bianca = CONVERSAS.find((c) => c.id === 'c-bianca') as Conversa;
+const interna = (id: string, autorId: string, autorNome: string, criadaEm: string, extra: Partial<MensagemInterna>): MensagemInterna =>
+  ({ id, autorId, autorNome, texto: '', criadaEm, ...extra });
+export const MENSAGENS_INTERNAS: Record<string, MensagemInterna[]> = {
+  geral: [
+    interna('ci-1', 'u-nadi', 'Nadi', hm(8, 2), { texto: 'Bom dia, pessoal! Hoje a recepção fecha às 20h por causa da reunião de equipe.' }),
+    interna('ci-2', 'u-natan', 'Natan', hm(8, 10), { texto: 'Combinado. Eu fico de olho nas mensagens da coordenação até as 21h30.' }),
+    interna('ci-3', 'u-karina', 'Karina', hm(8, 12), { texto: '👍' }),
+  ],
+  'setor-financeiro': [
+    interna('ci-4', 'u-nadi', 'Nadi', hm(10, 26), {
+      texto: 'Jaziel, a Bianca reclamou do atraso da aula de terça e pediu desconto na mensalidade. Segue a conversa dela:',
+      conversa: retratoDaConversa(bianca),
+    }),
+    interna('ci-5', 'u-jaziel', 'Jaziel', hm(10, 31), { texto: 'Vi aqui. Ligo para ela depois do almoço e te aviso.' }),
+  ],
+  [DIRETO_DO_NATAN]: [
+    interna('ci-6', 'u-natan', 'Natan', hm(9, 50), {
+      texto: 'Guilherme, esse é o pai da Giovana. Ele quer conversar sobre passar ela para a turma da noite.',
+      contato: { nome: 'Rafael Lazzari', numero: '5549998765432' },
+    }),
+  ],
+};
+const ultimaDe = (id: string) => (MENSAGENS_INTERNAS[id] || []).slice(-1)[0];
+export const CHATS_INTERNOS: ChatInterno[] = [
+  { id: 'geral', tipo: 'geral', publico: true, participantes: ['u-nadi', 'u-natan', 'u-karina'], naoLidas: {} },
+  { id: 'setor-financeiro', tipo: 'setor', setor: 'financeiro', publico: true, participantes: ['u-nadi', 'u-jaziel'], naoLidas: { 'u-gui': 2 } },
+  { id: DIRETO_DO_NATAN, tipo: 'direto', publico: false, membros: ['u-gui', 'u-natan'], participantes: ['u-natan'], naoLidas: { 'u-gui': 1 } },
+].map((c) => {
+  const m = ultimaDe(c.id);
+  return {
+    ...c, ultimaId: m.id, ultimaEm: m.criadaEm, ultimaDe: m.autorId, ultimaDeNome: m.autorNome,
+    ultimaPrevia: m.texto || (m.contato ? `📇 Contato: ${m.contato.nome}` : ''),
+  } as ChatInterno;
+});

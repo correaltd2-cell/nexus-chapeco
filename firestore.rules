@@ -185,6 +185,25 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    /* O chat interno da equipe (09/12/2026). Só o servidor grava (/api/chat-interno).
+       O id diz quem lê: "geral" e "setor-...", quem atende; "dm_{a}_{b}", só os dois,
+       nem a gestão. A lista da tela pede os canais (publico == true) e os diretos da
+       pessoa (membros contém o uid), e cada consulta só traz o que ela pode ler. */
+    function leChat(chatId) {
+      return atende() && (chatId == 'geral'
+        || chatId.matches('setor-(recepcao|financeiro|coordenacao|kids|suporte)')
+        || (chatId.matches('dm_[A-Za-z0-9-]+_[A-Za-z0-9-]+') && request.auth.uid in chatId.split('_')));
+    }
+    match /chats/{chatId} {
+      allow get: if leChat(chatId);
+      allow list: if atende() && (resource.data.publico == true || request.auth.uid in resource.data.membros);
+      allow write: if false;
+      match /mensagens/{mensagemId} {
+        allow read: if leChat(chatId);
+        allow write: if false;
+      }
+    }
+
     /* Configuração é da gestão. Atendimento e conexão do WhatsApp moram aqui. */
     match /config/{id} { allow read: if equipe(); allow write: if gestao(); }
 
