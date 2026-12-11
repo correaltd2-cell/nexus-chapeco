@@ -13,6 +13,7 @@ import { MODULOS, NOME_MODULO, NOME_PAPEL, ehGestao, modulosDoPapel, type Modulo
 import { modoDemo, modoSimulacao } from '@/lib/dados/fonte';
 import { saiDaSimulacao } from '@/lib/dados/simulacao';
 import { FaixaDeSaude } from '@/componentes/saude';
+import NovaVersao from '@/componentes/nova-versao';
 import Festa from '@/componentes/festa';
 import { AvisoDeMensagem } from '@/componentes/avisos';
 import { ChatNaCasca, NaoLidasDoChat } from '@/componentes/chat-aviso';
@@ -190,6 +191,7 @@ export default function CascaDoSistema({ children }: { children: React.ReactNode
               some ao recarregar a página.
             </p>
           )}
+          <NovaVersao />
           <FaixaDeSaude gestao={ehGestao(perfil.papel)} />
           {children}
         </main>
