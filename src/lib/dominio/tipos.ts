@@ -124,6 +124,7 @@ export interface Conversa {
   aguardandoSetorDesde?: string; // passou para um setor que ainda nao respondeu
   processandoEm?: string;      // trava do cron, para dois nao mandarem a mesma coisa
   ultimaDaEquipeEm?: string;   // a última vez que alguém da equipe falou com o contato
+  modeloEm?: string;           // a última fala da equipe foi um modelo: a resposta é para ela, não para o menu
   avisoForaEm?: string;        // o último aviso de fora do horário (um por fechamento)
   encerradaEm?: string;
   encerradaPor?: QuemEncerrou;

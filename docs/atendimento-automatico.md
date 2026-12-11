@@ -138,8 +138,9 @@ contato escreve, sem atendimento aberto
 - **Atendimento encerrado** recomeça pela Recepção, com o fluxo do começo.
 - **Conversa parada** (ninguém encerrou) e o contato volta a escrever 12 horas depois:
   recomeça pelo menu, com recado para o time. Não quando ele está esperando resposta da
-  gente, e não no meio do menu, do assistente ou das aulas. As horas se mudam em
-  Configurações (0 desliga).
+  gente, não no meio do menu, do assistente ou das aulas, e não quando a última fala foi
+  um modelo da equipe (desde 11/12/2026): quem responde no dia seguinte ao "Chamar para
+  conversar" está falando com quem chamou. As horas se mudam em Configurações (0 desliga).
 - **A IA escreve no jeito de falar da escola**, lendo a conversa. Se ela estiver fora do
   ar, sai o texto de reserva das Configurações. Ela nunca inventa horário, valor ou
   regra, nunca vende e nunca fecha matrícula.
@@ -277,3 +278,25 @@ resposta do aluno chega lá". Na conversa, o setor vê o modelo com o nome de qu
 Serve para o link da aula online e qualquer outro modelo aprovado, a qualquer hora.
 Mandar o modelo não mostra nada da conversa: ver e escrever livre nela continua sendo de
 quem atende o setor.
+
+**Quem chama de um setor específico traz a conversa (11/12/2026).** Pedido do cliente: "o
+Natan mandou, só que a conversa foi parar na recepção. Quando é um setor específico que
+envia, não dá pra ficar no setor?". A conversa de quem já falou com a escola quase sempre
+está encerrada, e a encerrada fica na Recepção. Agora:
+
+- Quem chama do **Financeiro, Coordenação, Coordenação Kids ou Suporte** traz a conversa
+  para o seu setor, com o recado "Natan chamou pelo modelo e passou a conversa para a
+  Coordenação". A tela abre a conversa e avisa "Modelo enviado. A conversa veio para a
+  Coordenação, e a resposta do aluno chega aqui". Sem aviso no WhatsApp de ninguém e sem
+  mensagem de "encaminhada" para o aluno: quem chamou já é quem atende.
+- Quem chama da **Recepção** deixa a conversa onde está (o caso do link da aula online
+  para quem está com o Suporte, logo acima).
+- Quem atende mais de um setor escolhe na própria Nova conversa, e vale o escolhido.
+- A resposta do aluno vai para quem chamou **mesmo no dia seguinte**: a última fala foi
+  um modelo da equipe, então a conversa parada não recomeça pelo menu
+  (`recomecaAtendimento`, campo `conversas.modeloEm`). Vale para todo modelo mandado pela
+  equipe, também pelo botão de modelo da conversa. O material da semana dos Disparos não
+  conta: ele não passa por aqui.
+
+A regra é `setorDaChamada` em `src/lib/dominio/contato.ts`, provada em
+`testes/contato.ts`.

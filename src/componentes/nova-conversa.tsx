@@ -24,8 +24,9 @@ export function NovaConversa({ setores, aoFechar, aoCriar, inicial }: {
   setores: Setor[];
   aoFechar: () => void;
   /* foraDaLista: o número já conversa com um setor que a pessoa não atende; o modelo foi
-     nessa conversa, que continua lá (e não abre aqui) */
-  aoCriar: (conversaId: string, existia: boolean, foraDaLista?: string) => void;
+     nessa conversa, que continua lá (e não abre aqui). trouxe: a conversa estava com outro
+     setor e veio para o de quem chamou */
+  aoCriar: (conversaId: string, existia: boolean, foraDaLista?: string, trouxe?: string) => void;
   /* o número e o nome que já vêm preenchidos (o cartão de contato que chegou na conversa) */
   inicial?: { numero: string; nome: string };
 }) {
@@ -136,12 +137,12 @@ export function NovaConversa({ setores, aoFechar, aoCriar, inicial }: {
         headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
         body: JSON.stringify({ telefone: numero, nome: nomeFinal, setor, modelo: m.situacao.id, valores }),
       });
-      const resposta = (await r.json()) as { ok?: boolean; erro?: string; conversaId?: string; existia?: boolean; foraDaLista?: string };
+      const resposta = (await r.json()) as { ok?: boolean; erro?: string; conversaId?: string; existia?: boolean; foraDaLista?: string; trouxe?: string };
       if (!r.ok || !resposta.ok || (!resposta.conversaId && !resposta.foraDaLista)) {
         setErro(resposta.erro || 'Não consegui enviar agora. Tente de novo.');
         return false;
       }
-      aoCriar(resposta.conversaId || '', Boolean(resposta.existia), resposta.foraDaLista);
+      aoCriar(resposta.conversaId || '', Boolean(resposta.existia), resposta.foraDaLista, resposta.trouxe);
       return true;
     } catch {
       setErro('Não consegui falar com o servidor. Confira a internet e tente de novo.');

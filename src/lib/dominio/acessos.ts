@@ -72,6 +72,15 @@ export const NOME_SETOR: Record<Setor, string> = {
   suporte: 'Suporte',
 };
 
+/** O setor dentro da frase: "continua com o Suporte", "veio para a Coordenação". */
+export const SETOR_COM_ARTIGO: Record<Setor, string> = {
+  recepcao: 'a Recepção',
+  financeiro: 'o Financeiro',
+  coordenacao: 'a Coordenação',
+  kids: 'a Coordenação Kids',
+  suporte: 'o Suporte',
+};
+
 /* Nos filtros o nome vai curto: "Coordenação Kids" sozinho empurra a fileira
    inteira para baixo. No resto da tela o setor continua com o nome inteiro. */
 export const NOME_CURTO_SETOR: Record<Setor, string> = {

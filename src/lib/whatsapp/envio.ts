@@ -49,6 +49,9 @@ export async function gravaSaidaDaEquipe(bd: Firestore, conversaId: string, conv
     estado: conversa.estado === 'encerrada' || conversa.estado === 'ia' ? 'aberta' : conversa.estado,
     aguardandoDesde: FieldValue.delete(),
     ...(p.resposta.ok ? camposDaFalaDaEscola(agora, !modelo) : {}),
+    /* modelo é chamado: a resposta do contato, mesmo no dia seguinte, vai para quem
+       chamou, sem recomeçar pelo menu (recomecaAtendimento) */
+    ...(p.resposta.ok ? { modeloEm: modelo ? agora : FieldValue.delete() } : {}),
   });
   return msg.id;
 }

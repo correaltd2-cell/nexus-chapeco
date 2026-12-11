@@ -342,13 +342,16 @@ export function avisaForaDoHorario(
 
 /** Conversa que ficou parada (ninguém fechou) e o contato volta a escrever horas depois:
     recomeça pelo menu, como uma conversa nova. Não quando ele está esperando resposta da
-    gente (aí quem responde é gente), nem no meio do menu, do assistente ou das aulas. */
+    gente (aí quem responde é gente), nem no meio do menu, do assistente ou das aulas, nem
+    quando a última fala foi um modelo da equipe (11/12/2026): o aluno que responde no dia
+    seguinte ao "Chamar para conversar" do Natan está falando com o Natan, não com o menu. */
 export function recomecaAtendimento(
-  c: { estado?: string; etapa?: string; ultimaEm?: string },
+  c: { estado?: string; etapa?: string; ultimaEm?: string; modeloEm?: string },
   cfg: ConfigAutomatico, agora: Date,
 ): boolean {
   if (!cfg.recomecaHoras || c.estado === 'aguardando' || c.estado === 'encerrada') return false;
   if (c.etapa && c.etapa !== 'gente') return false;
+  if (c.modeloEm && c.ultimaEm && c.modeloEm >= c.ultimaEm) return false;
   if (!c.ultimaEm) return false;
   const horas = (agora.getTime() - new Date(c.ultimaEm).getTime()) / 3_600_000;
   return Number.isFinite(horas) && horas >= cfg.recomecaHoras;

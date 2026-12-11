@@ -637,14 +637,15 @@ export default function Inbox() {
         {chamandoNovo && (
           <NovaConversa setores={setoresQueVejo.map((x) => x.s)} inicial={chamandoNovo.inicial}
                         aoFechar={() => setChamandoNovo(null)}
-                        aoCriar={(id, existia, foraDaLista) => {
+                        aoCriar={(id, existia, foraDaLista, trouxe) => {
                           setChamandoNovo(null);
                           if (foraDaLista) {
                             avisa(`Modelo enviado. A conversa continua com ${foraDaLista}, e a resposta do aluno chega lá`);
                             return;
                           }
                           setAbertaId(id); setNaConversa(true); setPainel(false);
-                          avisa(existia ? 'Modelo enviado na conversa que já existia' : 'Modelo enviado. A conversa está na sua lista');
+                          avisa(trouxe ? `Modelo enviado. A conversa veio para ${trouxe}, e a resposta do aluno chega aqui`
+                            : existia ? 'Modelo enviado na conversa que já existia' : 'Modelo enviado. A conversa está na sua lista');
                         }} />
         )}
         <div className="busca-ln">

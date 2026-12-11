@@ -1,6 +1,6 @@
 /* Prova do contato: as grafias do celular e por quem o número fala.
    Rodar:  node --experimental-strip-types testes/contato.ts  */
-import { alunosDoContato, celularParaChamar, falaComoResponsavel, mesmoTelefone, variantesDoTelefone } from '../src/lib/dominio/contato.ts';
+import { alunosDoContato, celularParaChamar, falaComoResponsavel, mesmoTelefone, setorDaChamada, variantesDoTelefone } from '../src/lib/dominio/contato.ts';
 
 let falhas = 0;
 function igual<T>(nome: string, veio: T, esperado: T) {
@@ -44,6 +44,15 @@ igual('com o zero do DDD', celularParaChamar('049 99123 4567'), '5549991234567')
 igual('curto demais não serve', celularParaChamar('9912'), '');
 igual('de fora do Brasil não serve', celularParaChamar('+1 415 555 0100'), '');
 igual('vazio não serve', celularParaChamar(''), '');
+
+/* para que setor vai a conversa de quem é chamado (11/12/2026) */
+igual('número novo nasce no setor de quem chamou', setorDaChamada(null, 'coordenacao'), 'coordenacao');
+igual('número novo chamado pela Recepção nasce na Recepção', setorDaChamada(null, 'recepcao'), 'recepcao');
+igual('o Natan chama quem estava na Recepção: a conversa vai para a Coordenação', setorDaChamada({ setor: 'recepcao' }, 'coordenacao'), 'coordenacao');
+igual('o Financeiro chama quem estava com o Suporte: vai para o Financeiro', setorDaChamada({ setor: 'suporte' }, 'financeiro'), 'financeiro');
+igual('a Recepção manda o link para quem está com o Suporte: fica no Suporte', setorDaChamada({ setor: 'suporte' }, 'recepcao'), 'suporte');
+igual('a Recepção chama quem estava na Recepção: fica', setorDaChamada({ setor: 'recepcao' }, 'recepcao'), 'recepcao');
+igual('o mesmo setor: fica', setorDaChamada({ setor: 'kids' }, 'kids'), 'kids');
 
 if (falhas) { console.log(`\n${falhas} falha(s) no contato.`); process.exit(1); }
 console.log('contato: tudo certo');

@@ -196,6 +196,8 @@ igual('conversa antiga sem etapa: recomeça', recomecaAtendimento({ estado: 'abe
 igual('parada há 2 h: segue com gente', recomecaAtendimento({ estado: 'aberta', etapa: 'gente', ultimaEm: antes(120) }, cfg, AGORA), false);
 igual('contato esperando a gente: não recomeça', recomecaAtendimento({ estado: 'aguardando', etapa: 'gente', ultimaEm: antes(48 * 60) }, cfg, AGORA), false);
 igual('no meio do assistente: não recomeça', recomecaAtendimento({ estado: 'ia', etapa: 'assistente', ultimaEm: antes(48 * 60) }, cfg, AGORA), false);
+igual('a última fala foi um modelo da equipe: a resposta do dia seguinte vai para quem chamou', recomecaAtendimento({ estado: 'aberta', etapa: 'gente', ultimaEm: antes(20 * 60), modeloEm: antes(20 * 60) }, cfg, AGORA), false);
+igual('modelo antigo, com conversa depois: recomeça', recomecaAtendimento({ estado: 'aberta', etapa: 'gente', ultimaEm: antes(13 * 60), modeloEm: antes(30 * 60) }, cfg, AGORA), true);
 igual('com 0 horas, nunca recomeça', recomecaAtendimento({ estado: 'aberta', etapa: 'gente', ultimaEm: antes(48 * 60) }, leAutomatico({ recomecaHoras: 0 }), AGORA), false);
 
 /* ---------- assunto resolvido: "posso te ajudar em mais alguma coisa?" ---------- */

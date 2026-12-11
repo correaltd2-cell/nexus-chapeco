@@ -29,6 +29,19 @@ export function celularParaChamar(bruto: string, dddPadrao = '49'): string {
   return /^55[1-9]\d\d{8,9}$/.test(d) ? d : '';
 }
 
+/** Para que setor vai a conversa de quem é chamado pela Nova conversa (11/12/2026, pedido
+    do cliente: "o Natan mandou, só que a conversa foi parar na recepção. Quando é um setor
+    específico que envia, não dá pra ficar no setor?"). Número novo nasce no setor escolhido.
+    Número que já conversa com a escola (quase sempre encerrado, e o encerrado fica na
+    Recepção): quem chama de um setor específico (Financeiro, Coordenação, Coordenação Kids,
+    Suporte) traz a conversa para ele, e a resposta do aluno chega lá; a Recepção deixa a
+    conversa onde está, para não tirar do Suporte quem está no meio do atendimento só
+    porque recebeu o link da aula online. */
+export function setorDaChamada<S extends string>(existente: { setor: S } | null, escolhido: S): S {
+  if (!existente || escolhido !== 'recepcao') return escolhido;
+  return existente.setor;
+}
+
 /** O mesmo celular, escrito de um jeito ou de outro. */
 export function mesmoTelefone(a?: string, b?: string) {
   if (!a || !b) return false;

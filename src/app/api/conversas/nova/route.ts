@@ -10,17 +10,21 @@
    o aluno, mesmo que esteja em outro setor"): o modelo sai e entra na conversa, que fica
    onde está, e a resposta diz o setor (foraDaLista) para a tela não tentar abrir o que a
    pessoa não lê (veSetor, a mesma conta da tela e das regras). Mandar modelo não mostra
-   nada da conversa. */
+   nada da conversa. Ainda em 11/12/2026 (pedido do cliente: "o Natan mandou, só que a
+   conversa foi parar na recepção. Quando é um setor específico que envia, não dá pra ficar
+   no setor?"): quem chama de um setor específico traz a conversa para ele, e só a
+   Recepção deixa a conversa onde está (setorDaChamada em dominio/contato.ts). */
 import { NextResponse } from 'next/server';
+import { FieldValue } from 'firebase-admin/firestore';
 import { adminBd, quemChamou } from '@/lib/firebase/admin';
 import { mandaTemplate } from '@/lib/whatsapp/cloud';
 import { gravaSaidaDaEquipe } from '@/lib/whatsapp/envio';
 import { nomeDaBase } from '@/lib/whatsapp/recebimento';
 import { leModelo } from '@/lib/whatsapp/modelos';
 import { limpaValor, preenche, quantasVariaveis } from '@/lib/dominio/modelos';
-import { celularParaChamar, variantesDoTelefone } from '@/lib/dominio/contato';
+import { celularParaChamar, setorDaChamada, variantesDoTelefone } from '@/lib/dominio/contato';
 import { celularDaPlanilha } from '@/lib/dominio/disparos';
-import { NOME_SETOR, SETORES, veSetor } from '@/lib/dominio/acessos';
+import { NOME_SETOR, SETOR_COM_ARTIGO, SETORES, veSetor } from '@/lib/dominio/acessos';
 import { descreveErro, falhou } from '@/lib/saude';
 import type { Conversa, Papel, Setor } from '@/lib/dominio/tipos';
 
@@ -63,9 +67,12 @@ export async function POST(req: Request) {
   /* o número já conversa com a escola (com ou sem o 9): o modelo vai na conversa dele */
   const achada = await bd.collection('conversas').where('waId', 'in', variantesDoTelefone(telefone)).limit(1).get();
   const existente = achada.empty ? null : { ...(achada.docs[0].data() as Conversa), id: achada.docs[0].id };
-  /* conversa com outro setor: o modelo vai nela mesmo assim, e ela continua com o setor */
-  const foraDaLista = existente && !veSetor(quem.papel as Papel, quem.setores as Setor[], existente.setor)
-    ? NOME_SETOR[existente.setor] : '';
+  /* para onde a conversa vai: o setor de quem chama, ou, se é a Recepção, onde ela já está */
+  const destino = setorDaChamada(existente, setor);
+  const trouxe = Boolean(existente && existente.setor !== destino);
+  /* fica com um setor que a pessoa não atende: o modelo vai nela mesmo assim */
+  const foraDaLista = existente && !veSetor(quem.papel as Papel, quem.setores as Setor[], destino)
+    ? SETOR_COM_ARTIGO[destino] : '';
 
   const resposta = await mandaTemplate(existente ? existente.waId : telefone, modelo.nome, modelo.idioma, valores);
   /* conversa nova só nasce quando a Meta aceita: número errado não deixa conversa vazia */
@@ -75,6 +82,16 @@ export async function POST(req: Request) {
   try {
     let conversaId = existente?.id || '';
     let conversa = existente as Conversa | null;
+    if (existente && trouxe && resposta.ok) {
+      /* a resposta do aluno chega em quem chamou; o 2 h de volta à Recepção não vale,
+         porque quem falou por último foi a escola */
+      await bd.doc(`conversas/${existente.id}`).update({ setor: destino, aguardandoSetorDesde: FieldValue.delete() });
+      await bd.collection('mensagens').add({
+        conversaId: existente.id, direcao: 'saida', autor: 'sistema', autorNome: 'Sistema',
+        texto: `${quem.nome || 'Alguém do time'} chamou pelo modelo e passou a conversa para ${SETOR_COM_ARTIGO[destino]}.`,
+        criadaEm: new Date().toISOString(),
+      });
+    }
     if (!existente) {
       const agora = new Date().toISOString();
       const waId = resposta.waId || telefone;
@@ -106,6 +123,8 @@ export async function POST(req: Request) {
     return NextResponse.json({
       ok: true, conversaId: foraDaLista ? '' : conversaId, existia: Boolean(existente),
       ...(foraDaLista ? { foraDaLista } : {}),
+      /* a tela antiga ignora "trouxe" e abre a conversa do mesmo jeito */
+      ...(trouxe && !foraDaLista ? { trouxe: SETOR_COM_ARTIGO[destino] } : {}),
     });
   } catch (e) {
     await falhou('envio', `Nova conversa: o modelo saiu, mas não gravou na conversa: ${descreveErro(e)}`);
