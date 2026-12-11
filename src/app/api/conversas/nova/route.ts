@@ -4,8 +4,13 @@
    só depois de a Meta aceitar a conversa nasce, com o wa_id que ela devolve (é o mesmo que
    o webhook manda quando o contato responder), no setor escolhido e com a etapa "gente":
    a resposta do contato vai para quem chamou, sem o menu do atendimento automático.
-   Número que já tem conversa recebe o modelo nela, sem abrir outra; se ela está com um
-   setor que a pessoa não atende, recusa (veSetor, a mesma conta da tela e das regras). */
+   Número que já tem conversa recebe o modelo nela, sem abrir outra. Desde 11/12/2026 isso
+   vale também quando ela está com um setor que a pessoa não atende (pedido do cliente: "a
+   recepção tem que estar autorizada para conseguir mandar mensagem a qualquer momento para
+   o aluno, mesmo que esteja em outro setor"): o modelo sai e entra na conversa, que fica
+   onde está, e a resposta diz o setor (foraDaLista) para a tela não tentar abrir o que a
+   pessoa não lê (veSetor, a mesma conta da tela e das regras). Mandar modelo não mostra
+   nada da conversa. */
 import { NextResponse } from 'next/server';
 import { adminBd, quemChamou } from '@/lib/firebase/admin';
 import { mandaTemplate } from '@/lib/whatsapp/cloud';
@@ -58,9 +63,9 @@ export async function POST(req: Request) {
   /* o número já conversa com a escola (com ou sem o 9): o modelo vai na conversa dele */
   const achada = await bd.collection('conversas').where('waId', 'in', variantesDoTelefone(telefone)).limit(1).get();
   const existente = achada.empty ? null : { ...(achada.docs[0].data() as Conversa), id: achada.docs[0].id };
-  if (existente && !veSetor(quem.papel as Papel, quem.setores as Setor[], existente.setor)) {
-    return recusa(`Esse número já tem conversa com ${NOME_SETOR[existente.setor]}, que você não atende. Ela aparece para você quando passarem para a sua lista.`, 403);
-  }
+  /* conversa com outro setor: o modelo vai nela mesmo assim, e ela continua com o setor */
+  const foraDaLista = existente && !veSetor(quem.papel as Papel, quem.setores as Setor[], existente.setor)
+    ? NOME_SETOR[existente.setor] : '';
 
   const resposta = await mandaTemplate(existente ? existente.waId : telefone, modelo.nome, modelo.idioma, valores);
   /* conversa nova só nasce quando a Meta aceita: número errado não deixa conversa vazia */
@@ -98,9 +103,14 @@ export async function POST(req: Request) {
       modelo: { nome: modelo.nome, respostas: modelo.respostas },
     });
     if (!resposta.ok) return recusa(resposta.erro || 'A Meta recusou o envio.');
-    return NextResponse.json({ ok: true, conversaId, existia: Boolean(existente) });
+    return NextResponse.json({
+      ok: true, conversaId: foraDaLista ? '' : conversaId, existia: Boolean(existente),
+      ...(foraDaLista ? { foraDaLista } : {}),
+    });
   } catch (e) {
     await falhou('envio', `Nova conversa: o modelo saiu, mas não gravou na conversa: ${descreveErro(e)}`);
-    return recusa('O modelo saiu, mas não consegui abrir a conversa. Ela aparece quando o contato responder.');
+    return recusa(foraDaLista
+      ? `O modelo saiu, mas não consegui gravar na conversa, que está com ${foraDaLista}.`
+      : 'O modelo saiu, mas não consegui abrir a conversa. Ela aparece quando o contato responder.');
   }
 }

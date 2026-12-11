@@ -267,3 +267,13 @@ aprovado, igual à da conversa: sem o contato ter escrito, o WhatsApp só deixa 
 modelo. A conversa nasce quando a Meta aceita o envio, já com a equipe (sem o menu do
 atendimento automático), e abre na tela. Se o número já tem conversa, o modelo vai nela.
 Quem cria e manda é o servidor, em `/api/conversas/nova`.
+
+**Aluno conversando com outro setor (11/12/2026).** Se o número já tem conversa com um
+setor que a pessoa não atende (por exemplo, a Recepção chamando um aluno que está com o
+Suporte), o modelo sai do mesmo jeito e entra naquela conversa, que **continua com o
+setor dela**: ninguém tira a conversa de quem está atendendo. A tela não abre a conversa
+(quem mandou não a lê) e avisa: "Modelo enviado. A conversa continua com o Suporte, e a
+resposta do aluno chega lá". Na conversa, o setor vê o modelo com o nome de quem mandou.
+Serve para o link da aula online e qualquer outro modelo aprovado, a qualquer hora.
+Mandar o modelo não mostra nada da conversa: ver e escrever livre nela continua sendo de
+quem atende o setor.
