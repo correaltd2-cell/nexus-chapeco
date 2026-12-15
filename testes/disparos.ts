@@ -2,7 +2,7 @@
    o envio de sábado, as pastas por semana e o andamento.
    Rodar:  node --experimental-strip-types testes/disparos.ts  */
 import {
-  AJUDA_DO_EXCEL, SABADO_PADRAO, celularDaPlanilha, chaveDoContato, contaDaLista, destinatariosDoDisparo, destinoDoContato,
+  AJUDA_DO_EXCEL, SABADO_PADRAO, camposParaPreencher, celularDaPlanilha, faltaNoModelo, mensagemDoDisparo, nomeDoDisparo, textoDoEnvio, valoresDoEnvio, chaveDoContato, contaDaLista, destinatariosDoDisparo, destinoDoContato,
   destinoSugerido, diaEmChapeco, ehSabado, estadoDepoisDoLote, horaDoSabadoValida, leContato, leEnvioDeSabado, leExcelDasListas,
   leLista, linhasDoExcel, listaParaGravar, nomeDoArquivo, oQueFaltaNoDisparo, oQueFazNoSabado, pdfDeExemplo, planoDaImportacao,
   podeComecarLote, podeDisparar, porSemana, primeiroCelular, primeiroNome, problemaDoArquivo, proximosDoLote, proximosSabados,
@@ -269,6 +269,40 @@ igual('falta: lista sem tocar e PDF sem escolher (o print de 04/12)', oQueFaltaN
 igual('falta: lista sem ninguém com celular', oQueFaltaNoDisparo({ ...base, numeros: 0 }), 'Para enviar, falta alguém com celular nas listas escolhidas.');
 igual('falta: modelo, PDF e assunto', oQueFaltaNoDisparo({ ...base, modeloAprovado: false, temPdf: false, assunto: ' ' }),
   'Para enviar, falta a Meta aprovar o modelo, escolher o PDF e dizer do que é o material.');
+
+/* ---- disparo com outro modelo aprovado, sem PDF (15/12/2026: "quero mandar aviso das férias") ---- */
+{
+  const recesso = BIBLIOTECA.find((m) => m.nome === 'recesso_escola')!;
+  const [m] = modelosParaEnviar([situacaoDaBiblioteca(recesso, 'aprovado', '2026-12-15T00:00:00Z')]);
+  igual('o recesso aprovado pode ir no disparo', m?.situacao.nome, 'recesso_escola');
+  igual('o primeiro nome não se preenche: sai o de cada um', camposParaPreencher(m).map((c) => c.rotulo),
+    ['início do recesso', 'fim do recesso', 'volta das aulas']);
+  igual('diz o que falta, sem o primeiro nome', faltaNoModelo(m, ['', '20/12', '', '']), ['fim do recesso', 'volta das aulas']);
+  igual('campo em branco não passa', mensagemDoDisparo(m, ['', '20/12', ' ', '12/01']),
+    { ok: false, erro: 'Falta preencher: fim do recesso.' });
+  const r = mensagemDoDisparo(m, ['Qualquer', '20/12', '11/01', '12/01']);
+  igual('o primeiro nome digitado é ignorado e o campo dele fica vazio', r.ok && r.mensagem.valores, ['', '20/12', '11/01', '12/01']);
+  igual('guarda o campo do nome', r.ok && r.mensagem.doNome, [0]);
+  igual('guarda os botões do modelo', r.ok && r.mensagem.respostas, ['Entendi']);
+  if (r.ok) {
+    const d = { assunto: r.mensagem.titulo, mensagem: r.mensagem };
+    igual('cada um recebe o próprio primeiro nome', valoresDoEnvio(d, 'MARIA EDUARDA SOUZA'), ['Maria', '20/12', '11/01', '12/01']);
+    igual('nome que é só número: o modelo não sai vazio', valoresDoEnvio(d, '5549991234567')[0], 'tudo bem');
+    igual('o texto como o aluno lê', textoDoEnvio(d, 'Bruno Lima'),
+      'Oi, Bruno! A Nexus English Center Chapecó fica em recesso de 20/12 a 11/01, e as aulas voltam em 12/01. Se precisar de algo nesse período, é só deixar a mensagem por aqui que a gente responde na volta.');
+    igual('o nome do disparo na tela é o título do modelo', nomeDoDisparo(d), 'Recesso da escola');
+  }
+  igual('o material continua com o primeiro nome e o assunto', valoresDoEnvio({ assunto: 'conversation' }, 'Ana Paula'), ['Ana', 'conversation']);
+  igual('o material na tela é o nome do PDF', nomeDoDisparo({ arquivo: { caminho: 'x', nome: 'aula.pdf', tamanho: 1 } }), 'aula.pdf');
+  igual('o que falta no disparo com modelo: escolher o modelo',
+    oQueFaltaNoDisparo({ modeloAprovado: false, listas: 1, numeros: 3, temPdf: false, assunto: '', modelo: { escolhido: false, falta: [] } }),
+    'Para enviar, falta escolher o modelo.');
+  igual('o que falta no disparo com modelo: os campos',
+    oQueFaltaNoDisparo({ modeloAprovado: false, listas: 1, numeros: 3, temPdf: false, assunto: '', modelo: { escolhido: true, falta: ['fim do recesso'] } }),
+    'Para enviar, falta preencher fim do recesso.');
+  igual('disparo com modelo pronto não pede PDF nem o modelo do material',
+    oQueFaltaNoDisparo({ modeloAprovado: false, listas: 1, numeros: 3, temPdf: false, assunto: '', modelo: { escolhido: true, falta: [] } }), null);
+}
 
 if (falhas) {
   console.log(`disparos: ${falhas} caso(s) falharam`);

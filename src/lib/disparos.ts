@@ -11,41 +11,54 @@
    Desde 04/12/2026 quem recebe sai só das listas (os contatos que a recepção subiu pelo
    Excel ou digitou), nunca da planilha de marcação; e o envio de sábado
    (`disparaSabado`, chamado pelo relógio /api/cron/disparos) cria sozinho o disparo da
-   semana com o PDF que alguém deixou em config/disparo_sabado. */
+   semana com o PDF que alguém deixou em config/disparo_sabado.
+   Desde 15/12/2026 o Enviar agora também manda outro modelo aprovado, sem PDF (o aviso
+   das férias): o disparo guarda o texto e os campos (`mensagem`), e cada um recebe o
+   próprio primeiro nome. */
 import 'server-only';
 import type { Firestore } from 'firebase-admin/firestore';
 import { adminArquivos } from '@/lib/firebase/admin';
 import { mandaTemplate, sobeMidia, temConfig } from '@/lib/whatsapp/cloud';
 import { leModelo } from '@/lib/whatsapp/modelos';
-import { IDIOMA, idDoModelo, limpaValor, modeloDaBiblioteca, preenche, NOME_DO_ESTADO } from '@/lib/dominio/modelos';
+import { IDIOMA, idDoModelo, limpaValor, modelosParaEnviar, NOME_DO_ESTADO } from '@/lib/dominio/modelos';
 import { variantesDoTelefone } from '@/lib/dominio/contato';
 import {
   CRIANDO_VENCE_MS, ID_DO_SABADO, LOTE_DO_DISPARO, MODELO_DO_MATERIAL, TRAVA_DO_LOTE_MS, destinatariosDoDisparo, diaCurto,
-  diaEmChapeco, ehSabado, estadoDepoisDoLote, horaDoSabadoValida, leEnvioDeSabado, leLista, nomeDoArquivo, oQueFazNoSabado,
-  podeComecarLote, primeiroNome, problemaDoArquivo, proximosDoLote, resumoDoDisparo, semanaAberta, semanasParaGuardar,
-  vezDoSabado,
-  type Disparo, type EnvioDeSabado, type EnvioDoDisparo, type SemanaProgramada,
+  diaEmChapeco, ehSabado, estadoDepoisDoLote, horaDoSabadoValida, leEnvioDeSabado, leLista, mensagemDoDisparo, nomeDoArquivo,
+  oQueFazNoSabado, podeComecarLote, problemaDoArquivo, proximosDoLote, resumoDoDisparo, semanaAberta, semanasParaGuardar,
+  textoDoEnvio, valoresDoEnvio, vezDoSabado,
+  type Disparo, type EnvioDeSabado, type EnvioDoDisparo, type MensagemDoDisparo, type SemanaProgramada,
 } from '@/lib/dominio/disparos';
 import { descreveErro, falhou } from '@/lib/saude';
 
 type Quem = { uid: string; nome: string };
 type Resultado<T> = ({ ok: true } & T) | { ok: false; erro: string };
 
-/** O texto do modelo como o aluno lê, para gravar na conversa. */
-function textoDoMaterial(nome: string, assunto: string) {
-  const m = modeloDaBiblioteca(MODELO_DO_MATERIAL);
-  return m ? preenche(m.corpo, [primeiroNome(nome), assunto], m.campos) : `Material de ${assunto}`;
+/** O outro modelo aprovado (sem PDF) que a tela escolheu: o texto vem do banco, nunca
+    do navegador, e só vale o que a conversa também poderia mandar. */
+async function mensagemDoPedido(bd: Firestore, pedido: { id: string; valores: string[] }): Promise<Resultado<{ nome: string; mensagem: MensagemDoDisparo }>> {
+  const situacao = await leModelo(bd, pedido.id);
+  const [m] = situacao ? modelosParaEnviar([situacao]) : [];
+  if (!m) return { ok: false, erro: 'Esse modelo não está aprovado pela Meta ou não sai pelo Disparos. Escolha outro.' };
+  const r = mensagemDoDisparo(m, pedido.valores);
+  return r.ok ? { ok: true, nome: m.situacao.nome, mensagem: r.mensagem } : r;
 }
 
 export async function criaDisparo(bd: Firestore, p: {
   listaIds: string[];
   assunto: string;
-  arquivo: { caminho: string; nome: string };
+  /** o PDF do material; sem ele, vai `modelo` */
+  arquivo?: { caminho: string; nome: string };
+  /** outro modelo aprovado, sem PDF (15/12/2026): o id dele e os campos */
+  modelo?: { id: string; valores: string[] };
   quem: Quem;
   /** o sábado (AAAA-MM-DD), quando é o envio de sábado */
   sabado?: string;
 }): Promise<Resultado<{ id: string; total: number; fora: number }>> {
   if (!temConfig()) return { ok: false, erro: 'O WhatsApp ainda não está conectado.' };
+  if (p.modelo) return criaDisparoDeModelo(bd, { ...p, modelo: p.modelo });
+  if (!p.arquivo) return { ok: false, erro: 'Escolha o PDF do material ou um modelo.' };
+  const pdf = p.arquivo;
 
   const modelo = await leModelo(bd, idDoModelo(MODELO_DO_MATERIAL));
   if (!modelo || modelo.estado !== 'aprovado') {
@@ -60,27 +73,21 @@ export async function criaDisparo(bd: Firestore, p: {
   if (!assunto) return { ok: false, erro: 'Escreva do que é o material, por exemplo conversation.' };
   const ids = [...new Set(p.listaIds.filter((x) => /^[\w-]{1,128}$/.test(x)))];
   if (!ids.length) return { ok: false, erro: 'Escolha pelo menos uma lista.' };
-  if (!/^disparos\/[\w-]{1,128}\/[^/]{1,120}$/.test(p.arquivo.caminho)) return { ok: false, erro: 'O PDF não subiu direito. Escolha o arquivo de novo.' };
+  if (!/^disparos\/[\w-]{1,128}\/[^/]{1,120}$/.test(pdf.caminho)) return { ok: false, erro: 'O PDF não subiu direito. Escolha o arquivo de novo.' };
 
-  const docs = await bd.getAll(...ids.map((id) => bd.doc(`listas_disparo/${id}`)));
-  const listas = docs.filter((d) => d.exists).map((d) => leLista({ id: d.id, ...(d.data() as Record<string, unknown>) }));
-  if (!listas.length) return { ok: false, erro: 'As listas escolhidas não existem mais.' };
-
-  /* só as listas: a planilha de marcação (alunos) não entra no disparo desde 04/12/2026 */
-  const membros = destinatariosDoDisparo(listas);
-  if (!membros.destinatarios.length) {
-    return { ok: false, erro: 'Ninguém das listas escolhidas tem celular para receber. Confira as listas.' };
-  }
+  const quemRecebe = await membrosDasListas(bd, ids);
+  if (!quemRecebe.ok) return quemRecebe;
+  const { listas, membros } = quemRecebe;
 
   /* o PDF que a tela subiu: confere e manda para a Meta uma vez só */
-  const arquivo = adminArquivos().bucket().file(p.arquivo.caminho);
+  const arquivo = adminArquivos().bucket().file(pdf.caminho);
   const [existe] = await arquivo.exists();
   if (!existe) return { ok: false, erro: 'O PDF não está mais no sistema. Escolha o arquivo de novo.' };
   const [bytes] = await arquivo.download();
-  const problema = problemaDoArquivo(p.arquivo.nome, 'application/pdf', bytes.length);
+  const problema = problemaDoArquivo(pdf.nome, 'application/pdf', bytes.length);
   if (problema) return { ok: false, erro: problema };
   if (new TextDecoder().decode(bytes.subarray(0, 5)) !== '%PDF-') return { ok: false, erro: 'O arquivo não é um PDF de verdade.' };
-  const midia = await sobeMidia(new Uint8Array(bytes), 'application/pdf', p.arquivo.nome);
+  const midia = await sobeMidia(new Uint8Array(bytes), 'application/pdf', pdf.nome);
   if (!midia.ok) return { ok: false, erro: `A Meta não aceitou o PDF: ${midia.erro}` };
 
   const agora = new Date().toISOString();
@@ -88,7 +95,7 @@ export async function criaDisparo(bd: Firestore, p: {
   const disparo: Omit<Disparo, 'id'> = {
     assunto,
     listas: listas.map((l) => ({ id: l.id, nome: l.nome })),
-    arquivo: { caminho: p.arquivo.caminho, nome: p.arquivo.nome, tamanho: bytes.length },
+    arquivo: { caminho: pdf.caminho, nome: pdf.nome, tamanho: bytes.length },
     modelo: MODELO_DO_MATERIAL,
     mediaId: midia.id,
     envios,
@@ -97,6 +104,50 @@ export async function criaDisparo(bd: Firestore, p: {
     criadoPor: p.quem,
     criadoEm: agora,
     ...(p.sabado ? { sabado: p.sabado } : {}),
+  };
+  const ref = await bd.collection('disparos').add(semIndefinidos(disparo));
+  return { ok: true, id: ref.id, total: envios.length, fora: membros.fora.length };
+}
+
+/** Quem recebe pelas listas escolhidas, ou o porquê de ninguém. */
+async function membrosDasListas(bd: Firestore, ids: string[]) {
+  const docs = await bd.getAll(...ids.map((id) => bd.doc(`listas_disparo/${id}`)));
+  const listas = docs.filter((d) => d.exists).map((d) => leLista({ id: d.id, ...(d.data() as Record<string, unknown>) }));
+  if (!listas.length) return { ok: false as const, erro: 'As listas escolhidas não existem mais.' };
+  /* só as listas: a planilha de marcação (alunos) não entra no disparo desde 04/12/2026 */
+  const membros = destinatariosDoDisparo(listas);
+  if (!membros.destinatarios.length) {
+    return { ok: false as const, erro: 'Ninguém das listas escolhidas tem celular para receber. Confira as listas.' };
+  }
+  return { ok: true as const, listas, membros };
+}
+
+/** O disparo com outro modelo aprovado, sem PDF: o aviso das férias, por exemplo. */
+async function criaDisparoDeModelo(bd: Firestore, p: {
+  listaIds: string[]; modelo: { id: string; valores: string[] }; quem: Quem;
+}): Promise<Resultado<{ id: string; total: number; fora: number }>> {
+  const escolhido = await mensagemDoPedido(bd, {
+    id: String(p.modelo.id || ''),
+    valores: Array.isArray(p.modelo.valores) ? p.modelo.valores.map((v) => String(v ?? '')) : [],
+  });
+  if (!escolhido.ok) return escolhido;
+  const ids = [...new Set(p.listaIds.filter((x) => /^[\w-]{1,128}$/.test(x)))];
+  if (!ids.length) return { ok: false, erro: 'Escolha pelo menos uma lista.' };
+  const quemRecebe = await membrosDasListas(bd, ids);
+  if (!quemRecebe.ok) return quemRecebe;
+  const { listas, membros } = quemRecebe;
+
+  const envios: EnvioDoDisparo[] = membros.destinatarios.map((d) => ({ ...d, estado: 'pendente' }));
+  const disparo: Omit<Disparo, 'id'> = {
+    assunto: escolhido.mensagem.titulo,
+    listas: listas.map((l) => ({ id: l.id, nome: l.nome })),
+    modelo: escolhido.nome,
+    mensagem: escolhido.mensagem,
+    envios,
+    fora: membros.fora,
+    estado: 'enviando',
+    criadoPor: p.quem,
+    criadoEm: new Date().toISOString(),
   };
   const ref = await bd.collection('disparos').add(semIndefinidos(disparo));
   return { ok: true, id: ref.id, total: envios.length, fora: membros.fora.length };
@@ -131,10 +182,10 @@ async function conversaDoEnvio(bd: Firestore, waId: string, e: EnvioDoDisparo, a
 }
 
 async function mandaUm(bd: Firestore, d: Disparo, e: EnvioDoDisparo): Promise<EnvioDoDisparo> {
-  const r = await mandaTemplate(
-    e.telefone, d.modelo, IDIOMA, [primeiroNome(e.nome), d.assunto], undefined, undefined,
-    { id: d.mediaId || '', nome: d.arquivo.nome },
-  );
+  const valores = valoresDoEnvio(d, e.nome);
+  const r = d.mensagem || !d.arquivo
+    ? await mandaTemplate(e.telefone, d.modelo, d.mensagem?.idioma || IDIOMA, valores)
+    : await mandaTemplate(e.telefone, d.modelo, IDIOMA, valores, undefined, undefined, { id: d.mediaId || '', nome: d.arquivo.nome });
   const agora = new Date().toISOString();
   if (!r.ok) return { ...e, estado: 'falhou', erro: r.erro || 'A Meta recusou o envio.', em: agora };
 
@@ -142,26 +193,26 @@ async function mandaUm(bd: Firestore, d: Disparo, e: EnvioDoDisparo): Promise<En
   const enviado: EnvioDoDisparo = { ...e, estado: 'enviado', em: agora, ...(r.waMessageId ? { waMessageId: r.waMessageId } : {}) };
   try {
     const conversaId = await conversaDoEnvio(bd, r.waId || e.telefone, e, agora);
+    const texto = textoDoEnvio(d, e.nome);
     await bd.collection('mensagens').add({
       conversaId,
       direcao: 'saida',
       autor: 'humano',
       autorNome: d.criadoPor.nome || 'Equipe',
-      texto: textoDoMaterial(e.nome, d.assunto),
+      texto,
       template: d.modelo,
-      midiaPath: d.arquivo.caminho,
-      midiaMime: 'application/pdf',
-      midiaNome: d.arquivo.nome,
+      ...(d.arquivo ? { midiaPath: d.arquivo.caminho, midiaMime: 'application/pdf', midiaNome: d.arquivo.nome } : {}),
+      ...(d.mensagem?.respostas.length ? { botoes: d.mensagem.respostas } : {}),
       disparoId: d.id,
       waMessageId: r.waMessageId || null,
       falhouEm: null,
       falhaMotivo: null,
       criadaEm: agora,
     });
-    await bd.doc(`conversas/${conversaId}`).update({ ultimaEm: agora, ultimaPreviaTexto: `📄 ${d.arquivo.nome}` });
+    await bd.doc(`conversas/${conversaId}`).update({ ultimaEm: agora, ultimaPreviaTexto: d.arquivo ? `📄 ${d.arquivo.nome}` : texto });
     return { ...enviado, conversaId };
   } catch (erro) {
-    await falhou('disparo', `Um material saiu mas não entrou na conversa: ${descreveErro(erro)}`);
+    await falhou('disparo', `Um disparo saiu mas não entrou na conversa: ${descreveErro(erro)}`);
     return enviado;
   }
 }

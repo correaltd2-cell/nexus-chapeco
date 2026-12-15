@@ -13,11 +13,16 @@
    semana, com quem recebeu e quem não.
    O material sai pelo modelo aprovado `material_semana` (o PDF vai no cabeçalho), porque
    a maioria dos alunos está fora da janela de 24 horas.
+   Desde 15/12/2026 o Enviar agora também manda qualquer outro modelo aprovado, sem PDF
+   (pedido do cliente: "quero também poder mandar disparo sem precisar ser o PDF... quero
+   mandar aviso das férias"): o primeiro nome sai o de cada um e o resto é igual para
+   todos (`mensagemDoDisparo`, `valoresDoEnvio`, `textoDoEnvio`).
    Puro, para valer igual na tela e no servidor. Prova em testes/disparos.ts:
    node --experimental-strip-types testes/disparos.ts */
 import type { Papel } from './tipos';
 import { variantesDoTelefone } from './contato.ts';
 import { semGrito } from './formato.ts';
+import { limpaValor, modeloDaBiblioteca, preenche, type ModeloParaEnviar } from './modelos.ts';
 import { FUSO, horaFalada, minutosDa, relogioLocal } from './horario.ts';
 
 export const MODELO_DO_MATERIAL = 'material_semana';
@@ -450,13 +455,20 @@ export function problemaDoArquivo(nome: string, tipo: string, tamanho: number) {
     escolher). Nulo quando já dá para enviar. */
 export function oQueFaltaNoDisparo(o: {
   modeloAprovado: boolean; listas: number; numeros: number; temPdf: boolean; assunto: string;
+  /** o disparo com outro modelo, sem PDF (15/12/2026): se já escolheu e o que falta preencher */
+  modelo?: { escolhido: boolean; falta: string[] };
 }): string | null {
   const falta: string[] = [];
-  if (!o.modeloAprovado) falta.push('a Meta aprovar o modelo');
+  if (!o.modelo && !o.modeloAprovado) falta.push('a Meta aprovar o modelo');
   if (!o.listas) falta.push('tocar numa lista (ela fica laranja)');
   else if (!o.numeros) falta.push('alguém com celular nas listas escolhidas');
-  if (!o.temPdf) falta.push('escolher o PDF');
-  if (!o.assunto.trim()) falta.push('dizer do que é o material');
+  if (o.modelo) {
+    if (!o.modelo.escolhido) falta.push('escolher o modelo');
+    else if (o.modelo.falta.length) falta.push(`preencher ${o.modelo.falta.join(', ')}`);
+  } else {
+    if (!o.temPdf) falta.push('escolher o PDF');
+    if (!o.assunto.trim()) falta.push('dizer do que é o material');
+  }
   if (!falta.length) return null;
   const junta = falta.length === 1 ? falta[0] : `${falta.slice(0, -1).join(', ')} e ${falta[falta.length - 1]}`;
   return `Para enviar, falta ${junta}.`;
@@ -495,10 +507,13 @@ export interface EnvioDoDisparo extends Destinatario {
 
 export interface Disparo {
   id: string;
-  assunto: string;                         // "conversation", o {{2}} do modelo
+  assunto: string;                         // "conversation", o {{2}} do material; no outro modelo, o título dele
   listas: { id: string; nome: string }[];
-  arquivo: { caminho: string; nome: string; tamanho: number };
+  /** o PDF do material; o disparo com outro modelo (desde 15/12/2026) não tem */
+  arquivo?: { caminho: string; nome: string; tamanho: number };
   modelo: string;
+  /** o disparo com outro modelo aprovado, sem PDF (15/12/2026) */
+  mensagem?: MensagemDoDisparo;
   mediaId?: string;                        // o PDF já na Meta, que vale 30 dias
   envios: EnvioDoDisparo[];
   fora: ForaDoDisparo[];
@@ -511,6 +526,67 @@ export interface Disparo {
   sabado?: string;
   simulacao?: boolean;
 }
+
+/* ================= outro modelo aprovado, sem PDF (15/12/2026) ================= */
+
+/** O modelo de texto do disparo, guardado no próprio disparo: o lote que o relógio
+    termina horas depois manda o mesmo texto aprovado, sem ler o banco de novo. */
+export interface MensagemDoDisparo {
+  titulo: string;
+  idioma: string;
+  corpo: string;
+  respostas: string[];
+  /** um valor por campo; o do primeiro nome fica vazio e vale o de cada um */
+  valores: string[];
+  /** os campos (contando do 0) que levam o primeiro nome de quem recebe */
+  doNome: number[];
+}
+
+/** Os campos que a pessoa preenche no disparo: o primeiro nome sai sozinho, o de cada um. */
+export const camposParaPreencher = (m: Pick<ModeloParaEnviar, 'campos'>) =>
+  m.campos.flatMap((c, i) => (c.nome ? [] : [{ ...c, i }]));
+
+/** O que falta preencher antes do disparo com outro modelo (sem o primeiro nome). */
+export const faltaNoModelo = (m: Pick<ModeloParaEnviar, 'campos'>, valores: string[]) =>
+  camposParaPreencher(m).filter((c) => !limpaValor(valores[c.i] || '')).map((c) => c.rotulo);
+
+/** Monta o que o disparo guarda do modelo escolhido, ou diz o que falta. */
+export function mensagemDoDisparo(m: ModeloParaEnviar, valores: string[]):
+  { ok: true; mensagem: MensagemDoDisparo } | { ok: false; erro: string } {
+  const falta = faltaNoModelo(m, valores);
+  if (falta.length) return { ok: false, erro: `Falta preencher: ${falta.join(', ')}.` };
+  const doNome = m.campos.flatMap((c, i) => (c.nome ? [i] : []));
+  return {
+    ok: true,
+    mensagem: {
+      titulo: m.titulo,
+      idioma: m.situacao.idioma,
+      corpo: m.situacao.corpo,
+      respostas: m.situacao.respostas || [],
+      valores: m.campos.map((_, i) => (doNome.includes(i) ? '' : limpaValor(valores[i] || ''))),
+      doNome,
+    },
+  };
+}
+
+/** Os campos do modelo para quem recebe: o primeiro nome dele e o resto igual para todos.
+    No material, o primeiro nome e do que é o material. */
+export function valoresDoEnvio(d: Pick<Disparo, 'assunto' | 'mensagem'>, nome: string): string[] {
+  const m = d.mensagem;
+  if (!m) return [primeiroNome(nome), d.assunto];
+  return m.valores.map((v, i) => (m.doNome.includes(i) ? primeiroNome(nome) : v));
+}
+
+/** O texto como quem recebe vai ler, para gravar na conversa e mostrar na prévia. */
+export function textoDoEnvio(d: Pick<Disparo, 'assunto' | 'mensagem'>, nome: string): string {
+  const corpo = d.mensagem ? d.mensagem.corpo : modeloDaBiblioteca(MODELO_DO_MATERIAL)?.corpo || '';
+  if (!corpo) return `Material de ${d.assunto}`;
+  return preenche(corpo, valoresDoEnvio(d, nome));
+}
+
+/** O nome do disparo na tela: o PDF, ou o título do modelo. */
+export const nomeDoDisparo = (d: Pick<Disparo, 'arquivo' | 'mensagem'>) =>
+  d.arquivo?.nome || d.mensagem?.titulo || 'Material';
 
 export function resumoDoDisparo(envios: Pick<EnvioDoDisparo, 'estado'>[]) {
   const r = { total: envios.length, enviados: 0, falhas: 0, pendentes: 0 };

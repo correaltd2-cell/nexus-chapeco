@@ -2642,6 +2642,10 @@ textarea.alu-g-ed{height:auto;min-height:110px;min-width:260px;padding:8px;resiz
 .dsp-campo{display:block;padding:4px 18px 12px;margin:0}
 .dsp-campo .obs{padding-top:7px}
 .dsp-esc{display:flex;gap:7px;flex-wrap:wrap}
+.dsp-esc .chip .ic{width:14px;height:14px}
+.dsp-quando{display:block;padding-top:6px}
+.dsp-novo .dsp-campo select.cx,.dsp-novo .dsp-campo input.cx{width:100%;max-width:460px}
+p.dsp-campo{padding-top:0}
 .dsp-alerta{margin:0 18px 12px;padding:10px 13px;border-radius:var(--r-sm);background:var(--lb-am);color:var(--lb-am-t);font-size:13px;line-height:1.45}
 .dsp-arq{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .dsp-arq-n{display:inline-flex;align-items:center;gap:7px;min-width:0;font-size:13px}

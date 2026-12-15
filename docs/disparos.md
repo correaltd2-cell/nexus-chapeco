@@ -14,6 +14,10 @@ e também ter a opção de subir manualmente".
 
 Menu **Disparos** (Atendimento), para administração, gestão e recepção.
 
+Desde 15/12/2026 o **Enviar agora** também manda **qualquer modelo aprovado, sem PDF**
+(pedido do cliente: "quero também poder mandar disparo sem precisar ser o PDF"; "quero
+mandar aviso das férias"). Ver "Aviso por modelo aprovado", abaixo.
+
 ## As listas vêm do Excel (ou à mão), não da planilha de marcação
 
 Desde 04/12/2026 a lista de disparo é **uma lista de contatos própria** (nome, celular e,
@@ -79,6 +83,35 @@ O que cada sábado mostra: "Programado para 9h", "Falta o PDF", "Não sai neste 
 
 **Enviar agora**, embaixo, continua para o que não é do sábado: toque nas listas, confira
 o assunto, escolha o PDF, veja a prévia e confirme.
+
+## Aviso por modelo aprovado (sem PDF)
+
+No **Enviar agora**, a escolha **O que vai** tem duas opções:
+
+- **Material em PDF**: o de sempre, pelo modelo `material_semana`.
+- **Aviso por modelo aprovado**: qualquer modelo que a Meta aprovou e que a conversa
+  também mandaria (sem link a preencher, sem arquivo no cabeçalho, em português), na
+  lista agrupada como na conversa. Para o aviso das férias, **Recesso da escola**
+  (início, fim do recesso e volta das aulas); para a volta, **Volta às aulas**.
+
+Escolhido o modelo, a tela pede só os campos que são **iguais para todos** (as datas, por
+exemplo). O **primeiro nome** é o de cada um que recebe, como no material: no Kids, o do
+responsável. A prévia mostra a mensagem como o primeiro da lista vai ler, com os botões
+do modelo embaixo. Confirmação em dois toques, igual ao PDF.
+
+O servidor confere de novo que o modelo está aprovado e que os campos estão preenchidos
+(`mensagemDoPedido` em `src/lib/disparos.ts`), e guarda no disparo o texto do modelo e os
+valores (`disparos.mensagem`), para os lotes seguintes e o relógio mandarem exatamente o
+mesmo texto. Cada envio entra na conversa do número com o texto preenchido e os botões,
+sem PDF, e com `disparoId`, como o material. Quem responde a um aviso cai na conversa
+como hoje: a encerrada reabre na Recepção.
+
+O **envio de sábado** continua só com o PDF do material. No histórico, o disparo com
+modelo aparece com o título do modelo, e o detalhe mostra o texto.
+
+Regras: `camposParaPreencher`, `faltaNoModelo`, `mensagemDoDisparo`, `valoresDoEnvio`,
+`textoDoEnvio` e `nomeDoDisparo` em `src/lib/dominio/disparos.ts`, provadas em
+`testes/disparos.ts`.
 
 ## O que já foi, por semana
 
@@ -154,7 +187,8 @@ pergunta à própria Meta com o token; se a Meta não responder, ponha o id em
   `avulsos` de antes viram contatos. Recepção e gestão leem e escrevem; a coordenação não
   vê. A coleção `listas` é dos Quadros, outra coisa.
 - `disparos`: cada disparo, com quem recebeu o quê e quem ficou de fora; o do sábado leva
-  `sabado`. Só o servidor grava; recepção e gestão leem.
+  `sabado`; o de modelo sem PDF leva `mensagem` (título, texto, botões e valores) e não
+  tem `arquivo` (desde 15/12/2026). Só o servidor grava; recepção e gestão leem.
 - `config/disparo_sabado`: ligado, hora, listas, assunto e, por sábado, o PDF, o pular e
   o que aconteceu (guarda os últimos 70 dias).
 

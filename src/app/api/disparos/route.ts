@@ -3,7 +3,9 @@
    Desde 04/12/2026, o envio de sábado: `sabado` liga, pausa e escolhe listas e hora;
    `semana` põe ou tira o PDF de um sábado e pula ou não aquele sábado; `sabadoAgora`
    manda na hora o sábado que não saiu. Gravam em config/disparo_sabado, que no banco
-   só a gestão escreve: por isso passam por aqui, com a conferência de podeDisparar. */
+   só a gestão escreve: por isso passam por aqui, com a conferência de podeDisparar.
+   Desde 15/12/2026 o `criar` aceita, no lugar do PDF, `modelo` (o id de outro modelo
+   aprovado e os campos): o aviso das férias, por exemplo. */
 import { NextResponse } from 'next/server';
 import { adminBd, quemChamou } from '@/lib/firebase/admin';
 import { criaDisparo, disparaSabado, mandaLote, mudaDisparo, mudaSemana, programaSabado } from '@/lib/disparos';
@@ -22,6 +24,7 @@ interface Pedido {
   listaIds?: string[];
   assunto?: string;
   arquivo?: { caminho?: string; nome?: string };
+  modelo?: { id?: string; valores?: unknown[] };
   ligado?: boolean;
   hora?: string;
   semana?: string;
@@ -41,7 +44,9 @@ export async function POST(req: Request) {
       const r = await criaDisparo(bd, {
         listaIds: Array.isArray(p.listaIds) ? p.listaIds.map(String) : [],
         assunto: String(p.assunto || ''),
-        arquivo: { caminho: String(p.arquivo?.caminho || ''), nome: String(p.arquivo?.nome || 'material.pdf') },
+        ...(p.modelo
+          ? { modelo: { id: String(p.modelo.id || ''), valores: Array.isArray(p.modelo.valores) ? p.modelo.valores.map((v) => String(v ?? '')) : [] } }
+          : { arquivo: { caminho: String(p.arquivo?.caminho || ''), nome: String(p.arquivo?.nome || 'material.pdf') } }),
         quem: { uid: quem.uid, nome: quem.nome || 'Equipe' },
       });
       return r.ok ? NextResponse.json(r) : erro(r.erro);

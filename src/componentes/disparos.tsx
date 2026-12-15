@@ -17,10 +17,11 @@ import { horaConhecida, useAgora } from '@/componentes/relogio';
 import { arquivos } from '@/lib/firebase/cliente';
 import { assina, assinaFiltro, assinaUm, atualiza, cria, define, grava, modoDemo, novoId, type OpGravacao } from '@/lib/dados/fonte';
 import { dataBR, dataHoraBR, telefoneLegivel } from '@/lib/dominio/formato';
-import { NOME_DO_ESTADO, idDoModelo, modeloDaBiblioteca, preenche, type SituacaoDoModelo } from '@/lib/dominio/modelos';
+import { NOME_DO_ESTADO, idDoModelo, modeloDaBiblioteca, modelosParaEnviar, preenche, type SituacaoDoModelo } from '@/lib/dominio/modelos';
+import { useModelos } from '@/componentes/modelos';
 import { abreArquivo, escreveXlsx, ErroDoArquivo } from '@/lib/dominio/xlsx';
 import {
-  AJUDA_DO_EXCEL, ASSUNTO_PADRAO, FIM_DO_SABADO, ID_DO_SABADO, MODELO_DO_MATERIAL, NOME_DO_ESTADO_DO_DISPARO, celularDaPlanilha, chaveDoContato,
+  AJUDA_DO_EXCEL, ASSUNTO_PADRAO, FIM_DO_SABADO, camposParaPreencher, faltaNoModelo, mensagemDoDisparo, nomeDoDisparo, textoDoEnvio, ID_DO_SABADO, MODELO_DO_MATERIAL, NOME_DO_ESTADO_DO_DISPARO, celularDaPlanilha, chaveDoContato,
   contaDaLista, destinatariosDoDisparo, destinoDoContato, destinoSugerido, diaCurto, diaEmChapeco, horaDoSabadoValida, leContato,
   leEnvioDeSabado, leExcelDasListas, leLista, linhasDoExcel, listaParaGravar, nomeDoArquivo, oQueFaltaNoDisparo,
   planoDaImportacao, porSemana, primeiroNome, problemaDoArquivo, proximosSabados, resumoDoDisparo, semRepetidos,
@@ -422,14 +423,22 @@ function NovoDisparo({ listas, modelo, usuario, nomeDeQuem, uid, aoCriar, aoCria
   aoCriar: (id: string) => void;
   aoCriarLista: () => void;
 }) {
+  /* o que vai (15/12/2026): o PDF do material, pelo modelo do material, ou qualquer
+     outro modelo aprovado, sem PDF (o aviso das férias, o recesso, a volta às aulas) */
+  const [tipo, setTipo] = useState<'pdf' | 'modelo'>('pdf');
   const [escolhidas, setEscolhidas] = useState<string[]>([]);
   const [assunto, setAssunto] = useState(ASSUNTO_PADRAO);
   const [arquivo, setArquivo] = useState<File | null>(null);
+  const [modeloId, setModeloId] = useState('');
+  const [valores, setValores] = useState<string[]>([]);
   const [erro, setErro] = useState('');
   const [confirma, setConfirma] = useState(false);
   const [indo, setIndo] = useState('');
   const [verFora, setVerFora] = useState(false);
   const entrada = useRef<HTMLInputElement>(null);
+  const salvos = useModelos();
+  const aprovados = useMemo(() => modelosParaEnviar(salvos), [salvos]);
+  const grupos = useMemo(() => [...new Set(aprovados.map((m) => m.grupo))], [aprovados]);
 
   const daVez = useMemo(() => listas.filter((l) => escolhidas.includes(l.id)), [listas, escolhidas]);
   const membros = useMemo(() => destinatariosDoDisparo(daVez), [daVez]);
@@ -437,8 +446,17 @@ function NovoDisparo({ listas, modelo, usuario, nomeDeQuem, uid, aoCriar, aoCria
   const total = membros.destinatarios.length;
   const exemplo = membros.destinatarios[0]?.nome || 'Ana';
   const corpo = modeloDaBiblioteca(MODELO_DO_MATERIAL)?.corpo || '';
-  const pronto = aprovado && total > 0 && Boolean(arquivo) && assunto.trim().length > 0;
-  const falta = oQueFaltaNoDisparo({ modeloAprovado: aprovado, listas: daVez.length, numeros: total, temPdf: Boolean(arquivo), assunto });
+  const escolhido = aprovados.find((m) => m.situacao.id === modeloId) || null;
+  const doModelo = escolhido ? camposParaPreencher(escolhido) : [];
+  const faltaNoEscolhido = escolhido ? faltaNoModelo(escolhido, valores) : [];
+  const comModelo = tipo === 'modelo';
+  const pronto = comModelo
+    ? total > 0 && Boolean(escolhido) && !faltaNoEscolhido.length
+    : aprovado && total > 0 && Boolean(arquivo) && assunto.trim().length > 0;
+  const falta = oQueFaltaNoDisparo({
+    modeloAprovado: aprovado, listas: daVez.length, numeros: total, temPdf: Boolean(arquivo), assunto,
+    ...(comModelo ? { modelo: { escolhido: Boolean(escolhido), falta: faltaNoEscolhido } } : {}),
+  });
 
   function escolhe(f: File | undefined) {
     setErro(''); setConfirma(false);
@@ -448,36 +466,76 @@ function NovoDisparo({ listas, modelo, usuario, nomeDeQuem, uid, aoCriar, aoCria
     setArquivo(f);
   }
 
-  async function envia(e: FormEvent) {
-    e.preventDefault();
-    if (!pronto || !arquivo) return;
-    if (!confirma) { setConfirma(true); return; }
+  function escolheModelo(id: string) {
+    setErro(''); setConfirma(false); setModeloId(id);
+    const m = aprovados.find((x) => x.situacao.id === id);
+    setValores(m ? m.campos.map(() => '') : []);
+  }
+
+  function limpa() {
+    setArquivo(null); setEscolhidas([]); setConfirma(false); setModeloId(''); setValores([]);
+    if (entrada.current) entrada.current.value = '';
+  }
+
+  async function enviaModelo() {
+    if (!escolhido) return;
+    const feito = mensagemDoDisparo(escolhido, valores);
+    if (!feito.ok) { setErro(feito.erro); return; }
+    setErro(''); setIndo('Preparando o envio…');
+    if (modoDemo) {
+      /* na simulação nada sai pelo WhatsApp: o disparo aparece pronto no histórico */
+      const agora = new Date().toISOString();
+      await cria('disparos', {
+        assunto: feito.mensagem.titulo, listas: daVez.map((l) => ({ id: l.id, nome: l.nome })),
+        modelo: escolhido.situacao.nome, mensagem: feito.mensagem,
+        envios: membros.destinatarios.map((d) => ({ ...d, estado: 'enviado', em: agora })), fora: membros.fora,
+        estado: 'concluido', criadoPor: { uid, nome: nomeDeQuem }, criadoEm: agora, terminadoEm: agora, simulacao: true,
+      });
+      avisa('Simulação: o disparo aparece no histórico, mas nada saiu pelo WhatsApp.');
+      return;
+    }
+    const r = await chama(usuario, {
+      acao: 'criar', listaIds: escolhidas, modelo: { id: escolhido.situacao.id, valores },
+    });
+    if (!r.ok || !r.id) throw new Error(r.erro || 'O disparo não começou.');
+    avisa(`Enviando para ${plural(r.total || total, 'número', 'números')}`);
+    aoCriar(r.id);
+  }
+
+  async function enviaPdf() {
+    if (!arquivo) return;
     setErro(''); setIndo('Subindo o PDF…');
     const nome = nomeDoArquivo(arquivo.name);
+    if (modoDemo) {
+      const agora = new Date().toISOString();
+      await cria('disparos', {
+        assunto: assunto.trim(), listas: daVez.map((l) => ({ id: l.id, nome: l.nome })),
+        arquivo: { caminho: '', nome, tamanho: arquivo.size }, modelo: MODELO_DO_MATERIAL,
+        envios: membros.destinatarios.map((d) => ({ ...d, estado: 'enviado', em: agora })), fora: membros.fora,
+        estado: 'concluido', criadoPor: { uid, nome: nomeDeQuem }, criadoEm: agora, terminadoEm: agora, simulacao: true,
+      });
+      avisa('Simulação: o disparo aparece no histórico, mas nada saiu pelo WhatsApp.');
+      return;
+    }
+    const caminho = `disparos/${novoId('disparos')}/${nome}`;
+    await uploadBytes(refArquivo(arquivos(), caminho), arquivo, { contentType: 'application/pdf' });
+    setIndo('Preparando o envio…');
+    const r = await chama(usuario, {
+      acao: 'criar', listaIds: escolhidas, assunto: assunto.trim(), arquivo: { caminho, nome },
+    });
+    if (!r.ok || !r.id) throw new Error(r.erro || 'O disparo não começou.');
+    avisa(`Enviando para ${plural(r.total || total, 'número', 'números')}`);
+    aoCriar(r.id);
+  }
+
+  async function envia(e: FormEvent) {
+    e.preventDefault();
+    if (!pronto) return;
+    if (!confirma) { setConfirma(true); return; }
     try {
-      if (modoDemo) {
-        /* na simulação nada sai pelo WhatsApp: o disparo aparece pronto no histórico */
-        const agora = new Date().toISOString();
-        await cria('disparos', {
-          assunto: assunto.trim(), listas: daVez.map((l) => ({ id: l.id, nome: l.nome })),
-          arquivo: { caminho: '', nome, tamanho: arquivo.size }, modelo: MODELO_DO_MATERIAL,
-          envios: membros.destinatarios.map((d) => ({ ...d, estado: 'enviado', em: agora })), fora: membros.fora,
-          estado: 'concluido', criadoPor: { uid, nome: nomeDeQuem }, criadoEm: agora, terminadoEm: agora, simulacao: true,
-        });
-        avisa('Simulação: o disparo aparece no histórico, mas nada saiu pelo WhatsApp.');
-      } else {
-        const caminho = `disparos/${novoId('disparos')}/${nome}`;
-        await uploadBytes(refArquivo(arquivos(), caminho), arquivo, { contentType: 'application/pdf' });
-        setIndo('Preparando o envio…');
-        const r = await chama(usuario, {
-          acao: 'criar', listaIds: escolhidas, assunto: assunto.trim(), arquivo: { caminho, nome },
-        });
-        if (!r.ok || !r.id) throw new Error(r.erro || 'O disparo não começou.');
-        avisa(`Enviando para ${plural(r.total || total, 'número', 'números')}`);
-        aoCriar(r.id);
-      }
-      setArquivo(null); setEscolhidas([]); setConfirma(false);
-      if (entrada.current) entrada.current.value = '';
+      if (comModelo) await enviaModelo();
+      else await enviaPdf();
+      limpa();
     } catch (err) {
       setErro(err instanceof Error ? err.message : 'O disparo não começou. Tente de novo.');
     } finally {
@@ -485,11 +543,30 @@ function NovoDisparo({ listas, modelo, usuario, nomeDeQuem, uid, aoCriar, aoCria
     }
   }
 
+  /* a prévia: o primeiro nome é o de cada um, o resto é igual para todos */
+  const previa = escolhido
+    ? preenche(escolhido.situacao.corpo, escolhido.campos.map((c, i) => (c.nome ? primeiroNome(exemplo) : valores[i] || '')), escolhido.campos)
+    : '';
+
   return (
     <form className="bl dsp-novo" onSubmit={(e) => void envia(e)} aria-label="Enviar agora">
       <p className="bt">Enviar agora</p>
 
-      {!aprovado && (
+      <div className="dsp-campo">
+        <span className="cmp-l">O que vai</span>
+        <div className="dsp-esc" role="group" aria-label="O que vai no disparo">
+          <button type="button" className="chip" aria-pressed={!comModelo}
+                  onClick={() => { setTipo('pdf'); setConfirma(false); setErro(''); }}>
+            <Ic n="doc" />Material em PDF
+          </button>
+          <button type="button" className="chip" aria-pressed={comModelo}
+                  onClick={() => { setTipo('modelo'); setConfirma(false); setErro(''); }}>
+            <Ic n="modelo" />Aviso por modelo aprovado
+          </button>
+        </div>
+      </div>
+
+      {!comModelo && !aprovado && (
         <p className="dsp-alerta">
           {modelo === undefined
             ? 'Conferindo o modelo do material…'
@@ -527,34 +604,81 @@ function NovoDisparo({ listas, modelo, usuario, nomeDeQuem, uid, aoCriar, aoCria
         )}
       </div>
 
-      <label className="dsp-campo">
-        <span className="cmp-l">Do que é o material</span>
-        <input className="cx" value={assunto} maxLength={60} onChange={(e) => { setAssunto(e.target.value); setConfirma(false); }} />
-      </label>
+      {comModelo ? (
+        <>
+          <label className="dsp-campo">
+            <span className="cmp-l">Modelo</span>
+            {aprovados.length ? (
+              <select className="cx" value={modeloId} onChange={(e) => escolheModelo(e.target.value)}>
+                <option value="">Escolha o modelo</option>
+                {grupos.map((g) => (
+                  <optgroup key={g} label={g}>
+                    {aprovados.filter((m) => m.grupo === g).map((m) => (
+                      <option key={m.situacao.id} value={m.situacao.id}>{m.titulo}</option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            ) : (
+              <p className="obs">{salvos.length ? 'Nenhum modelo aprovado ainda. Acompanhe em Configurações, Modelos de mensagem.' : 'Carregando os modelos…'}</p>
+            )}
+            {escolhido?.quando && <span className="obs dsp-quando">{escolhido.quando}</span>}
+          </label>
 
-      <div className="dsp-campo">
-        <span className="cmp-l">PDF do material</span>
-        <div className="dsp-arq">
-          <button type="button" className="btn" onClick={() => entrada.current?.click()}><Ic n="clipe" />{arquivo ? 'Trocar o PDF' : 'Escolher o PDF'}</button>
-          {arquivo && <span className="dsp-arq-n"><Ic n="doc" /><span>{arquivo.name}</span><small className="num">{tamanho(arquivo.size)}</small></span>}
-          <input ref={entrada} type="file" accept="application/pdf,.pdf" hidden onChange={(e) => escolhe(e.target.files?.[0])} />
-        </div>
-      </div>
+          {doModelo.map((c) => (
+            <label key={c.i} className="dsp-campo">
+              <span className="cmp-l">{c.rotulo}</span>
+              <input className="cx" value={valores[c.i] || ''} maxLength={200} placeholder={c.exemplo ? `ex.: ${c.exemplo}` : ''}
+                     onChange={(e) => { setConfirma(false); setValores((vs) => vs.map((v, j) => (j === c.i ? e.target.value : v))); }} />
+            </label>
+          ))}
+          {escolhido && escolhido.campos.some((c) => c.nome) && (
+            <p className="obs dsp-campo">O primeiro nome é o de cada um que recebe; o resto sai igual para todos.</p>
+          )}
 
-      <div className="mdl-previa dsp-previa" aria-label="Como o aluno vai receber">
-        <div className="w out p">
-          <div className="b">
-            <span className="mid-doc dsp-doc"><Ic n="doc" /><span><b>{arquivo ? nomeDoArquivo(arquivo.name) : 'material.pdf'}</b><small>PDF</small></span></span>
-            <span className="tx">{preenche(corpo, [primeiroNome(exemplo), assunto])}</span>
+          {escolhido && (
+            <div className="mdl-previa dsp-previa" aria-label="Como o aluno vai receber">
+              <div className="w out p">
+                <div className="b"><span className="tx">{previa}</span></div>
+                {escolhido.situacao.respostas.length > 0 && (
+                  <div className="bts-msg">{escolhido.situacao.respostas.map((b) => <span key={b}>{b}</span>)}</div>
+                )}
+              </div>
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <label className="dsp-campo">
+            <span className="cmp-l">Do que é o material</span>
+            <input className="cx" value={assunto} maxLength={60} onChange={(e) => { setAssunto(e.target.value); setConfirma(false); }} />
+          </label>
+
+          <div className="dsp-campo">
+            <span className="cmp-l">PDF do material</span>
+            <div className="dsp-arq">
+              <button type="button" className="btn" onClick={() => entrada.current?.click()}><Ic n="clipe" />{arquivo ? 'Trocar o PDF' : 'Escolher o PDF'}</button>
+              {arquivo && <span className="dsp-arq-n"><Ic n="doc" /><span>{arquivo.name}</span><small className="num">{tamanho(arquivo.size)}</small></span>}
+              <input ref={entrada} type="file" accept="application/pdf,.pdf" hidden onChange={(e) => escolhe(e.target.files?.[0])} />
+            </div>
           </div>
-        </div>
-      </div>
+
+          <div className="mdl-previa dsp-previa" aria-label="Como o aluno vai receber">
+            <div className="w out p">
+              <div className="b">
+                <span className="mid-doc dsp-doc"><Ic n="doc" /><span><b>{arquivo ? nomeDoArquivo(arquivo.name) : 'material.pdf'}</b><small>PDF</small></span></span>
+                <span className="tx">{preenche(corpo, [primeiroNome(exemplo), assunto])}</span>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
 
       {erro && <p className="erro dsp-erro" role="alert">{erro}</p>}
       <div className="dsp-acoes">
         <p className={falta && !confirma ? 'obs dsp-falta' : 'obs'} aria-live="polite">
           {confirma
-            ? `Confere: ${plural(total, 'número recebe', 'números recebem')} o PDF agora, pelo modelo aprovado. Não dá para desfazer.`
+            ? `Confere: ${plural(total, 'número recebe', 'números recebem')} ${comModelo ? `o ${escolhido?.titulo || 'modelo'}` : 'o PDF'} agora, pelo modelo aprovado. Não dá para desfazer.`
             : falta || 'Sai mesmo para quem está fora da janela de 24 horas. Cada envio aparece na conversa do aluno.'}
         </p>
         {confirma && <button type="button" className="btn" onClick={() => setConfirma(false)} disabled={Boolean(indo)}>Voltar</button>}
@@ -1030,7 +1154,7 @@ function LinhaDoDisparo({ d, rodandoAqui, aoContinuar, aoMudar }: {
     <li>
       <button type="button" className="dsp-h1" onClick={() => setAberto((a) => !a)} aria-expanded={aberto}>
         <span className="dsp-h-t">
-          <b>{d.arquivo?.nome || 'Material'}{d.sabado && <span className="dsp-nv">sábado</span>}</b>
+          <b>{nomeDoDisparo(d)}{d.sabado && <span className="dsp-nv">sábado</span>}</b>
           <small>{dataHoraBR(d.criadoEm)} · {d.criadoPor?.nome} · {(d.listas || []).map((l) => l.nome).join(', ')}</small>
         </span>
         <span className={`dsp-est dsp-est-${d.estado}`}>{d.simulacao ? 'Simulação' : NOME_DO_ESTADO_DO_DISPARO[d.estado]}</span>
@@ -1054,7 +1178,10 @@ function LinhaDoDisparo({ d, rodandoAqui, aoContinuar, aoMudar }: {
       </p>
       {aberto && (
         <div className="dsp-det">
-          <p className="obs">Material de {d.assunto}. Entregue e lido aparecem em cada conversa, como qualquer mensagem.</p>
+          <p className="obs">
+            {d.mensagem ? <>Pelo modelo <b>{d.mensagem.titulo}</b>: “{textoDoEnvio(d, 'Ana')}”</> : `Material de ${d.assunto}.`}
+            {' '}Entregue e lido aparecem em cada conversa, como qualquer mensagem.
+          </p>
           {falhas.length > 0 && (
             <>
               <p className="dsp-det-t dsp-ruim">Deram erro</p>
